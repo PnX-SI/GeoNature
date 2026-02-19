@@ -2,14 +2,26 @@
 import re
 
 from flask import current_app
-from flask_mail import Message
+from flask_mail import Mail, Message
 
-from geonature.utils.env import MAIL
 from typing import Optional, Union
+from geonature.utils.graph_api_mail import GraphAPIMail
 
 from pypnusershub.db import User
 
 name_address_email_regex = re.compile(r"^([^<]+)<([^>]+)>$", re.IGNORECASE)
+
+
+MAIL = None
+
+
+def init_mailer(app):
+    global MAIL
+    if app.config.get("GRAPH_API_MAIL_TENANT_ID"):
+        MAIL = GraphAPIMail()
+    else:
+        MAIL = Mail()
+    MAIL.init_app(app)
 
 
 def send_mail(
