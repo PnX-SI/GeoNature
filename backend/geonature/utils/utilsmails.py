@@ -2,10 +2,9 @@
 import re
 
 from flask import current_app
-from flask_mail import Mail, Message
+from flask_mail import Message
 
 from typing import Optional, Union
-from geonature.utils.graph_api_mail import GraphAPIMail
 
 from pypnusershub.db import User
 
@@ -18,8 +17,12 @@ MAIL = None
 def init_mailer(app):
     global MAIL
     if app.config.get("GRAPH_API_MAIL_TENANT_ID"):
+        from geonature.utils.graph_api_mail import GraphAPIMail
+
         MAIL = GraphAPIMail()
     else:
+        from flask_mail import Mail, Message
+
         MAIL = Mail()
     MAIL.init_app(app)
 
