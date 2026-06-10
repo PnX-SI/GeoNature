@@ -96,7 +96,8 @@ class PermObject(db.Model):
     __tablename__ = "t_objects"
     __table_args__ = {"schema": "gn_permissions"}
     id_object: Mapped[int] = mapped_column(Integer, primary_key=True)
-    code_object: Mapped[Optional[str]] = mapped_column(Unicode)
+    code_object: Mapped[Optional[str]] = mapped_column(Unicode(50))
+    label_object: Mapped[Optional[str]] = mapped_column(Unicode(255))
     description_object: Mapped[Optional[str]] = mapped_column(Unicode)
     support_additional_fields: Mapped[bool]
 
@@ -169,7 +170,9 @@ class PermissionAvailable(db.Model):
 
     def __str__(self):
         s = self.module.module_label
-        if self.object.code_object != "ALL":
+        if self.object.label_object:
+            s += f" | {self.object.label_object}"
+        elif self.object.code_object != "ALL":
             object_label = self.object.code_object.title().replace("_", " ")
             s += f" | {object_label}"
         s += f" | {self.label}"
