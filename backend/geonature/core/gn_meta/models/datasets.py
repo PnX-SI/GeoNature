@@ -18,6 +18,7 @@ from pypnusershub.db.models import User, Organisme
 from utils_flask_sqla.serializers import serializable
 
 from geonature.utils.env import DB, db
+from geonature.utils.module import is_module_loaded
 from geonature.core.gn_permissions.tools import get_scopes_by_action
 from geonature.core.gn_commons.models import cor_field_dataset, cor_module_dataset
 
@@ -384,10 +385,7 @@ class TDatasets(db.Model):
         )
         request_nb_observations = request_nb_obs_synthese
 
-        from geonature.utils.module import is_module_installed
-
-        is_module_OCCHAB_installed = is_module_installed("gn_module_occhab")
-        if is_module_OCCHAB_installed:
+        if is_module_loaded("OCCHAB"):
             from gn_module_occhab.models import OccurenceHabitat, Station
 
             request_nb_obs_habitats = (

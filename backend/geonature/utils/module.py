@@ -14,7 +14,6 @@ from flask_migrate import upgrade as db_upgrade
 
 from geonature.utils.utilstoml import load_and_validate_toml
 from geonature.utils.env import db, CONFIG_FILE
-from geonature.core.gn_commons.models import TModules
 
 from sqlalchemy import select, text
 from sqlalchemy.exc import ProgrammingError
@@ -282,7 +281,13 @@ def is_module_installed(
     return True
 
 
+def is_module_loaded(module_code):
+    return module_code in current_app.config
+
+
 def module_db_upgrade(module_dist, directory=None, sql=False, tag=None, x_arg=[]):
+    from geonature.core.gn_commons.models import TModules
+
     module_code = module_dist.entry_points["code"].load()
     module_blueprint = module_dist.entry_points["blueprint"].load()  # force discovery of models
     if module_dist.entry_points.select(name="migrations"):
