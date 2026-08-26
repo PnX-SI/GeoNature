@@ -17,7 +17,7 @@ MAIL = None
 def init_mailer(app):
     global MAIL
     if app.config.get("GRAPH_API_MAIL_TENANT_ID"):
-        from geonature.utils.graph_api_mail import GraphAPIMail
+        from geonature.utils.mail.graph_api_mail import GraphAPIMail
 
         MAIL = GraphAPIMail()
     else:
