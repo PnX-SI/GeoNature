@@ -244,6 +244,13 @@ def preprocess_value(
                 else:
                     constant_value = constant_value[0]["nom_complet"]
                 col_name = field.dest_field
+            elif isinstance(constant_value, list) and field.source_field:
+                # Multiple values given as constant (e.g. multiple nomenclatures): kept as is
+                # in a JSON source column, otherwise stored as comma separated values.
+                transient_table = imprt.destination.get_transient_table()
+                source_type = transient_table.c[field.source_field].type
+                if not isinstance(source_type, (JSONB, db.JSON)):
+                    constant_value = ", ".join(str(value) for value in constant_value)
             col_value = pd.Series([constant_value] * len(dataframe))
 
     return col_name, col_value
@@ -324,7 +331,38 @@ def insert_import_data_in_transient_table(imprt: TImports) -> int:
         records = df.to_dict(orient="records")
         db.session.execute(insert(transient_table).values(records))
 
+    analyze_transient_table(imprt)
+
     return 1 + chunk.index[-1]  # +1 because chunk.index start at 0
+
+
+def analyze_transient_table(imprt: TImports) -> None:
+    """
+    Update the PostgreSQL statistics of the transient table of an import destination.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import whose data have just been loaded in the transient table.
+
+    Notes
+    -----
+    The transient table is emptied at the end of each import, so its statistics often say it
+    is empty (e.g. after an autovacuum) while thousands of rows have just been loaded. The
+    query planner then chooses plans suited to an empty table (nested loops, no index), which
+    makes the checks and the insertion queries (self-joins on the transient table) very slow.
+    """
+    transient_table = imprt.destination.get_transient_table()
+    db.session.execute(
+        sa.text(
+            "ANALYZE {}".format(
+                ".".join(
+                    db.engine.dialect.identifier_preparer.quote(name)
+                    for name in (transient_table.schema, transient_table.name)
+                )
+            )
+        )
+    )
 
 
 def build_fieldmapping(
@@ -624,28 +662,6 @@ def compute_bounding_box(
     valid_bbox : dict
         The bounding box of all entities in the given import, in GeoJSON format.
     """
-
-    def get_entities_hierarchy(entity, child_entity) -> Iterable[Entity]:
-        """
-        Get all entities between the parent_entity and the child_entity, in order from parent to child.
-
-        Parameters
-        ----------
-        entity : Entity
-            The current entity.
-        child_entity : Entity
-            The child entity.
-
-        Yields
-        ------
-        Entity
-            The entities between the current and child entity, in order from parent to child.
-        """
-        current = child_entity
-        while current != entity and current:
-            yield current
-            current = current.parent
-
     entity: Entity = db.session.execute(
         sa.select(Entity).filter_by(destination=imprt.destination, code=geom_entity_code)
     ).scalar_one()
@@ -677,20 +693,39 @@ def compute_bounding_box(
     child_entity: Entity = db.session.execute(
         sa.select(Entity).filter_by(destination=imprt.destination, code=child_entity_code)
     ).scalar_one()
+    if not child_entity.is_descendant_of(entity):
+        raise ValueError(
+            f"Entity '{child_entity_code}' is not a descendant of entity '{geom_entity_code}'"
+        )
+    # Entities from the geom entity (excluded) down to the child entity (included),
+    # e.g. [visit, observation] for site -> visit -> observation
+    descendant_entities = [child_entity]
+    for ancestor in child_entity.get_ancestors():
+        if ancestor.id_entity == entity.id_entity:
+            break
+        descendant_entities.append(ancestor)
+    descendant_entities.reverse()
 
     # When the import is finished
     if imprt.date_end_import:
-        entities = list(get_entities_hierarchy(entity, child_entity))
-        entities.reverse()
-
         # Geom entity linked to the current import based on their children (or grand-children, etc.)
-        query = sa.select(destination_table.c[geom_4326_field_name__destination].label("geom"))
+        # Each table is explicitly joined to its parent table: with more than two levels
+        # (e.g. site -> visit -> observation), an implicit join is ambiguous.
+        from_clause = destination_table
+        parent_table = destination_table
         or_where_clause = []
-        for entity in entities:
-            ent_table = entity.get_destination_table()
-            query = query.join(ent_table)
+        for descendant_entity in descendant_entities:
+            ent_table = descendant_entity.get_destination_table()
+            from_clause = from_clause.join(
+                ent_table, sa.sql.util.join_condition(parent_table, ent_table)
+            )
+            parent_table = ent_table
             or_where_clause.append(ent_table.c.id_import == imprt.id_import)
-        query = query.where(sa.or_(*or_where_clause))
+        query = (
+            sa.select(destination_table.c[geom_4326_field_name__destination].label("geom"))
+            .select_from(from_clause)
+            .where(sa.or_(*or_where_clause))
+        )
 
         # Merge with geom entity with an id_import equal to the current import
         query = sa.union(
@@ -712,8 +747,8 @@ def compute_bounding_box(
         ).where(
             transient_table.c.id_import == imprt.id_import,  # basic !
             sa.and_(  # Check that no parent entity is invalid
-                transient_table.c[entity.validity_column] != False
-                for entity in get_entities_hierarchy(entity, child_entity)
+                transient_table.c[descendant_entity.validity_column] != False
+                for descendant_entity in descendant_entities
             ),
             transient_table.c[entity.validity_column]
             == None,  # Check that parent entity already exists in DB

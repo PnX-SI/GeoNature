@@ -335,6 +335,39 @@ class Entity(db.Model):
             schema=self.destination_table_schema,
         )
 
+    def get_ancestors(self) -> List["Entity"]:
+        """
+        Ancestors of the entity, closest first.
+
+        Returns
+        -------
+        list of Entity
+            The parent, grand-parent, etc. of the entity (e.g. ``[visit, site]`` for an
+            observation). Empty for a root entity.
+        """
+        ancestors = []
+        parent = self.parent
+        while parent is not None:
+            ancestors.append(parent)
+            parent = parent.parent
+        return ancestors
+
+    def is_descendant_of(self, other: "Entity") -> bool:
+        """
+        Tell whether the entity is a descendant of another one.
+
+        Parameters
+        ----------
+        other : Entity
+            The potential ancestor.
+
+        Returns
+        -------
+        bool
+            True if ``other`` is the parent, grand-parent, etc. of the entity.
+        """
+        return any(ancestor.id_entity == other.id_entity for ancestor in self.get_ancestors())
+
     def __repr__(self):
         return f"{self.label}, {self.code}, {self.validity_column}"
 
