@@ -733,3 +733,17 @@ class TestChecks:
         errors = list(check_array_int_field(df6, "source", "target", required=True))
         assert len(errors) == 0
         assert df6["target"].tolist() == [[1], [2], [3]]
+
+        # Cas 7: Valeurs lues depuis un fichier (texte) : valeurs séparées par une virgule
+        # ou tableau JSON
+        df7 = pd.DataFrame({"source": ["1, 2", "3", "[4, 5]", "6,a"]})
+        errors = list(check_array_int_field(df7, "source", "target", required=True))
+        assert len(errors) == 1
+        assert "6,a" in errors[0]["comment"]
+        assert df7["target"].tolist()[:3] == [[1, 2], [3], [4, 5]]
+
+        # Cas 8: Tableau de chaînes depuis un fichier
+        df8 = pd.DataFrame({"source": ["dmh, emergent", '["arbre mort"]']})
+        errors = list(check_array_field(df8, "source", "target", required=True))
+        assert len(errors) == 0
+        assert df8["target"].tolist() == [["dmh", "emergent"], ["arbre mort"]]
