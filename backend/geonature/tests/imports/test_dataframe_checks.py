@@ -747,3 +747,10 @@ class TestChecks:
         errors = list(check_array_field(df8, "source", "target", required=True))
         assert len(errors) == 0
         assert df8["target"].tolist() == [["dmh", "emergent"], ["arbre mort"]]
+
+        # Cas 9: Tableau de chaînes : les nombres sont convertis en chaînes, un texte commençant
+        # par "[" qui n'est pas du JSON valide est lu comme des valeurs séparées par une virgule
+        df9 = pd.DataFrame({"source": [[1, "a"], "[a, b"]})
+        errors = list(check_array_field(df9, "source", "target", required=True))
+        assert len(errors) == 0
+        assert df9["target"].tolist() == [["1", "a"], ["[a", "b"]]
