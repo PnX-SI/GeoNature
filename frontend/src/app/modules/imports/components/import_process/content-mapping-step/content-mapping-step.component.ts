@@ -43,6 +43,9 @@ export class ContentMappingStepComponent implements OnInit {
   public mappedFields: Set<string> = new Set<string>(); // TODO
   public unmappedFields: Set<string> = new Set<string>(); // TODO
   public modalData: ModalData;
+  // Choice offered for the empty value: empty cells are left empty ("no value") instead of
+  // being mapped to a nomenclature. Saved as null in the content mapping.
+  public readonly noValueOption = { cd_nomenclature: null } as Nomenclature;
 
   @ViewChild('modalConfirm') modalConfirm: any;
   @ViewChild('modalRedir') modalRedir: any;
@@ -98,6 +101,11 @@ export class ContentMappingStepComponent implements OnInit {
     });
   }
 
+  // The "no value" choice is only offered for the empty value, when the destination allows it
+  isNoValueAllowed(value: string | null): boolean {
+    return this.isEmptyValue(value) && !!this.importData?.destination?.allow_nomenclature_no_value;
+  }
+
   isEmptyValue(value: string | null): boolean {
     return value == null || value === '';
   }
@@ -108,9 +116,14 @@ export class ContentMappingStepComponent implements OnInit {
     return this.isEmptyValue(value) ? '' : value;
   }
 
-  getMappedValue(mappingValues: { [key: string]: string }, value: string | null): string {
+  // Returns the cd_nomenclature mapped to a source value, null if the empty value is mapped
+  // to "no value", undefined if the value is not mapped
+  getMappedValue(
+    mappingValues: { [key: string]: string | null },
+    value: string | null
+  ): string | null | undefined {
     if (this.isEmptyValue(value)) {
-      return mappingValues[''] ?? mappingValues['null'];
+      return '' in mappingValues ? mappingValues[''] : mappingValues['null'];
     }
     return mappingValues[value];
   }
@@ -159,7 +172,9 @@ export class ContentMappingStepComponent implements OnInit {
       if (!(type_mnemo in mappingvalues)) continue;
       this.importValues[targetField].values.forEach((value, index) => {
         const mappedValue = this.getMappedValue(mappingvalues[type_mnemo], value);
-        if (mappedValue !== undefined) {
+        if (mappedValue === null && this.isNoValueAllowed(value)) {
+          this.contentTargetForm.get(targetField + '-' + index).setValue(this.noValueOption);
+        } else if (mappedValue !== undefined) {
           let control = this.contentTargetForm.get(targetField + '-' + index);
           let nomenclature = this.importValues[targetField].nomenclatures.find(
             (n) => n.cd_nomenclature === mappedValue

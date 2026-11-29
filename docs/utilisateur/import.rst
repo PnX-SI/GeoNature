@@ -80,6 +80,20 @@ paramètres seront automatiquement détectés par GeoNature. Une fois, les champ
     mise en correspondance et le champ reste vide, sauf si le champ est obligatoire (erreur
     ``MISSING_VALUE``).
 
+    Pour les champs de nomenclature à valeur unique, la valeur vide (« Valeur vide ») est proposée
+    à la mise en correspondance comme les autres valeurs. Vous pouvez l'associer :
+
+    - à une nomenclature (ex. : « Non renseigné »), appliquée à toutes les cellules vides ;
+    - ou, si la destination le permet, au choix « Aucune valeur (laisser vide) », lorsque la
+      nomenclature ne contient pas de valeur adaptée : les cellules vides restent vides, sauf si le
+      champ est obligatoire (erreur ``MISSING_VALUE``).
+
+    Ce choix est activé par destination, avec la colonne ``allow_nomenclature_no_value`` de la
+    table ``gn_imports.bib_destinations`` (``false`` par défaut). Pour le moment, seules les
+    destinations du module Monitoring l'activent. Si une destination qui complète les champs vides
+    avec les nomenclatures par défaut (paramètre ``FILL_MISSING_NOMENCLATURE_WITH_DEFAULT_VALUE``)
+    l'activait, c'est la nomenclature par défaut qui serait appliquée aux cellules vides.
+
     .. image:: images/import/import_steps/05_mapping_value.png
 
 7.  Si le paramètre ``ALLOW_USER_MAPPING`` dans la configuration (section ``[IMPORT]``) est activé, il est possible de mettre en correspondance les noms des observateurs

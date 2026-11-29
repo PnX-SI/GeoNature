@@ -23,6 +23,7 @@ __all__ = [
     "is_multiple_nomenclature_field",
     "multiple_nomenclature_source_values",
     "is_source_empty",
+    "is_empty_value_mapped_to_no_value",
 ]
 
 MULTIPLE_VALUES_SEPARATOR = ","
@@ -73,6 +74,38 @@ def is_source_empty(source_col):
             source_col.is_(None), sa.func.jsonb_typeof(sa.cast(source_col, JSONB)) == "null"
         )
     return source_col.is_(None)
+
+
+EMPTY_VALUE_KEYS = ("", "null")
+
+
+def is_empty_value_mapped_to_no_value(imprt: TImports, field: BibFields) -> bool:
+    """
+    Tell whether the user chose to leave the empty cells of a nomenclature field empty.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import whose content mapping is read.
+    field : BibFields
+        A nomenclature field.
+
+    Returns
+    -------
+    bool
+        True if the destination of the import allows it
+        (``Destination.allow_nomenclature_no_value``) and the empty value (``""`` key, or
+        ``"null"`` in former mappings) is explicitly mapped to ``null`` ("no value") in the
+        content mapping of the import. False otherwise (mapped to a nomenclature, or not
+        mapped at all).
+    """
+    if not imprt.destination.allow_nomenclature_no_value:
+        return False
+    values = (imprt.contentmapping or {}).get(field.mnemonique) or {}
+    for key in EMPTY_VALUE_KEYS:
+        if key in values:
+            return values[key] is None
+    return False
 
 
 def multiple_nomenclature_source_values(transient_table: sa.Table, field: BibFields):
@@ -283,6 +316,10 @@ def do_nomenclatures_mapping(
         )
         db.session.execute(stmt)
         erroneous_conds = [dest_col == None]
+        if is_empty_value_mapped_to_no_value(imprt, field):
+            # The user chose "no value" for empty cells: they are left empty (mandatory
+            # fields are checked by check_required_values)
+            erroneous_conds.append(~is_source_empty(source_col))
         if fill_with_defaults:
             # Set default nomenclature for empty user fields
             stmt = (

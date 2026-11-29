@@ -167,6 +167,8 @@ export interface Destination {
   id_module?: number;
   code: string;
   label?: string;
+  // the empty value of nomenclature fields may be mapped to "no value" (left empty)
+  allow_nomenclature_no_value?: boolean;
   module: {
     id_module: number;
     module_code: string;

@@ -136,6 +136,9 @@ class Destination(db.Model):
     label: Mapped[Optional[str]] = mapped_column(String(128))
     table_name: Mapped[Optional[str]] = mapped_column(String(64))
     active: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=true())
+    allow_nomenclature_no_value: Mapped[bool] = mapped_column(
+        Boolean, server_default=false(), default=False
+    )
 
     module = relationship(TModules, backref="destination")
     entities = relationship("Entity", back_populates="destination")
@@ -403,6 +406,7 @@ cor_role_import = Table(
         "authors.nom_complet",
         "destination.code",
         "destination.label",
+        "destination.allow_nomenclature_no_value",
         "destination.statistics_labels",
         "destination.module",
         "datasets.dataset.unique_dataset_id",
@@ -952,9 +956,10 @@ class ContentMapping(MappingTemplate):
 
     @staticmethod
     def validate_values(values, destination=None):
+        destination = g.destination if (destination is None) else destination
         nomenclature_fields = (
             BibFields.query.filter(
-                BibFields.destination == (g.destination if (destination is None) else destination),
+                BibFields.destination == destination,
                 BibFields.nomenclature_type != None,
             )
             .options(
@@ -970,14 +975,20 @@ class ContentMapping(MappingTemplate):
                 nomenclature.cd_nomenclature
                 for nomenclature in nomenclature_field.nomenclature_type.nomenclatures
             ]
+            value_schema = {"type": "string", "enum": cd_nomenclatures}
+            # When the destination allows it, the empty value ("" key, or "null" in former
+            # mappings) may be explicitly mapped to null: empty cells are then left empty
+            # ("no value") instead of being mapped to a nomenclature
+            # (see do_nomenclatures_mapping).
+            empty_value_schema = (
+                {"anyOf": [value_schema, {"type": "null"}]}
+                if destination.allow_nomenclature_no_value
+                else value_schema
+            )
             properties[nomenclature_field.mnemonique] = {
                 "type": "object",
-                "patternProperties": {
-                    "^.*$": {
-                        "type": "string",
-                        "enum": cd_nomenclatures,
-                    },
-                },
+                "properties": {"": empty_value_schema, "null": empty_value_schema},
+                "additionalProperties": value_schema,
             }
         schema = {
             "type": "object",

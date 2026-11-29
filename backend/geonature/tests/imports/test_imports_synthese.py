@@ -80,6 +80,18 @@ def module_code():
     return "SYNTHESE"
 
 
+@pytest.fixture()
+def allow_no_value():
+    """Value of ``Destination.allow_nomenclature_no_value`` (see ``set_allow_no_value``)."""
+    return False
+
+
+@pytest.fixture()
+def set_allow_no_value(import_destination, allow_no_value):
+    with db.session.begin_nested():
+        import_destination.allow_nomenclature_no_value = allow_no_value
+
+
 @pytest.fixture(scope="class")
 def testfiles_folder():  # provide with a default value - should bve overriden
     return "synthese"
@@ -1246,6 +1258,44 @@ class TestImportsSynthese:
         # Le champs est vide, mais on doit utiliser la valeur du mapping,
         # et ne pas l’écraser avec la valeur par défaut
         assert obs3.nomenclature_life_stage.label_default == "Alevin"
+
+    @pytest.mark.parametrize(
+        "import_file_name,fieldmapping_preset_name", [("empty_nomenclatures_file.csv", None)]
+    )
+    @pytest.mark.parametrize(
+        "add_in_contentmapping",
+        [{"STADE_VIE": {"": "17"}, "NATURALITE": {"": None}}],
+    )
+    @pytest.mark.parametrize("allow_no_value", [True, False], ids=["allowed", "not_allowed"])
+    def test_import_empty_nomenclatures_file_no_value(
+        self, no_default_nomenclatures, set_allow_no_value, allow_no_value, imported_import
+    ):
+        """
+        Empty value mapped to null ("no value"): when the destination allows it, empty cells
+        are left empty instead of raising INVALID_NOMENCLATURE (see
+        test_import_empty_nomenclatures_file_no_default). Otherwise, the null mapping is
+        ignored.
+        """
+        if allow_no_value:
+            assert_import_errors(imported_import, set())
+        else:
+            assert_import_errors(
+                imported_import,
+                {
+                    (
+                        ImportCodeError.INVALID_NOMENCLATURE,
+                        "id_nomenclature_naturalness",
+                        frozenset({3}),
+                    )
+                },
+            )
+        obs2 = db.session.scalars(
+            sa.select(Synthese).filter_by(
+                id_import=imported_import.id_import, entity_source_pk_value="2"
+            )
+        ).one_or_none()
+        if allow_no_value:
+            assert obs2.nomenclature_naturalness is None
 
     @pytest.mark.parametrize(
         "import_file_name,fieldmapping_preset_name", [("empty_nomenclatures_file.csv", None)]

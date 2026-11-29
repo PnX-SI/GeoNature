@@ -680,6 +680,10 @@
     },
     "ContentMapping": {
       "Title": "Correspondance des nomenclatures",
+      "NoValue": "Aucune valeur (laisser vide)",
+      "EmptyValue": "Valeur vide",
+      "EmptyValueTooltip": "Nomenclature à utiliser pour les cellules sans valeur (N/A, null)",
+      "EmptyValueNoValueTooltip": "Nomenclature à utiliser pour les cellules sans valeur (N/A, null), ou « Aucune valeur » pour les laisser vides",
       "Messages": {
         "NomenclatureValuesAllMapped": "L'ensemble des valeurs du fichier a été automatiquement associé aux nomenclatures.",
         "OneNomenclatureValueMapped": "Une seule valeur du fichier a été automatiquement associée aux valeurs des nomenclatures.",
