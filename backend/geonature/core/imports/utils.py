@@ -598,6 +598,37 @@ def get_required(import_: TImports, entity: Entity):
     return required_columns
 
 
+def get_not_nullable_columns(table: sa.Table) -> Set[str]:
+    """
+    Get the columns of a destination table which must be given a value on insert.
+
+    Parameters
+    ----------
+    table : sqlalchemy.Table
+        The destination table (e.g. ``Entity.get_destination_table()`` or a model
+        ``__table__``).
+
+    Returns
+    -------
+    set of str
+        Names of the columns which are NOT NULL and have no default value (nor sequence), and are
+        not part of the primary key. The constraints are read from the database schema since the
+        models may declare a NOT NULL column as nullable.
+    """
+    inspector = sa.inspect(db.session.connection())
+    primary_key = set(
+        inspector.get_pk_constraint(table.name, schema=table.schema)["constrained_columns"]
+    )
+    return {
+        column["name"]
+        for column in inspector.get_columns(table.name, schema=table.schema)
+        if not column["nullable"]
+        and column["default"] is None
+        and not column.get("identity")
+        and column["name"] not in primary_key
+    }
+
+
 def get_line_no_batches(imprt: TImports, batch_size: int) -> List[Tuple[int, int]]:
     """
     Compute the line number ranges used to insert the transient data by batches.

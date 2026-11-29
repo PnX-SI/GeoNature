@@ -1,3 +1,8 @@
+import pytest
+import sqlalchemy as sa
+
+from geonature.core.imports.utils import get_not_nullable_columns
+from geonature.utils.env import db
 from geonature.core.imports.models import Entity
 
 
@@ -27,3 +32,19 @@ class TestEntity:
         assert not site.is_descendant_of(site)
         assert not site.is_descendant_of(observation)
         assert not observation.is_descendant_of(other)
+
+
+@pytest.mark.usefixtures("temporary_transaction")
+class TestNotNullableColumns:
+    def test_get_not_nullable_columns(self):
+        db.session.execute(sa.text("""
+                CREATE TEMPORARY TABLE tmp_destination (
+                    id serial PRIMARY KEY,
+                    identity_col integer GENERATED ALWAYS AS IDENTITY,
+                    required_col varchar NOT NULL,
+                    default_col varchar NOT NULL DEFAULT 'x',
+                    nullable_col varchar
+                ) ON COMMIT DROP
+                """))
+        table = sa.Table("tmp_destination", sa.MetaData(), autoload_with=db.session.connection())
+        assert get_not_nullable_columns(table) == {"required_col"}

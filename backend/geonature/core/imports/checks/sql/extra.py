@@ -629,6 +629,34 @@ def check_digital_proof_urls(imprt, entity, digital_proof_field):
     )
 
 
+# PostgreSQL functions accept at most 100 arguments
+FUNCTION_MAX_ARGUMENTS = 100
+
+
+def concat_columns(columns):
+    """
+    Build the concatenation of columns, whatever their number.
+
+    Parameters
+    ----------
+    columns : list of sqlalchemy.Column
+        The columns to concatenate.
+
+    Returns
+    -------
+    sqlalchemy.sql.elements.ColumnElement
+        ``concat(...)`` of the columns. Since PostgreSQL functions accept at most 100 arguments,
+        more columns are concatenated by groups (``concat(concat(...), concat(...))``).
+    """
+    columns = list(columns)
+    while len(columns) > FUNCTION_MAX_ARGUMENTS:
+        columns = [
+            func.concat(*columns[start : start + FUNCTION_MAX_ARGUMENTS])
+            for start in range(0, len(columns), FUNCTION_MAX_ARGUMENTS)
+        ]
+    return func.concat(*columns)
+
+
 def check_entity_data_consistency(imprt, entity, fields, grouping_field):
     """
     Checks for rows with the same uuid, but different contents,
@@ -664,7 +692,7 @@ def check_entity_data_consistency(imprt, entity, fields, grouping_field):
         select(
             transient_table.c.line_no.label("lines"),
             grouping_col.label("grouping_col"),
-            func.md5(func.concat(*columns)).label("hashed"),
+            func.md5(concat_columns(columns)).label("hashed"),
         )
         .where(transient_table.c.line_no == duplicates.c.lines)
         .where(transient_table.c.id_import == imprt.id_import)
