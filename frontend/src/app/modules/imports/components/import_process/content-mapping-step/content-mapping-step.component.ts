@@ -98,6 +98,23 @@ export class ContentMappingStepComponent implements OnInit {
     });
   }
 
+  isEmptyValue(value: string | null): boolean {
+    return value == null || value === '';
+  }
+
+  // Key used for a source value in a content mapping: empty cells use the "" key
+  // (former mappings may use "null")
+  mappingKey(value: string | null): string {
+    return this.isEmptyValue(value) ? '' : value;
+  }
+
+  getMappedValue(mappingValues: { [key: string]: string }, value: string | null): string {
+    if (this.isEmptyValue(value)) {
+      return mappingValues[''] ?? mappingValues['null'];
+    }
+    return mappingValues[value];
+  }
+
   // Used by select component to compare content mappings
   areMappingContentEqual(mc1: ContentMapping, mc2: ContentMapping): boolean {
     return (mc1 == null && mc2 == null) || (mc1 != null && mc2 != null && mc1.id === mc2.id);
@@ -141,10 +158,11 @@ export class ContentMappingStepComponent implements OnInit {
       let type_mnemo = this.importValues[targetField].nomenclature_type.mnemonique;
       if (!(type_mnemo in mappingvalues)) continue;
       this.importValues[targetField].values.forEach((value, index) => {
-        if (value in mappingvalues[type_mnemo]) {
+        const mappedValue = this.getMappedValue(mappingvalues[type_mnemo], value);
+        if (mappedValue !== undefined) {
           let control = this.contentTargetForm.get(targetField + '-' + index);
           let nomenclature = this.importValues[targetField].nomenclatures.find(
-            (n) => n.cd_nomenclature === mappingvalues[type_mnemo][value]
+            (n) => n.cd_nomenclature === mappedValue
           );
           if (nomenclature) {
             control.setValue(nomenclature);
@@ -311,7 +329,7 @@ export class ContentMappingStepComponent implements OnInit {
       let _values = {};
       this.importValues[targetField].values.forEach((value, index) => {
         let control = this.contentTargetForm.controls[targetField + '-' + index];
-        _values[value] = control.value.cd_nomenclature;
+        _values[this.mappingKey(value)] = control.value.cd_nomenclature;
       });
       values[this.importValues[targetField].nomenclature_type.mnemonique] = _values;
     }

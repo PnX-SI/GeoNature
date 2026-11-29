@@ -1170,6 +1170,12 @@ class TestImportsSynthese:
     @pytest.mark.parametrize(
         "import_file_name,fieldmapping_preset_name", [("empty_nomenclatures_file.csv", None)]
     )
+    # The frontend used to send the empty value with the "null" key: both keys are accepted
+    @pytest.mark.parametrize(
+        "add_in_contentmapping",
+        [{"STADE_VIE": {"": "17"}}, {"STADE_VIE": {"null": "17"}}],
+        ids=["empty_key", "null_key"],
+    )
     def test_import_empty_nomenclatures_file(self, imported_import):
         assert_import_errors(
             imported_import,

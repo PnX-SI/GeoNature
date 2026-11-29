@@ -71,6 +71,15 @@ paramètres seront automatiquement détectés par GeoNature. Une fois, les champ
     Tout comme le mapping des colonnes, vous pouvez utiliser un mapping de valeur existant ou créer un nouveau.
     Une fois la correspondance terminée, cliquez sur le bouton "Suivant".
 
+    Certains champs de nomenclature acceptent plusieurs valeurs (c'est le cas lorsque la colonne de
+    destination est un ``ARRAY``, par exemple certains champs des protocoles Monitoring). Les différentes
+    valeurs sont alors renseignées dans une même cellule du fichier, séparées par une virgule
+    (ex. : ``Cercle, Point``). Chaque valeur est proposée séparément lors de la mise en correspondance.
+    Une ligne est en erreur (``INVALID_NOMENCLATURE``) si au moins une de ses valeurs ne correspond à
+    aucune nomenclature. Une cellule vide signifie « aucune valeur » : elle n'est pas proposée à la
+    mise en correspondance et le champ reste vide, sauf si le champ est obligatoire (erreur
+    ``MISSING_VALUE``).
+
     .. image:: images/import/import_steps/05_mapping_value.png
 
 7.  Si le paramètre ``ALLOW_USER_MAPPING`` dans la configuration (section ``[IMPORT]``) est activé, il est possible de mettre en correspondance les noms des observateurs
