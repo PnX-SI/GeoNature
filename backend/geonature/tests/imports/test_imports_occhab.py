@@ -24,7 +24,12 @@ from geonature.core.gn_commons.models import TModules
 from pypnnomenclature.models import TNomenclatures, BibNomenclaturesTypes
 
 from geonature.core.imports.models import Destination, TImports, BibFields
-from geonature.tests.imports.utils import assert_import_errors
+from geonature.tests.imports.utils import (
+    INSERT_BATCH_SIZES,
+    assert_import_errors,
+    count_valid_entities,
+    get_insert_batch_size,
+)
 
 from geonature.tests.utils import set_logged_user, unset_logged_user
 
@@ -178,6 +183,46 @@ def habitat(station):
     "contentmapping_preset_name",
 )
 class TestImportsOcchab:
+
+    # every line is valid, including the last one (the one which used to be left out)
+    @pytest.mark.parametrize("import_file_name", ["insert_batches.csv"])
+    @pytest.mark.parametrize("insert_batch_size", INSERT_BATCH_SIZES)
+    def test_import_insert_batches(
+        self, prepared_import, g_permissions, monkeypatch, insert_batch_size
+    ):
+        """Every valid station and habitat is inserted, whatever the insert batch size."""
+        assert_import_errors(prepared_import, set())
+        expected = count_valid_entities(
+            prepared_import, {"station": "unique_id_sinp_station", "habitat": None}
+        )
+        assert expected == {"station": 4, "habitat": 4}
+        monkeypatch.setitem(
+            current_app.config["IMPORT"],
+            "INSERT_BATCH_SIZE",
+            get_insert_batch_size(insert_batch_size, prepared_import.source_count),
+        )
+        set_logged_user(self.client, prepared_import.authors[0])
+        r = self.client.post(
+            url_for("import.import_valid_data", import_id=prepared_import.id_import)
+        )
+        assert r.status_code == 200, r.data
+        unset_logged_user(self.client)
+        db.session.refresh(prepared_import)
+
+        stations = db.session.scalar(
+            sa.select(sa.func.count())
+            .select_from(Station)
+            .where(Station.id_import == prepared_import.id_import)
+        )
+        habitats = db.session.scalar(
+            sa.select(sa.func.count())
+            .select_from(OccurenceHabitat)
+            .where(OccurenceHabitat.id_import == prepared_import.id_import)
+        )
+        assert stations == expected["station"]
+        assert habitats == expected["habitat"]
+        assert prepared_import.statistics["station_count"] == stations
+        assert prepared_import.statistics["habitat_count"] == habitats
 
     def test_import_valid_file(self, imported_import):
         assert_import_errors(

@@ -1,0 +1,6 @@
+Objectif du test;id_station_source;unique_id_sinp_station;unique_dataset_id;date_min;date_max;observers;WKT;id_nomenclature_geographic_object;unique_id_sinp_habitat;nom_cite;cd_hab
+Station + habitat sur la même ligne;;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4b01;@VALID_DATASET_UUID@;17/11/2023;17/11/2023;import user;@COORD_STATION@;St;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4c01;prairie;24
+Second habitat de la station 1;;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4b01;;;;;;;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4c02;pelouse;24
+Station 2 + habitat sur la même ligne;;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4b02;@VALID_DATASET_UUID@;18/11/2023;18/11/2023;import user;@COORD_STATION@;St;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4c03;prairie;24
+Station 3 uniquement;;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4b03;@VALID_DATASET_UUID@;19/11/2023;19/11/2023;import user;@COORD_STATION@;St;;;
+Station 4 + habitat (dernière ligne);;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4b04;@VALID_DATASET_UUID@;20/11/2023;20/11/2023;import user;@COORD_STATION@;St;6a1b0c3e-1f2d-4e5a-8b9c-0d1e2f3a4c04;prairie;24

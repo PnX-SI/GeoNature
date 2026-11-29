@@ -4,6 +4,7 @@ import csv
 import json
 from enum import IntEnum
 from datetime import datetime, timedelta
+from math import ceil
 from typing import IO, Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 from flask import current_app, render_template
@@ -557,6 +558,35 @@ def get_required(import_: TImports, entity: Entity):
         if all([field_name in selected_fields for field_name in bib_field.optional_conditions]):
             required_columns.remove(field)
     return required_columns
+
+
+def get_line_no_batches(imprt: TImports, batch_size: int) -> List[Tuple[int, int]]:
+    """
+    Compute the line number ranges used to insert the transient data by batches.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import to insert in its destination.
+    batch_size : int
+        Number of lines per batch (``IMPORT.INSERT_BATCH_SIZE``).
+
+    Returns
+    -------
+    list of tuple of int
+        ``(min_line_no, max_line_no)`` ranges, to be used as
+        ``min_line_no <= line_no < max_line_no``.
+
+    Notes
+    -----
+    ``line_no`` is the line number in the imported file: the header is line 1, so data lines
+    go from 2 to ``source_count + 1``. Ranges must therefore cover ``[0, source_count + 2)``,
+    otherwise the last line(s) of the file are never inserted (e.g. when ``source_count`` is a
+    multiple of ``batch_size``, or a multiple minus one).
+    """
+    last_line_no = (imprt.source_count or 0) + 1
+    batch_count = max(1, ceil((last_line_no + 1) / batch_size))
+    return [(batch * batch_size, (batch + 1) * batch_size) for batch in range(batch_count)]
 
 
 def compute_bounding_box(

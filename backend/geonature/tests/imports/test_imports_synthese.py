@@ -42,6 +42,7 @@ from geonature.core.imports.models import BibFields
 
 from .jsonschema_definitions import jsonschema_definitions
 from .utils import assert_import_errors as _assert_import_errors
+from .utils import INSERT_BATCH_SIZES, get_insert_batch_size
 
 tests_path = Path(__file__).parent
 
@@ -842,6 +843,20 @@ class TestImportsSynthese:
         # Delete step
         r = self.client.delete(url_for("import.delete_import", import_id=imprt.id_import))
         assert r.status_code == 200, r.data
+
+    @pytest.mark.parametrize("insert_batch_size", INSERT_BATCH_SIZES)
+    def test_import_valid_file_insert_batches(
+        self, users, fieldmapping, import_file_name, monkeypatch, insert_batch_size
+    ):
+        """Every valid row is inserted in the synthese, whatever the insert batch size."""
+        monkeypatch.setitem(
+            current_app.config["IMPORT"],
+            "INSERT_BATCH_SIZE",
+            get_insert_batch_size(insert_batch_size, valid_file_line_count),
+        )
+        set_logged_user(self.client, users["user"])
+        # import_valid_file checks that every valid row was inserted in the synthese
+        self.import_valid_file(fieldmapping, import_file_name)
 
     def test_uuid_generation(self, users, fieldmapping, import_file_name):
         set_logged_user(self.client, users["user"])
