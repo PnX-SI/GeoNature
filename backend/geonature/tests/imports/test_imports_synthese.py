@@ -1073,6 +1073,54 @@ class TestImportsSynthese:
         ).scalar()
         assert unique_id_sinp != None
 
+    @pytest.mark.parametrize("import_file_name,fieldmapping_preset_name", [("uuid_file.csv", None)])
+    def test_check_existing_uuid_from_source(self, synthese_data, loaded_import):
+        """
+        With ``from_source=True``, existing UUIDs are found on the source column, before the
+        dataframe checks fill the destination column.
+        """
+        from geonature.core.imports.checks.sql import check_existing_uuid, init_rows_validity
+        from geonature.core.imports.models import Entity
+
+        imprt = loaded_import
+        init_rows_validity(imprt)
+        entity = db.session.scalars(
+            select(Entity).filter_by(destination=imprt.destination, code="observation")
+        ).one()
+        uuid_field = db.session.scalars(
+            select(BibFields).filter_by(destination=imprt.destination, name_field="unique_id_sinp")
+        ).one()
+        transient_table = imprt.destination.get_transient_table()
+        # the destination column is not filled yet
+        assert not db.session.scalar(
+            select(func.count())
+            .select_from(transient_table)
+            .where(
+                transient_table.c.id_import == imprt.id_import,
+                transient_table.c.unique_id_sinp.isnot(None),
+            )
+        )
+
+        check_existing_uuid(imprt, entity, uuid_field, skip=True, from_source=True)
+
+        assert_import_errors(
+            imprt, {(ImportCodeError.SKIP_EXISTING_UUID, "unique_id_sinp", frozenset([5]))}
+        )
+        # skipped row: not imported
+        assert (
+            db.session.scalar(
+                select(transient_table.c[entity.validity_column]).where(
+                    transient_table.c.id_import == imprt.id_import,
+                    transient_table.c.line_no == 5,
+                )
+            )
+            is None
+        )
+        with pytest.raises(ValueError):
+            check_existing_uuid(
+                imprt, entity, uuid_field, id_dataset_field=uuid_field, from_source=True
+            )
+
     @pytest.mark.parametrize("import_file_name,fieldmapping_preset_name", [("dates.csv", None)])
     def test_import_dates_file(self, prepared_import):
         assert_import_errors(

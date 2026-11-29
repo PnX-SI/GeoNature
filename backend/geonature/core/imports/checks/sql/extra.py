@@ -244,30 +244,55 @@ def check_existing_uuid(
     uuid_field: BibFields,
     id_dataset_field: BibFields = None,
     skip=False,
+    from_source=False,
 ):
     """
     Check if there is already a record with the same uuid in the destination table.
+
     Include an error in the report for each existing uuid in the destination table.
+
     Parameters
     ----------
-    imprt : Import
+    imprt : TImports
         The import to check.
     entity : Entity
         The entity to check.
     uuid_field : BibFields
-        The field to check
-    id_dataset_field : BibFields
-        if defnied, the uuid existence is checked for the given dataset. Otherwise, it is checked globally
+        The field to check.
+    id_dataset_field : BibFields, optional
+        If defined, the uuid existence is checked for the given dataset. Otherwise, it is
+        checked globally. Not supported with ``from_source``.
+    skip : bool, optional
+        Raise SKIP_EXISTING_UUID instead of EXISTING_UUID and set row validity to None
+        (do not import), by default False.
+    from_source : bool, optional
+        Compare the *source* column (raw file value, as text) instead of the destination
+        column, by default False. This allows the check to be run before the dataframe checks,
+        while the destination column is not filled yet (e.g. to skip rows that only reference
+        an existing parent entity before checking their values).
 
-    skip: Boolean
-        Raise SKIP_EXISTING_UUID instead of EXISTING_UUID and set row validity to None (do not import)
+    Raises
+    ------
+    ValueError
+        If both ``from_source`` and ``id_dataset_field`` are given.
     """
+    if from_source and id_dataset_field is not None:
+        raise ValueError("id_dataset_field is not supported with from_source")
     transient_table = imprt.destination.get_transient_table()
     dest_table = entity.get_destination_table()
     error_type = "SKIP_EXISTING_UUID" if skip else "EXISTING_UUID"
 
+    if from_source:
+        # Source values are not cast yet: compare them as (normalized) text
+        uuid_condition = sa.func.lower(
+            sa.func.btrim(transient_table.c[uuid_field.source_column])
+        ) == sa.cast(dest_table.c[uuid_field.dest_field], sa.Text)
+    else:
+        uuid_condition = (
+            transient_table.c[uuid_field.dest_field] == dest_table.c[uuid_field.dest_field]
+        )
     whereclause = sa.and_(
-        transient_table.c[uuid_field.dest_field] == dest_table.c[uuid_field.dest_field],
+        uuid_condition,
         transient_table.c[entity.validity_column].is_(True),
     )
 
