@@ -75,14 +75,13 @@ usershub = { workspace = true }
 
 [project.optional-dependencies]
 tests = [
-  "pandas",
   "pytest",
   "pytest-flask",
   "pytest-benchmark",
   "pytest-cov",
   "jsonschema",
-  "pandas",
 ]
+dev = ["pre-commit", "watchdog"]
 doc = ["sphinx", "furo", "myst-parser", "sphinx-autoapi", "sphinx-copybutton"]
 lint = ["black>=26.1.0"]
 
