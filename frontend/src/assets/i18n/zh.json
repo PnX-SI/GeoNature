@@ -22,6 +22,13 @@
   "Taxons": "类群",
   "Species": "种类",
   "LatestObservations": "最新观察",
+  "Synthese": {
+    "List": {
+      "NoObservations": "没有可显示的观察记录。",
+      "TotalMessage": "总计",
+      "SelectedMessage": "已选"
+    }
+  },
   "Advanced": "高级",
   "MetaData": {
     "Programs": "程式"

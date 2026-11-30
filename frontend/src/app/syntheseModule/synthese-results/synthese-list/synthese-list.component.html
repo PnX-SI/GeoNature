@@ -17,6 +17,11 @@
   sortType="multi"
   (sort)="onSort($event)"
   (select)="mapListService.onRowSelect($event)"
+  [messages]="{
+    emptyMessage: 'Synthese.List.NoObservations' | translate,
+    totalMessage: 'Synthese.List.TotalMessage' | translate,
+    selectedMessage: 'Synthese.List.SelectedMessage' | translate
+  }"
 >
   <ngx-datatable-column
     [maxWidth]="5"

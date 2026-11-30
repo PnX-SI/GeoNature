@@ -497,6 +497,11 @@
     },
     "Map": {
       "AreasToggleBtn": "Mailles"
+    },
+    "List": {
+      "NoObservations": "Aucune observation à afficher.",
+      "TotalMessage": "au total",
+      "SelectedMessage": "sélectionnée(s)"
     }
   },
   "Media": {
