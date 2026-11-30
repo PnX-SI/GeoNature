@@ -190,6 +190,48 @@ class TestSynthese:
         for f in resp.json["features"]:
             GroupedGeoJSONSchema().load(f)
 
+    @pytest.mark.parametrize(
+        "output_format",
+        ["ungrouped_geom", "grouped_geom", "grouped_geom_by_areas"],
+    )
+    def test_get_observations_for_web_zero_limit(self, users, output_format):
+        set_logged_user(self.client, users["admin_user"])
+        response = self.client.get(
+            url_for("gn_synthese.synthese.get_observations_for_web"),
+            query_string={"limit": 0, "format": output_format},
+        )
+
+        assert response.status_code == 200
+        assert response.json["features"] == []
+
+    @pytest.mark.parametrize(
+        "output_format",
+        ["ungrouped_geom", "grouped_geom", "grouped_geom_by_areas"],
+    )
+    def test_get_observations_for_web_zero_limit_does_not_execute_sql(
+        self, app, output_format
+    ):
+        view = app.view_functions[
+            "gn_synthese.synthese.get_observations_for_web"
+        ].__wrapped__
+        queries = []
+
+        def capture_query(conn, cursor, statement, parameters, context, executemany):
+            queries.append(statement)
+
+        with app.test_request_context(
+            query_string={"limit": 0, "format": output_format}
+        ):
+            sa.event.listen(db.engine, "before_cursor_execute", capture_query)
+            try:
+                response = view(permissions=set())
+            finally:
+                sa.event.remove(db.engine, "before_cursor_execute", capture_query)
+
+        assert response.status_code == 200
+        assert response.json["features"] == []
+        assert queries == []
+
     def test_synthese_scope_filtering(self, app, users, synthese_data):
         all_ids = {s.id_synthese for s in synthese_data.values()}
         sq = (
