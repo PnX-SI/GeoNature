@@ -439,10 +439,13 @@ class SyntheseQuery:
         if "date_min" in self.filters:
             self.query = self.query.where(self.model.date_min >= self.filters.pop("date_min"))
         if "date_max" in self.filters:
-            # set the date_max at 23h59 because a hour can be set in timestamp
-            date_max = datetime.datetime.strptime(self.filters.pop("date_max"), "%Y-%m-%d")
-            date_max = date_max.replace(hour=23, minute=59, second=59)
-            self.query = self.query.where(self.model.date_max <= date_max)
+            # Let's the database add one day to the date_max filter to include
+            # the whole day in the filter
+            date_max = self.filters.pop("date_max")
+            date_max_sql = sa.cast(sa.literal(date_max, type_=sa.String()), sa.Date)
+            self.query = self.query.where(
+                self.model.date_max < date_max_sql + text("INTERVAL '1 day'")
+            )
         if "id_source" in self.filters:
             self.add_join(TSources, self.model.id_source, TSources.id_source)
             self.query = self.query.where(self.model.id_source.in_(self.filters.pop("id_source")))
