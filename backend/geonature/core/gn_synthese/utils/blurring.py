@@ -87,7 +87,7 @@ def build_blurred_precise_geom_queries(
     Parameters
     ----------
     filters: (Dict[str, any])
-        A dictionary containing filteringriteria retrieved from the HTTP query.
+        A dictionary containing filtering criteria retrieved from the HTTP query.
     where_clauses: (list, optional)
         Additional WHERE clause conditions for the base query. Defaults to [].
     select_size_hierarchy: (bool, optional)
