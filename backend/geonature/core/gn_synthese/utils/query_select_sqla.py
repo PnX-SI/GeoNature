@@ -537,6 +537,7 @@ class SyntheseQuery:
                     l_areas_cte = (
                         select(LAreas.geom, LAreas.geom_4326)
                         .filter(LAreas.id_area.in_(value))
+                        .correlate(None)
                         .cte("area_filter")
                     )
                     if self.srid != 4326:
@@ -589,7 +590,7 @@ class SyntheseQuery:
                     sa.exists(CorAreaSynthese).where(
                         CorAreaSynthese.id_synthese == self.model.id_synthese,
                         CorAreaSynthese.id_area.in_(areas),
-                    )
+                    ).correlate_except(CorAreaSynthese)
                 )
 
     def apply_all_filters(self, user, permissions):
