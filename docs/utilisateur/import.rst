@@ -71,6 +71,11 @@ paramètres seront automatiquement détectés par GeoNature. Une fois, les champ
     Tout comme le mapping des colonnes, vous pouvez utiliser un mapping de valeur existant ou créer un nouveau.
     Une fois la correspondance terminée, cliquez sur le bouton "Suivant".
 
+    Sans mapping de valeur sélectionné, chaque valeur du fichier est pré-associée automatiquement à
+    la nomenclature qui a le même libellé ou le même code (``cd_nomenclature``), en priorité à
+    l'identique puis sans tenir compte des majuscules, des accents et des espaces en début et fin.
+    Les valeurs sans correspondance (et la valeur vide) restent à associer manuellement.
+
     Certains champs de nomenclature acceptent plusieurs valeurs (c'est le cas lorsque la colonne de
     destination est un ``ARRAY``, par exemple certains champs des protocoles Monitoring). Les différentes
     valeurs sont alors renseignées dans une même cellule du fichier, séparées par une virgule

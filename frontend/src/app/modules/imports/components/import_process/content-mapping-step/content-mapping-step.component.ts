@@ -18,6 +18,7 @@ import { Step } from '../../../models/enums.model';
 import { Import, ImportValues, Nomenclature } from '../../../models/import.model';
 import { ImportProcessService } from '../import-process.service';
 import _ from 'lodash';
+import { normalizeText } from '@geonature/utils/string';
 import { ModalData } from '@geonature/modules/imports/models/modal-data.model';
 
 @Component({
@@ -89,7 +90,8 @@ export class ContentMappingStepComponent implements OnInit {
           this.contentTargetForm.addControl(control_name, control);
         });
       }
-      if (this.importData.contentmapping) {
+      // An empty content mapping ({}) is not a mapping: values are then filled by default
+      if (!_.isEmpty(this.importData.contentmapping)) {
         this.fillContentFormWithMapping(this.importData.contentmapping);
       } else {
         this.fillContentFormWithDefault();
@@ -155,8 +157,9 @@ export class ContentMappingStepComponent implements OnInit {
     for (let targetField of Object.keys(this.importValues)) {
       this.importValues[targetField].values.forEach((value, index) => {
         let control = this.contentTargetForm.get(targetField + '-' + index);
-        let nomenclature = this.importValues[targetField].nomenclatures.find(
-          (n) => n.label_default == value
+        let nomenclature = this.findDefaultNomenclature(
+          this.importValues[targetField].nomenclatures,
+          value
         );
         if (nomenclature) {
           control.setValue(nomenclature);
@@ -164,6 +167,20 @@ export class ContentMappingStepComponent implements OnInit {
         }
       });
     }
+  }
+
+  // Nomenclature matching a source value, by order of priority: same label, same code
+  // (cd_nomenclature), then same label or code ignoring case, accents and surrounding spaces.
+  // Empty values are not matched: they are mapped by the user.
+  findDefaultNomenclature(nomenclatures: Nomenclature[], value: string | null): Nomenclature {
+    if (this.isEmptyValue(value)) return undefined;
+    const normalizedValue = normalizeText(value).trim();
+    return (
+      nomenclatures.find((n) => n.label_default === value) ??
+      nomenclatures.find((n) => n.cd_nomenclature === value) ??
+      nomenclatures.find((n) => normalizeText(n.label_default).trim() === normalizedValue) ??
+      nomenclatures.find((n) => normalizeText(n.cd_nomenclature).trim() === normalizedValue)
+    );
   }
 
   fillContentFormWithMapping(mappingvalues: ContentMappingValues) {

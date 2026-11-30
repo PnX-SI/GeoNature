@@ -6,6 +6,7 @@ import { map, startWith } from 'rxjs/operators';
 import { DataFormService } from '@geonature_common/form/data-form.service';
 import { ConfigService } from '@geonature/services/config.service';
 import { MetadataService, MetadataFilterPill } from '../services/metadata.service';
+import { normalizeText } from '@geonature/utils/string';
 
 /**
  * Advanced search form of the metadata catalog. The form itself is held by `MetadataService`,
@@ -66,13 +67,12 @@ export class MetadataFiltersComponent implements OnInit {
     getItems: () => any[],
     fields: string[]
   ): Observable<any[]> {
-    const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     return this.metadataService.form.get(controlName).valueChanges.pipe(
       startWith(''),
       map((value) => {
-        const typed = typeof value === 'string' ? normalize(value) : '';
+        const typed = typeof value === 'string' ? normalizeText(value) : '';
         return getItems().filter((item) =>
-          fields.some((field) => normalize(item[field] ?? '').includes(typed))
+          fields.some((field) => normalizeText(item[field]).includes(typed))
         );
       })
     );
