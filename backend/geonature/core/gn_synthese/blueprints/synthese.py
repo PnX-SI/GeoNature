@@ -104,6 +104,9 @@ def get_observations_for_web(permissions):
     if output_format not in ["ungrouped_geom", "grouped_geom", "grouped_geom_by_areas"]:
         raise BadRequest(f"Bad format '{output_format}'")
 
+    if result_limit == 0:
+        return jsonify(FeatureCollection([]))
+
     # Get Column Frontend parameter to return only the needed columns
     param_column_list = {
         col["prop"]
