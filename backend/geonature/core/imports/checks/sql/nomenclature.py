@@ -315,7 +315,12 @@ def do_nomenclatures_mapping(
             .values({field.dest_field: TNomenclatures.id_nomenclature})
         )
         db.session.execute(stmt)
-        erroneous_conds = [dest_col == None]
+        # Rows which do not hold this entity (validity NULL, e.g. rows only referencing an
+        # existing parent by its UUID) are not checked, as for multi-valued fields
+        erroneous_conds = [
+            transient_table.c[entity.validity_column].isnot(None),
+            dest_col == None,
+        ]
         if is_empty_value_mapped_to_no_value(imprt, field):
             # The user chose "no value" for empty cells: they are left empty (mandatory
             # fields are checked by check_required_values)
