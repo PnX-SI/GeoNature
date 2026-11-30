@@ -500,6 +500,9 @@
     },
     "Map": {
       "AreasToggleBtn": "Grid cells"
+    },
+    "List": {
+      "NoObservations": "No observations to display."
     }
   },
   "Media": {
