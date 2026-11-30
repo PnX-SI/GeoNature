@@ -95,7 +95,11 @@ export class SyntheseComponent implements OnInit {
         this.formService.processedDefaultFilters = processedDefaultFilters;
         this.changeDetector.detectChanges();
 
-        this.loadData();
+        if (this.config.SYNTHESE.NB_LAST_OBS > 0) {
+          this.loadData();
+        } else {
+          this.searchService.dataLoaded = true;
+        }
       });
   }
 
