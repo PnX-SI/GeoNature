@@ -36,8 +36,8 @@ def upgrade():
 
                 WHEN type_field LIKE 'timestamp%' THEN 'date'
                 
-                WHEN type_field ~ '^character varying\((\d+)\)$' 
-                    AND COALESCE(substring(type_field FROM '\d+')::int, 0) > 68 THEN 'textarea'
+                WHEN type_field ~ '^character varying(\\(\\d+\\))$'
+                    AND COALESCE(substring(type_field FROM '\\d+')::int, 0) > 68 THEN 'textarea'
 
                 -- Default: garder la valeur actuelle.
                 ELSE NULL
