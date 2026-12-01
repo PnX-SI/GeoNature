@@ -2,6 +2,7 @@ import { Component, OnInit, Input } from '@angular/core';
 import { DataFormService } from '../data-form.service';
 import { GenericFormComponent } from '@geonature_common/form/genericForm.component';
 import { CommonService } from '../../service/common.service';
+import { normalizeText } from '@geonature/utils/string';
 
 @Component({
   selector: 'pnx-datalist',
@@ -115,6 +116,14 @@ export class DatalistComponent extends GenericFormComponent implements OnInit {
     }
     return label;
   }
+
+  /**
+   * Search function for ng-select (bootstrap design): ng-select's default search
+   * filters on `item[bindLabel]`, which is undefined when keyLabel combines several
+   * fields (e.g. "nom_vern,lb_nom").
+   */
+  searchFn = (term: string, item): boolean =>
+    normalizeText(this.displayLabel(item)).includes(normalizeText(term));
 
   displayLabelFromValue(value) {
     if (!value) {

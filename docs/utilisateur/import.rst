@@ -71,6 +71,34 @@ paramètres seront automatiquement détectés par GeoNature. Une fois, les champ
     Tout comme le mapping des colonnes, vous pouvez utiliser un mapping de valeur existant ou créer un nouveau.
     Une fois la correspondance terminée, cliquez sur le bouton "Suivant".
 
+    Sans mapping de valeur sélectionné, chaque valeur du fichier est pré-associée automatiquement à
+    la nomenclature qui a le même libellé ou le même code (``cd_nomenclature``), en priorité à
+    l'identique puis sans tenir compte des majuscules, des accents et des espaces en début et fin.
+    Les valeurs sans correspondance (et la valeur vide) restent à associer manuellement.
+
+    Certains champs de nomenclature acceptent plusieurs valeurs (c'est le cas lorsque la colonne de
+    destination est un ``ARRAY``, par exemple certains champs des protocoles Monitoring). Les différentes
+    valeurs sont alors renseignées dans une même cellule du fichier, séparées par une virgule
+    (ex. : ``Cercle, Point``). Chaque valeur est proposée séparément lors de la mise en correspondance.
+    Une ligne est en erreur (``INVALID_NOMENCLATURE``) si au moins une de ses valeurs ne correspond à
+    aucune nomenclature. Une cellule vide signifie « aucune valeur » : elle n'est pas proposée à la
+    mise en correspondance et le champ reste vide, sauf si le champ est obligatoire (erreur
+    ``MISSING_VALUE``).
+
+    Pour les champs de nomenclature à valeur unique, la valeur vide (« Valeur vide ») est proposée
+    à la mise en correspondance comme les autres valeurs. Vous pouvez l'associer :
+
+    - à une nomenclature (ex. : « Non renseigné »), appliquée à toutes les cellules vides ;
+    - ou, si la destination le permet, au choix « Aucune valeur (laisser vide) », lorsque la
+      nomenclature ne contient pas de valeur adaptée : les cellules vides restent vides, sauf si le
+      champ est obligatoire (erreur ``MISSING_VALUE``).
+
+    Ce choix est activé par destination, avec la colonne ``allow_nomenclature_no_value`` de la
+    table ``gn_imports.bib_destinations`` (``false`` par défaut). Pour le moment, seules les
+    destinations du module Monitoring l'activent. Si une destination qui complète les champs vides
+    avec les nomenclatures par défaut (paramètre ``FILL_MISSING_NOMENCLATURE_WITH_DEFAULT_VALUE``)
+    l'activait, c'est la nomenclature par défaut qui serait appliquée aux cellules vides.
+
     .. image:: images/import/import_steps/05_mapping_value.png
 
 7.  Si le paramètre ``ALLOW_USER_MAPPING`` dans la configuration (section ``[IMPORT]``) est activé, il est possible de mettre en correspondance les noms des observateurs

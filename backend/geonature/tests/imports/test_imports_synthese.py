@@ -42,6 +42,7 @@ from geonature.core.imports.models import BibFields
 
 from .jsonschema_definitions import jsonschema_definitions
 from .utils import assert_import_errors as _assert_import_errors
+from .utils import INSERT_BATCH_SIZES, get_insert_batch_size
 
 tests_path = Path(__file__).parent
 
@@ -77,6 +78,18 @@ def contentmapping_preset_name():
 @pytest.fixture(scope="class")
 def module_code():
     return "SYNTHESE"
+
+
+@pytest.fixture()
+def allow_no_value():
+    """Value of ``Destination.allow_nomenclature_no_value`` (see ``set_allow_no_value``)."""
+    return False
+
+
+@pytest.fixture()
+def set_allow_no_value(import_destination, allow_no_value):
+    with db.session.begin_nested():
+        import_destination.allow_nomenclature_no_value = allow_no_value
 
 
 @pytest.fixture(scope="class")
@@ -843,6 +856,20 @@ class TestImportsSynthese:
         r = self.client.delete(url_for("import.delete_import", import_id=imprt.id_import))
         assert r.status_code == 200, r.data
 
+    @pytest.mark.parametrize("insert_batch_size", INSERT_BATCH_SIZES)
+    def test_import_valid_file_insert_batches(
+        self, users, fieldmapping, import_file_name, monkeypatch, insert_batch_size
+    ):
+        """Every valid row is inserted in the synthese, whatever the insert batch size."""
+        monkeypatch.setitem(
+            current_app.config["IMPORT"],
+            "INSERT_BATCH_SIZE",
+            get_insert_batch_size(insert_batch_size, valid_file_line_count),
+        )
+        set_logged_user(self.client, users["user"])
+        # import_valid_file checks that every valid row was inserted in the synthese
+        self.import_valid_file(fieldmapping, import_file_name)
+
     def test_uuid_generation(self, users, fieldmapping, import_file_name):
         set_logged_user(self.client, users["user"])
         current_app.config["IMPORT"]["DEFAULT_GENERATE_MISSING_UUID"] = True
@@ -1058,6 +1085,54 @@ class TestImportsSynthese:
         ).scalar()
         assert unique_id_sinp != None
 
+    @pytest.mark.parametrize("import_file_name,fieldmapping_preset_name", [("uuid_file.csv", None)])
+    def test_check_existing_uuid_from_source(self, synthese_data, loaded_import):
+        """
+        With ``from_source=True``, existing UUIDs are found on the source column, before the
+        dataframe checks fill the destination column.
+        """
+        from geonature.core.imports.checks.sql import check_existing_uuid, init_rows_validity
+        from geonature.core.imports.models import Entity
+
+        imprt = loaded_import
+        init_rows_validity(imprt)
+        entity = db.session.scalars(
+            select(Entity).filter_by(destination=imprt.destination, code="observation")
+        ).one()
+        uuid_field = db.session.scalars(
+            select(BibFields).filter_by(destination=imprt.destination, name_field="unique_id_sinp")
+        ).one()
+        transient_table = imprt.destination.get_transient_table()
+        # the destination column is not filled yet
+        assert not db.session.scalar(
+            select(func.count())
+            .select_from(transient_table)
+            .where(
+                transient_table.c.id_import == imprt.id_import,
+                transient_table.c.unique_id_sinp.isnot(None),
+            )
+        )
+
+        check_existing_uuid(imprt, entity, uuid_field, skip=True, from_source=True)
+
+        assert_import_errors(
+            imprt, {(ImportCodeError.SKIP_EXISTING_UUID, "unique_id_sinp", frozenset([5]))}
+        )
+        # skipped row: not imported
+        assert (
+            db.session.scalar(
+                select(transient_table.c[entity.validity_column]).where(
+                    transient_table.c.id_import == imprt.id_import,
+                    transient_table.c.line_no == 5,
+                )
+            )
+            is None
+        )
+        with pytest.raises(ValueError):
+            check_existing_uuid(
+                imprt, entity, uuid_field, id_dataset_field=uuid_field, from_source=True
+            )
+
     @pytest.mark.parametrize("import_file_name,fieldmapping_preset_name", [("dates.csv", None)])
     def test_import_dates_file(self, prepared_import):
         assert_import_errors(
@@ -1155,6 +1230,12 @@ class TestImportsSynthese:
     @pytest.mark.parametrize(
         "import_file_name,fieldmapping_preset_name", [("empty_nomenclatures_file.csv", None)]
     )
+    # The frontend used to send the empty value with the "null" key: both keys are accepted
+    @pytest.mark.parametrize(
+        "add_in_contentmapping",
+        [{"STADE_VIE": {"": "17"}}, {"STADE_VIE": {"null": "17"}}],
+        ids=["empty_key", "null_key"],
+    )
     def test_import_empty_nomenclatures_file(self, imported_import):
         assert_import_errors(
             imported_import,
@@ -1177,6 +1258,44 @@ class TestImportsSynthese:
         # Le champs est vide, mais on doit utiliser la valeur du mapping,
         # et ne pas l’écraser avec la valeur par défaut
         assert obs3.nomenclature_life_stage.label_default == "Alevin"
+
+    @pytest.mark.parametrize(
+        "import_file_name,fieldmapping_preset_name", [("empty_nomenclatures_file.csv", None)]
+    )
+    @pytest.mark.parametrize(
+        "add_in_contentmapping",
+        [{"STADE_VIE": {"": "17"}, "NATURALITE": {"": None}}],
+    )
+    @pytest.mark.parametrize("allow_no_value", [True, False], ids=["allowed", "not_allowed"])
+    def test_import_empty_nomenclatures_file_no_value(
+        self, no_default_nomenclatures, set_allow_no_value, allow_no_value, imported_import
+    ):
+        """
+        Empty value mapped to null ("no value"): when the destination allows it, empty cells
+        are left empty instead of raising INVALID_NOMENCLATURE (see
+        test_import_empty_nomenclatures_file_no_default). Otherwise, the null mapping is
+        ignored.
+        """
+        if allow_no_value:
+            assert_import_errors(imported_import, set())
+        else:
+            assert_import_errors(
+                imported_import,
+                {
+                    (
+                        ImportCodeError.INVALID_NOMENCLATURE,
+                        "id_nomenclature_naturalness",
+                        frozenset({3}),
+                    )
+                },
+            )
+        obs2 = db.session.scalars(
+            sa.select(Synthese).filter_by(
+                id_import=imported_import.id_import, entity_source_pk_value="2"
+            )
+        ).one_or_none()
+        if allow_no_value:
+            assert obs2.nomenclature_naturalness is None
 
     @pytest.mark.parametrize(
         "import_file_name,fieldmapping_preset_name", [("empty_nomenclatures_file.csv", None)]

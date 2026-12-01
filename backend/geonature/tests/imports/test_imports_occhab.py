@@ -24,7 +24,12 @@ from geonature.core.gn_commons.models import TModules
 from pypnnomenclature.models import TNomenclatures, BibNomenclaturesTypes
 
 from geonature.core.imports.models import Destination, TImports, BibFields
-from geonature.tests.imports.utils import assert_import_errors
+from geonature.tests.imports.utils import (
+    INSERT_BATCH_SIZES,
+    assert_import_errors,
+    count_valid_entities,
+    get_insert_batch_size,
+)
 
 from geonature.tests.utils import set_logged_user, unset_logged_user
 
@@ -178,6 +183,113 @@ def habitat(station):
     "contentmapping_preset_name",
 )
 class TestImportsOcchab:
+
+    @pytest.mark.parametrize("import_file_name", ["insert_batches.csv"])
+    @pytest.mark.parametrize(
+        "station_mapping,expected_station_validity",
+        [
+            # habitats imported into existing stations: the station UUID (shared with the
+            # habitat) is mapped, but no station column; the station constant does not create
+            # stations
+            ({"unique_id_sinp_station": {"column_src": "unique_id_sinp_station"}}, {None: 5}),
+            # stations entirely described by constants: every row holds a station
+            ({}, {True: 5}),
+        ],
+        ids=["referenced_only", "constants_only"],
+    )
+    def test_init_rows_validity_without_entity_columns(
+        self, loaded_import, station_mapping, expected_station_validity
+    ):
+        """
+        Entity validity when no column specific to the entity (here the station) is mapped.
+        """
+        from geonature.core.imports.checks.sql import init_rows_validity
+        from geonature.core.imports.models import Entity
+
+        imprt = loaded_import
+        imprt.fieldmapping = {
+            "nom_cite": {"column_src": "nom_cite"},
+            "cd_hab": {"column_src": "cd_hab"},
+            "comment": {"constant_value": "station comment"},  # station constant
+            **station_mapping,
+        }
+        init_rows_validity(imprt, dataset_name_field="unique_dataset_id")
+
+        transient_table = imprt.destination.get_transient_table()
+        entities = {
+            entity.code: entity
+            for entity in db.session.scalars(
+                sa.select(Entity).filter_by(destination=imprt.destination)
+            )
+        }
+
+        def validity_counts(entity):
+            column = transient_table.c[entity.validity_column]
+            return dict(
+                db.session.execute(
+                    sa.select(column, sa.func.count())
+                    .where(transient_table.c.id_import == imprt.id_import)
+                    .group_by(column)
+                ).all()
+            )
+
+        assert validity_counts(entities["station"]) == expected_station_validity
+        # the 4 rows with an habitat (nom_cite / cd_hab mapped)
+        assert validity_counts(entities["habitat"]) == {True: 4, None: 1}
+
+    @pytest.mark.parametrize("import_file_name", ["insert_batches.csv"])
+    def test_compute_bounding_box_not_descendant(self, loaded_import):
+        """The child entity must be a descendant of the geometry entity."""
+        from geonature.core.imports.utils import compute_bounding_box
+
+        with pytest.raises(ValueError):
+            compute_bounding_box(
+                loaded_import,
+                "habitat",
+                "geom_4326",
+                "geom_4326",
+                child_entity_code="station",
+            )
+
+    # every line is valid, including the last one (the one which used to be left out)
+    @pytest.mark.parametrize("import_file_name", ["insert_batches.csv"])
+    @pytest.mark.parametrize("insert_batch_size", INSERT_BATCH_SIZES)
+    def test_import_insert_batches(
+        self, prepared_import, g_permissions, monkeypatch, insert_batch_size
+    ):
+        """Every valid station and habitat is inserted, whatever the insert batch size."""
+        assert_import_errors(prepared_import, set())
+        expected = count_valid_entities(
+            prepared_import, {"station": "unique_id_sinp_station", "habitat": None}
+        )
+        assert expected == {"station": 4, "habitat": 4}
+        monkeypatch.setitem(
+            current_app.config["IMPORT"],
+            "INSERT_BATCH_SIZE",
+            get_insert_batch_size(insert_batch_size, prepared_import.source_count),
+        )
+        set_logged_user(self.client, prepared_import.authors[0])
+        r = self.client.post(
+            url_for("import.import_valid_data", import_id=prepared_import.id_import)
+        )
+        assert r.status_code == 200, r.data
+        unset_logged_user(self.client)
+        db.session.refresh(prepared_import)
+
+        stations = db.session.scalar(
+            sa.select(sa.func.count())
+            .select_from(Station)
+            .where(Station.id_import == prepared_import.id_import)
+        )
+        habitats = db.session.scalar(
+            sa.select(sa.func.count())
+            .select_from(OccurenceHabitat)
+            .where(OccurenceHabitat.id_import == prepared_import.id_import)
+        )
+        assert stations == expected["station"]
+        assert habitats == expected["habitat"]
+        assert prepared_import.statistics["station_count"] == stations
+        assert prepared_import.statistics["habitat_count"] == habitats
 
     def test_import_valid_file(self, imported_import):
         assert_import_errors(

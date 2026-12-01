@@ -51,6 +51,7 @@ from geonature.core.imports.utils import (
     load_transient_data_in_dataframe,
     update_transient_data_from_dataframe,
     get_constant_value_from_mapping,
+    get_line_no_batches,
 )
 from geonature.utils.env import db
 from geonature.utils.sentry import start_sentry_child
@@ -397,10 +398,9 @@ class SyntheseImportActions(ImportActions):
             "last_action",
         ]
         batch_size = current_app.config["IMPORT"]["INSERT_BATCH_SIZE"]
-        batch_count = ceil(imprt.source_count / batch_size)
-        for batch in range(batch_count):
-            min_line_no = batch * batch_size
-            max_line_no = (batch + 1) * batch_size
+        batches = get_line_no_batches(imprt, batch_size)
+        batch_count = len(batches)
+        for batch, (min_line_no, max_line_no) in enumerate(batches):
             insert_stmt = sa.insert(Synthese).from_select(
                 names=names,
                 select=select_stmt.where(

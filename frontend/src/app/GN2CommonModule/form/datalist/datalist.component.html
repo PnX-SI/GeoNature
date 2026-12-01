@@ -81,7 +81,22 @@
       [required]="required"
       [formControl]="parentFormControl"
       [searchable]="true"
+      [searchFn]="searchFn"
     >
+      <ng-template
+        ng-label-tmp
+        let-item="item"
+        let-clear="clear"
+      >
+        <span
+          *ngIf="multiple"
+          class="ng-value-icon left"
+          (click)="clear(item)"
+          aria-hidden="true"
+          [textContent]="'×'"
+        ></span>
+        <span class="ng-value-label">{{ displayLabel(item) }}</span>
+      </ng-template>
       <ng-template
         ng-option-tmp
         let-item="item"
@@ -89,7 +104,7 @@
         let-search="searchTerm"
       >
         <div
-          [matTooltip]="item[keyLabel]"
+          [matTooltip]="displayLabel(item)"
           matTooltipPosition="after"
         >
           <span class="pre-wrap">{{ displayLabel(item) }}</span>
