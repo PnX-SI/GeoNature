@@ -340,7 +340,14 @@ def check_array_field(
     Notes
     -----
     The error codes are:
-        - UNKNOWN_ERROR: the value is not an array of the expected element type.
+        - MISSING_VALUE: only when ``required`` is True, the source cell is not empty but
+          holds no element once parsed (e.g. ``","`` or ``"[]"``).
+        - UNKNOWN_ERROR: the value is not an array of the expected element type. When
+          ``required`` is True, empty (NaN) cells are reported with this code too.
+
+    ``check_types`` calls this function with ``required=False``: in the import pipeline,
+    missing values of mandatory fields (including empty arrays) are reported by
+    ``check_required_values``.
     """
 
     def cast_element(elem):
@@ -420,10 +427,25 @@ def check_array_field(
 
     if required:
         invalid_rows = df[array_col.isna()]
+        # A non-empty cell whose parsed array holds no element (e.g. "," or "[]")
+        empty_rows = df[
+            array_col.apply(lambda x: isinstance(x, list) and len(x) == 0)
+            & df[source_field].notna()
+        ]
     else:
         invalid_rows = df[array_col.isna() & df[source_field].notna()]
+        empty_rows = df.iloc[0:0]
 
     df[target_field] = array_col
+
+    if len(empty_rows) > 0:
+        yield dict(
+            error_code=ImportCodeError.MISSING_VALUE,
+            invalid_rows=empty_rows,
+            comment="Les valeurs suivantes ne contiennent aucun élément : {}".format(
+                ", ".join(map(str, empty_rows[source_field]))
+            ),
+        )
 
     values_error = invalid_rows[source_field]
     if len(invalid_rows) > 0:

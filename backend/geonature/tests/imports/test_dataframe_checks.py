@@ -722,11 +722,18 @@ class TestChecks:
         assert "[3, 'a']" in errors[0]["comment"]
         assert df4["target"].isna().sum() == 1
 
-        # Cas 5: Liste vide (valide)
+        # Cas 5: Liste vide sur un champ obligatoire (valeur manquante)
         df5 = pd.DataFrame({"source": [[], [1, 2], []]})
         errors = list(check_array_int_field(df5, "source", "target", required=True))
+        assert len(errors) == 1
+        assert self._array_errors_by_code(errors) == {ImportCodeError.MISSING_VALUE: {0, 2}}
+        assert df5["target"].tolist()[1] == [1, 2]
+
+        # Cas 5 bis: Liste vide sur un champ non obligatoire (valide)
+        df5b = pd.DataFrame({"source": [[], [1, 2], []]})
+        errors = list(check_array_int_field(df5b, "source", "target", required=False))
         assert len(errors) == 0
-        assert df5["target"].tolist() == [[], [1, 2], []]
+        assert df5b["target"].tolist() == [[], [1, 2], []]
 
         # Cas 6: Liste avec un seul entier (valide)
         df6 = pd.DataFrame({"source": [[1], [2], [3]]})
@@ -754,3 +761,46 @@ class TestChecks:
         errors = list(check_array_field(df9, "source", "target", required=True))
         assert len(errors) == 0
         assert df9["target"].tolist() == [["1", "a"], ["[a", "b"]]
+
+    @staticmethod
+    def _array_errors_by_code(errors):
+        """Map each yielded error code to the set of invalid row indexes."""
+        result = {}
+        for error in errors:
+            result.setdefault(error["error_code"], set()).update(
+                error["invalid_rows"].index.to_list()
+            )
+        return result
+
+    @pytest.mark.parametrize("element_type", [str, int])
+    @pytest.mark.parametrize("empty_value", [",", " , ", "[]"])
+    def test_check_array_field_required_empty_value(self, empty_value, element_type):
+        # A non-empty cell which yields no value is a missing value when the field is required
+        df = pd.DataFrame({"source": ["1, 2", empty_value]})
+        errors = list(
+            check_array_field(df, "source", "target", required=True, element_type=element_type)
+        )
+        errors_by_code = self._array_errors_by_code(errors)
+        assert errors_by_code == {ImportCodeError.MISSING_VALUE: {1}}
+        assert df["target"].tolist()[0] == [element_type(1), element_type(2)]
+
+    def test_check_array_field_required_mixed_values(self):
+        df = pd.DataFrame({"source": ["1, 2", ",", "[]", "a"]})
+        errors = list(check_array_int_field(df, "source", "target", required=True))
+        errors_by_code = self._array_errors_by_code(errors)
+        assert errors_by_code == {
+            ImportCodeError.MISSING_VALUE: {1, 2},
+            ImportCodeError.UNKNOWN_ERROR: {3},
+        }
+        assert df["target"].tolist()[0] == [1, 2]
+
+    @pytest.mark.parametrize("element_type", [str, int])
+    @pytest.mark.parametrize("empty_value", [",", " , ", "[]"])
+    def test_check_array_field_not_required_empty_value(self, empty_value, element_type):
+        # A cell which yields no value is accepted when the field is not required
+        df = pd.DataFrame({"source": ["1, 2", empty_value]})
+        errors = list(
+            check_array_field(df, "source", "target", required=False, element_type=element_type)
+        )
+        assert self._array_errors_by_code(errors) == {}
+        assert df["target"].tolist() == [[element_type(1), element_type(2)], []]
