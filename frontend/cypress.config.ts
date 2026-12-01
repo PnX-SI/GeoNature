@@ -15,7 +15,11 @@ export default defineConfig({
       return require('./cypress/plugins/index.js')(on, config);
     },
     baseUrl: 'http://127.0.0.1:4200',
-    specPattern: 'cypress/e2e/**/*spec.{js,jsx,ts,tsx}',
+    specPattern: [
+      'cypress/e2e/**/*spec.{js,jsx,ts,tsx}',
+      // Tests des modules liés dans frontend/external_modules/<module> (ex. monitoring)
+      'external_modules/*/cypress/e2e/**/*spec.{js,jsx,ts,tsx}',
+    ],
     downloadsFolder: 'cypress/downloads',
     retries: 2,
   },
