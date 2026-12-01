@@ -14,6 +14,7 @@ from geonature.utils.env import db
 
 from geonature.core.imports.checks.sql.utils import (
     get_duplicates_query,
+    is_array_field,
     report_erroneous_rows,
 )
 
@@ -32,6 +33,15 @@ def check_referential(
     """
     Check the referential integrity of a column in the transient table.
 
+    Lines whose value is not found in the referential are reported with ``error_type``.
+    NULL values are ignored (required-ness is checked elsewhere).
+
+    If the destination column is an array (multiple-value field, e.g. ``integer[]``), each
+    element of the array is checked: the line is reported (once) if at least one of its
+    elements is not found in the referential. NULL or empty arrays are ignored.
+    For example, with ``check_cd_nom`` on a ``cd_nom`` array, ``{60612, 67111}`` is valid,
+    ``{60612, -1}`` is reported (-1 is not in Taxref) and ``{-1, -2}`` is reported once.
+
     Parameters
     ----------
     imprt : TImports
@@ -40,31 +50,43 @@ def check_referential(
         The entity to check.
     field : BibFields
         The field to check.
-    reference_field : BibFields
-        The reference field to check.
+    reference_field : sa.Column
+        The column of the referential the values must match.
     error_type : str
         The type of error encountered.
     reference_table : Optional[sa.Table], optional
-        The reference table to check. If not provided, it will be inferred from the reference_field.
+        The reference table (or join) to check. If not provided, it will be inferred from the
+        reference_field.
     """
     transient_table = imprt.destination.get_transient_table()
     dest_field = transient_table.c[field.dest_field]
     if reference_table is None:
         reference_table = reference_field.class_
+    if is_array_field(transient_table, field):
+        # One row per array element, through a lateral unnest() of the array column
+        values = (
+            sa.func.unnest(dest_field).table_valued("value").render_derived(name="values").lateral()
+        )
+        checked_value = values.c.value
+        source = join(transient_table, values, sa.true())
+    else:
+        checked_value = dest_field
+        source = transient_table
     # We outerjoin the referential, and select rows where there is a value in synthese field
     # but no value in referential, which means no value in the referential matched synthese field.
     cte = (
         select(transient_table.c.line_no)
+        .distinct()
         .select_from(
             join(
-                transient_table,
+                source,
                 reference_table,
-                dest_field == reference_field,
+                checked_value == reference_field,
                 isouter=True,
             )
         )
         .where(transient_table.c.id_import == imprt.id_import)
-        .where(dest_field != None)
+        .where(checked_value != None)
         .where(reference_field == None)
         .cte("invalid_ref")
     )

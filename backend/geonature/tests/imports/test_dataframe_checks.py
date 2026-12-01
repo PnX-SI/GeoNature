@@ -804,3 +804,80 @@ class TestChecks:
         )
         assert self._array_errors_by_code(errors) == {}
         assert df["target"].tolist() == [[element_type(1), element_type(2)], []]
+
+    @staticmethod
+    def _multi_field(mandatory, optional_conditions=None, dest_field="dest_multi"):
+        """Transient BibFields describing a multiple-value (array) field."""
+        return BibFields(
+            name_field="multi",
+            source_field="src_multi",
+            dest_field=dest_field,
+            mandatory=mandatory,
+            multi=True,
+            optional_conditions=optional_conditions,
+        )
+
+    def _parse_multi_field(self, df, field):
+        """Pipeline-like: check_types runs first, with required=False, writing the parsed list."""
+        errors = list(
+            check_array_field(
+                df, field.source_field, field.dest_field, required=False, element_type=int
+            )
+        )
+        assert errors == []
+
+    def test_check_required_values_multi_field_empty_values(self):
+        field = self._multi_field(mandatory=True)
+        df = pd.DataFrame({"src_multi": ["1, 2", ",", "[]", np.nan]})
+        self._parse_multi_field(df, field)
+        errors = check_required_values.__wrapped__(df, {"multi": field})
+        assert_errors(
+            errors,
+            expected=[
+                Error(error_code="MISSING_VALUE", column="multi", invalid_rows=frozenset([1, 2, 3]))
+            ],
+        )
+
+    def test_check_required_values_multi_field_not_mandatory(self):
+        field = self._multi_field(mandatory=False)
+        df = pd.DataFrame({"src_multi": ["1, 2", ",", "[]", np.nan]})
+        self._parse_multi_field(df, field)
+        errors = check_required_values.__wrapped__(df, {"multi": field})
+        assert_errors(errors, expected=[])
+
+    def test_check_required_values_multi_field_dest_column_absent(self):
+        # dest_field not yet in the dataframe (e.g. nomenclature fields at this stage):
+        # only the NaN source cell is a missing value
+        field = self._multi_field(mandatory=True, dest_field="dest_not_in_df")
+        df = pd.DataFrame({"src_multi": ["1, 2", ",", "[]", np.nan]})
+        errors = check_required_values.__wrapped__(df, {"multi": field})
+        assert_errors(
+            errors,
+            expected=[
+                Error(error_code="MISSING_VALUE", column="multi", invalid_rows=frozenset([3]))
+            ],
+        )
+
+    def test_check_required_values_multi_field_optional_conditions(self):
+        field = self._multi_field(mandatory=True, optional_conditions=["other"])
+        other = BibFields(
+            name_field="other",
+            source_field="src_other",
+            dest_field="dest_other",
+            mandatory=False,
+        )
+        df = pd.DataFrame(
+            {
+                "src_multi": ["1, 2", ",", "[]", np.nan],
+                # the optional condition is filled on the "," row only
+                "src_other": [np.nan, "x", np.nan, np.nan],
+            }
+        )
+        self._parse_multi_field(df, field)
+        errors = check_required_values.__wrapped__(df, {"multi": field, "other": other})
+        assert_errors(
+            errors,
+            expected=[
+                Error(error_code="MISSING_VALUE", column="multi", invalid_rows=frozenset([2, 3]))
+            ],
+        )
