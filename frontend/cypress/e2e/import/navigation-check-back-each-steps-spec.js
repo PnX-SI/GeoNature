@@ -21,7 +21,7 @@ import {
 // ////////////////////////////////////////////////////////////////////////////
 
 function getURLStepImport(destination_label, id_import) {
-  const baseUrl = Cypress.env('urlApplication');
+  const baseUrl = Cypress.config('baseUrl') + '/#/';
   const urlStepsImport = {
     step_1_upload: {
       url: `${baseUrl}import/${destination_label}/process/${id_import}/upload`,
@@ -144,7 +144,7 @@ describe('Import Process Navigation', () => {
             cy.visitImport();
 
             // cy.get(selectorNavigationGeneral.save_and_quit_btn_selector).should('be.visible').click();
-            // cy.url().should('eq', Cypress.env('urlApplication') + "import");
+            // cy.url().should('eq', Cypress.config('baseUrl') + '/#/import');
             // cy.get('@rowIndex').then((rowIndex) => {
             //     cy.log('Row index:', rowIndex);
             //     expect(rowIndex).to.not.be.null;
@@ -267,7 +267,7 @@ describe('Import Process Navigation', () => {
         // Delete file by using
         // cy.visit(urlStepsImport.step_2_decode_file.url);
         // cy.get(selectorNavigationGeneral.cancel_and_delete_import_btn_selector).should('be.visible').click();
-        // cy.url().should('eq', Cypress.env('urlApplication') + "import");
+        // cy.url().should('eq', Cypress.config('baseUrl') + '/#/import');
       });
     });
   });
