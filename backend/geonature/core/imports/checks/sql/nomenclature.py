@@ -2,7 +2,7 @@ from typing import Mapping, Optional
 from geonature.core.imports.checks.errors import ImportCodeError
 from sqlalchemy.sql.expression import select, update
 from sqlalchemy.sql import column
-from sqlalchemy.dialects.postgresql import ARRAY, JSON, JSONB
+from sqlalchemy.dialects.postgresql import JSON, JSONB
 import sqlalchemy as sa
 
 from geonature.core.gn_meta.models import TDatasets
@@ -10,7 +10,7 @@ from geonature.core.gn_meta.models import TDatasets
 from geonature.utils.env import db
 
 from geonature.core.imports.models import BibFields, Entity, TImports
-from geonature.core.imports.checks.sql.utils import report_erroneous_rows
+from geonature.core.imports.checks.sql.utils import is_array_field, report_erroneous_rows
 
 from pypnnomenclature.models import TNomenclatures, BibNomenclaturesTypes
 
@@ -46,12 +46,7 @@ def is_multiple_nomenclature_field(transient_table: sa.Table, field: BibFields) 
         True if the field is a nomenclature field whose destination column in the transient
         table is an array (e.g. ``integer[]``).
     """
-    return (
-        field.mnemonique is not None
-        and field.dest_field is not None
-        and field.dest_field in transient_table.c
-        and isinstance(transient_table.c[field.dest_field].type, ARRAY)
-    )
+    return field.mnemonique is not None and is_array_field(transient_table, field)
 
 
 def is_source_empty(source_col):

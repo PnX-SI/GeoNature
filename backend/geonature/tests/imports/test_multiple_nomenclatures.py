@@ -16,7 +16,7 @@ from geonature.core.imports.checks.sql.nomenclature import (
     is_multiple_nomenclature_field,
     multiple_nomenclature_source_values,
 )
-from geonature.core.imports.models import BibFields, Destination, Entity, TImports
+from geonature.core.imports.models import BibFields
 from geonature.core.imports.utils import preprocess_value
 from geonature.utils.env import db
 from pypnnomenclature.models import TNomenclatures, BibNomenclaturesTypes
@@ -41,19 +41,13 @@ def _field(name, source_field, dest_field, mnemonique=MNEMONIQUE):
 
 
 @pytest.fixture()
-def entity():
-    return db.session.scalars(
-        sa.select(Entity).where(Entity.destination.has(Destination.code == "synthese"))
-    ).first()
+def entity(synthese_entity):
+    return synthese_entity
 
 
 @pytest.fixture()
-def imprt(users):
-    destination = db.session.scalars(sa.select(Destination).filter_by(code="synthese")).one()
-    with db.session.begin_nested():
-        imprt = TImports(destination=destination, authors=[users["user"]], fieldmapping={})
-        db.session.add(imprt)
-    return imprt
+def imprt(synthese_import):
+    return synthese_import
 
 
 @pytest.fixture()
