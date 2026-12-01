@@ -6,7 +6,7 @@ import sqlalchemy as sa
 from flask import g, url_for
 from geonature.core.gn_commons.models import TModules
 from geonature.core.gn_meta.models import TAcquisitionFramework, TDatasets
-from geonature.core.imports.models import BibFields, Destination, FieldMapping, TImports
+from geonature.core.imports.models import BibFields, Destination, Entity, FieldMapping, TImports
 from geonature.tests.utils import set_logged_user, unset_logged_user
 from geonature.utils.env import db
 from pypnnomenclature.models import BibNomenclaturesTypes, TNomenclatures
@@ -383,6 +383,23 @@ def sample_taxhub_list():
         taxa_list = BibListes(nom_liste="test", code_liste="test", noms=[nom])
         db.session.add(taxa_list)
     return taxa_list
+
+
+@pytest.fixture()
+def synthese_entity():
+    return db.session.scalars(
+        sa.select(Entity).where(Entity.destination.has(Destination.code == "synthese"))
+    ).first()
+
+
+@pytest.fixture()
+def synthese_import(users):
+    """An empty import (no file, no mapping) in the synthese destination."""
+    destination = db.session.scalars(sa.select(Destination).filter_by(code="synthese")).one()
+    with db.session.begin_nested():
+        imprt = TImports(destination=destination, authors=[users["user"]], fieldmapping={})
+        db.session.add(imprt)
+    return imprt
 
 
 @pytest.fixture()

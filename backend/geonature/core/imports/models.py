@@ -136,6 +136,9 @@ class Destination(db.Model):
     label: Mapped[Optional[str]] = mapped_column(String(128))
     table_name: Mapped[Optional[str]] = mapped_column(String(64))
     active: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=true())
+    allow_nomenclature_no_value: Mapped[bool] = mapped_column(
+        Boolean, server_default=false(), default=False
+    )
 
     module = relationship(TModules, backref="destination")
     entities = relationship("Entity", back_populates="destination")
@@ -335,6 +338,39 @@ class Entity(db.Model):
             schema=self.destination_table_schema,
         )
 
+    def get_ancestors(self) -> List["Entity"]:
+        """
+        Ancestors of the entity, closest first.
+
+        Returns
+        -------
+        list of Entity
+            The parent, grand-parent, etc. of the entity (e.g. ``[visit, site]`` for an
+            observation). Empty for a root entity.
+        """
+        ancestors = []
+        parent = self.parent
+        while parent is not None:
+            ancestors.append(parent)
+            parent = parent.parent
+        return ancestors
+
+    def is_descendant_of(self, other: "Entity") -> bool:
+        """
+        Tell whether the entity is a descendant of another one.
+
+        Parameters
+        ----------
+        other : Entity
+            The potential ancestor.
+
+        Returns
+        -------
+        bool
+            True if ``other`` is the parent, grand-parent, etc. of the entity.
+        """
+        return any(ancestor.id_entity == other.id_entity for ancestor in self.get_ancestors())
+
     def __repr__(self):
         return f"{self.label}, {self.code}, {self.validity_column}"
 
@@ -370,6 +406,7 @@ cor_role_import = Table(
         "authors.nom_complet",
         "destination.code",
         "destination.label",
+        "destination.allow_nomenclature_no_value",
         "destination.statistics_labels",
         "destination.module",
         "datasets.dataset.unique_dataset_id",
@@ -829,12 +866,15 @@ class FieldMapping(MappingTemplate):
             if not fields_of_ent:
                 continue
 
-            uuid_field = set([entity.uuid_column.name_field])
-            uuid_parent = set([entity.parent.uuid_column.name_field]) if entity.parent else None
-            id_fields = set([entity.unique_column.name_field])
+            identifier_fields = {entity.unique_column.name_field, entity.uuid_column.name_field}
+            if entity.parent:
+                identifier_fields.add(entity.parent.uuid_column.name_field)
             name_fields = set([f.name_field for f in fields_of_ent])
-            # if the only column corresponds to id_columns, we only do the validation on the latter
-            if id_fields == name_fields or uuid_field == name_fields or uuid_parent == name_fields:
+            # If the mapped columns of this entity are only identifiers (its identifier, its UUID
+            # or the UUID of its parent), rows only reference existing entities (e.g. observations
+            # imported into an existing visit, referenced by its UUID and the UUID of its site):
+            # only these columns are validated
+            if name_fields <= identifier_fields:
                 fields.extend(fields_of_ent)
             else:
                 # if other columns than the id_columns are used, we need to check every fields of this entity
@@ -919,9 +959,10 @@ class ContentMapping(MappingTemplate):
 
     @staticmethod
     def validate_values(values, destination=None):
+        destination = g.destination if (destination is None) else destination
         nomenclature_fields = (
             BibFields.query.filter(
-                BibFields.destination == (g.destination if (destination is None) else destination),
+                BibFields.destination == destination,
                 BibFields.nomenclature_type != None,
             )
             .options(
@@ -937,14 +978,20 @@ class ContentMapping(MappingTemplate):
                 nomenclature.cd_nomenclature
                 for nomenclature in nomenclature_field.nomenclature_type.nomenclatures
             ]
+            value_schema = {"type": "string", "enum": cd_nomenclatures}
+            # When the destination allows it, the empty value ("" key, or "null" in former
+            # mappings) may be explicitly mapped to null: empty cells are then left empty
+            # ("no value") instead of being mapped to a nomenclature
+            # (see do_nomenclatures_mapping).
+            empty_value_schema = (
+                {"anyOf": [value_schema, {"type": "null"}]}
+                if destination.allow_nomenclature_no_value
+                else value_schema
+            )
             properties[nomenclature_field.mnemonique] = {
                 "type": "object",
-                "patternProperties": {
-                    "^.*$": {
-                        "type": "string",
-                        "enum": cd_nomenclatures,
-                    },
-                },
+                "properties": {"": empty_value_schema, "null": empty_value_schema},
+                "additionalProperties": value_schema,
             }
         schema = {
             "type": "object",

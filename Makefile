@@ -217,7 +217,7 @@ completion:
 ##############################
 
 setup-env:
-	uv sync --extra tests --extra lint
+	uv sync --extra tests --extra lint --extra dev
 	uv pip install -e contrib/gn_module_occhab  -e contrib/gn_module_validation -e contrib/occtax
 	uv pip install -e ${MODULE_MONITORING_DIRECTORY} -e ${MODULE_DASHBOARD_DIRECTORY} -e ${MODULE_EXPORT_DIRECTORY}
 

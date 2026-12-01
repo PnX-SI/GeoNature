@@ -43,6 +43,13 @@ def check_required_values(df: pd.DataFrame, fields: Dict[str, BibFields]):
     -----
     Field is mandatory if: ((field.mandatory AND NOT (ANY optional_cond is not NaN)) OR (ANY mandatory_cond is not NaN))
                        <=> ((field.mandatory AND       ALL optional_cond are NaN   ) OR (ANY mandatory_cond is not NaN))
+
+    A value is missing if its cell is empty, or if it is an empty list once parsed by
+    ``check_types`` (which must run first). For example, for a mandatory multiple field:
+
+    - ``"1, 2"`` -> ``[1, 2]``: OK
+    - ``""`` -> NaN: missing
+    - ``","`` -> ``[]``: missing
     """
 
     for field_name, field in fields.items():
@@ -71,6 +78,12 @@ def check_required_values(df: pd.DataFrame, fields: Dict[str, BibFields]):
                 empty_rows = df[field.source_column].isna()
             else:
                 empty_rows = pd.Series(True, index=df.index)
+            if field.dest_field and field.dest_field in df:
+                # Multiple-value fields: once parsed by check_types, a non-empty source cell
+                # may hold no element (e.g. "," or "[]")
+                empty_rows = empty_rows | df[field.dest_field].apply(
+                    lambda x: isinstance(x, list) and len(x) == 0
+                )
             cond = reduce(lambda x, y: x | y, mandatory_conditions)  # OR on all conditions
             invalid_rows = df[empty_rows & cond]
             if len(invalid_rows):

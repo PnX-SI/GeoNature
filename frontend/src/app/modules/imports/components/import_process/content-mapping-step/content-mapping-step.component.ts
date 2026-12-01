@@ -18,6 +18,7 @@ import { Step } from '../../../models/enums.model';
 import { Import, ImportValues, Nomenclature } from '../../../models/import.model';
 import { ImportProcessService } from '../import-process.service';
 import _ from 'lodash';
+import { normalizeText } from '@geonature/utils/string';
 import { ModalData } from '@geonature/modules/imports/models/modal-data.model';
 
 @Component({
@@ -43,6 +44,9 @@ export class ContentMappingStepComponent implements OnInit {
   public mappedFields: Set<string> = new Set<string>(); // TODO
   public unmappedFields: Set<string> = new Set<string>(); // TODO
   public modalData: ModalData;
+  // Choice offered for the empty value: empty cells are left empty ("no value") instead of
+  // being mapped to a nomenclature. Saved as null in the content mapping.
+  public readonly noValueOption = { cd_nomenclature: null } as Nomenclature;
 
   @ViewChild('modalConfirm') modalConfirm: any;
   @ViewChild('modalRedir') modalRedir: any;
@@ -86,7 +90,8 @@ export class ContentMappingStepComponent implements OnInit {
           this.contentTargetForm.addControl(control_name, control);
         });
       }
-      if (this.importData.contentmapping) {
+      // An empty content mapping ({}) is not a mapping: values are then filled by default
+      if (!_.isEmpty(this.importData.contentmapping)) {
         this.fillContentFormWithMapping(this.importData.contentmapping);
       } else {
         this.fillContentFormWithDefault();
@@ -96,6 +101,33 @@ export class ContentMappingStepComponent implements OnInit {
         this.processNextStep();
       } else this.showContentMappingForm = true;
     });
+  }
+
+  // The "no value" choice is only offered for the empty value, when the destination allows it
+  isNoValueAllowed(value: string | null): boolean {
+    return this.isEmptyValue(value) && !!this.importData?.destination?.allow_nomenclature_no_value;
+  }
+
+  isEmptyValue(value: string | null): boolean {
+    return value == null || value === '';
+  }
+
+  // Key used for a source value in a content mapping: empty cells use the "" key
+  // (former mappings may use "null")
+  mappingKey(value: string | null): string {
+    return this.isEmptyValue(value) ? '' : value;
+  }
+
+  // Returns the cd_nomenclature mapped to a source value, null if the empty value is mapped
+  // to "no value", undefined if the value is not mapped
+  getMappedValue(
+    mappingValues: { [key: string]: string | null },
+    value: string | null
+  ): string | null | undefined {
+    if (this.isEmptyValue(value)) {
+      return '' in mappingValues ? mappingValues[''] : mappingValues['null'];
+    }
+    return mappingValues[value];
   }
 
   // Used by select component to compare content mappings
@@ -125,8 +157,9 @@ export class ContentMappingStepComponent implements OnInit {
     for (let targetField of Object.keys(this.importValues)) {
       this.importValues[targetField].values.forEach((value, index) => {
         let control = this.contentTargetForm.get(targetField + '-' + index);
-        let nomenclature = this.importValues[targetField].nomenclatures.find(
-          (n) => n.label_default == value
+        let nomenclature = this.findDefaultNomenclature(
+          this.importValues[targetField].nomenclatures,
+          value
         );
         if (nomenclature) {
           control.setValue(nomenclature);
@@ -136,15 +169,32 @@ export class ContentMappingStepComponent implements OnInit {
     }
   }
 
+  // Nomenclature matching a source value, by order of priority: same label, same code
+  // (cd_nomenclature), then same label or code ignoring case, accents and surrounding spaces.
+  // Empty values are not matched: they are mapped by the user.
+  findDefaultNomenclature(nomenclatures: Nomenclature[], value: string | null): Nomenclature {
+    if (this.isEmptyValue(value)) return undefined;
+    const normalizedValue = normalizeText(value).trim();
+    return (
+      nomenclatures.find((n) => n.label_default === value) ??
+      nomenclatures.find((n) => n.cd_nomenclature === value) ??
+      nomenclatures.find((n) => normalizeText(n.label_default).trim() === normalizedValue) ??
+      nomenclatures.find((n) => normalizeText(n.cd_nomenclature).trim() === normalizedValue)
+    );
+  }
+
   fillContentFormWithMapping(mappingvalues: ContentMappingValues) {
     for (let targetField of Object.keys(this.importValues)) {
       let type_mnemo = this.importValues[targetField].nomenclature_type.mnemonique;
       if (!(type_mnemo in mappingvalues)) continue;
       this.importValues[targetField].values.forEach((value, index) => {
-        if (value in mappingvalues[type_mnemo]) {
+        const mappedValue = this.getMappedValue(mappingvalues[type_mnemo], value);
+        if (mappedValue === null && this.isNoValueAllowed(value)) {
+          this.contentTargetForm.get(targetField + '-' + index).setValue(this.noValueOption);
+        } else if (mappedValue !== undefined) {
           let control = this.contentTargetForm.get(targetField + '-' + index);
           let nomenclature = this.importValues[targetField].nomenclatures.find(
-            (n) => n.cd_nomenclature === mappingvalues[type_mnemo][value]
+            (n) => n.cd_nomenclature === mappedValue
           );
           if (nomenclature) {
             control.setValue(nomenclature);
@@ -311,7 +361,7 @@ export class ContentMappingStepComponent implements OnInit {
       let _values = {};
       this.importValues[targetField].values.forEach((value, index) => {
         let control = this.contentTargetForm.controls[targetField + '-' + index];
-        _values[value] = control.value.cd_nomenclature;
+        _values[this.mappingKey(value)] = control.value.cd_nomenclature;
       });
       values[this.importValues[targetField].nomenclature_type.mnemonique] = _values;
     }

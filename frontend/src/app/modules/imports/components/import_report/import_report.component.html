@@ -214,22 +214,21 @@
                       </th>
                     </tr>
                     <tr *ngFor="let mapping of nomenclature_type.value | keyvalue">
-                      <td>{{ mapping.key }}</td>
+                      <td>{{ mapping.key || ('Import.ContentMapping.EmptyValue' | translate) }}</td>
                       <td>
-                        <ng-container
-                          *ngIf="
-                            nomenclatures && nomenclatures.hasOwnProperty(nomenclature_type.key);
-                            then nomenclature_label;
-                            else nomenclature_code
-                          "
-                        ></ng-container>
+                        <!-- null: the empty value is mapped to "no value" (left empty) -->
+                        <span
+                          *ngIf="mapping.value === null; else nomenclature_label"
+                          class="font-italic"
+                        >
+                          {{ 'Import.ContentMapping.NoValue' | translate }}
+                        </span>
                         <ng-template #nomenclature_label>
                           {{
-                            nomenclatures[nomenclature_type.key].nomenclatures[mapping.value]
-                              .label_default
+                            nomenclatures?.[nomenclature_type.key]?.nomenclatures?.[mapping.value]
+                              ?.label_default ?? mapping.value
                           }}
                         </ng-template>
-                        <ng-template #nomenclature_code>{{ mapping.value }}</ng-template>
                       </td>
                     </tr>
                   </ng-container>

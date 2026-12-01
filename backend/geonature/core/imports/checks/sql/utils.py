@@ -1,10 +1,12 @@
 from sqlalchemy import and_, func, true
 from sqlalchemy.sql.expression import select, update, insert, literal
-from sqlalchemy.dialects.postgresql import array_agg, aggregate_order_by
+from sqlalchemy.dialects.postgresql import ARRAY, array_agg, aggregate_order_by
+import sqlalchemy as sa
 
 from geonature.utils.env import db
 
 from geonature.core.imports.models import (
+    BibFields,
     ImportUserError,
     ImportUserErrorType,
     TImports,
@@ -13,11 +15,36 @@ from geonature.core.imports.utils import generated_fields
 import pandas as pd
 
 __all__ = [
+    "is_array_field",
     "get_duplicates_query",
     "report_erroneous_rows",
     "print_transient_table",
     "transient_table_to_dataframe",
 ]
+
+
+def is_array_field(transient_table: sa.Table, field: BibFields) -> bool:
+    """
+    Tell whether the destination column of a field in the transient table is an array.
+
+    Parameters
+    ----------
+    transient_table : sqlalchemy.Table
+        The transient table of the import destination.
+    field : BibFields
+        The field to check.
+
+    Returns
+    -------
+    bool
+        True if the field has a destination column in the transient table and this column
+        is a PostgreSQL array (e.g. ``integer[]``), i.e. the field accepts several values.
+    """
+    return (
+        field.dest_field is not None
+        and field.dest_field in transient_table.c
+        and isinstance(transient_table.c[field.dest_field].type, ARRAY)
+    )
 
 
 def get_duplicates_query(imprt, dest_field, whereclause=true()):

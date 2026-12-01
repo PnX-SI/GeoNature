@@ -14,6 +14,7 @@ from geonature.utils.env import db
 
 from geonature.core.imports.checks.sql.utils import (
     get_duplicates_query,
+    is_array_field,
     report_erroneous_rows,
 )
 
@@ -32,6 +33,15 @@ def check_referential(
     """
     Check the referential integrity of a column in the transient table.
 
+    Lines whose value is not found in the referential are reported with ``error_type``.
+    NULL values are ignored (required-ness is checked elsewhere).
+
+    If the destination column is an array (multiple-value field, e.g. ``integer[]``), each
+    element of the array is checked: the line is reported (once) if at least one of its
+    elements is not found in the referential. NULL or empty arrays are ignored.
+    For example, with ``check_cd_nom`` on a ``cd_nom`` array, ``{60612, 67111}`` is valid,
+    ``{60612, -1}`` is reported (-1 is not in Taxref) and ``{-1, -2}`` is reported once.
+
     Parameters
     ----------
     imprt : TImports
@@ -40,31 +50,43 @@ def check_referential(
         The entity to check.
     field : BibFields
         The field to check.
-    reference_field : BibFields
-        The reference field to check.
+    reference_field : sa.Column
+        The column of the referential the values must match.
     error_type : str
         The type of error encountered.
     reference_table : Optional[sa.Table], optional
-        The reference table to check. If not provided, it will be inferred from the reference_field.
+        The reference table (or join) to check. If not provided, it will be inferred from the
+        reference_field.
     """
     transient_table = imprt.destination.get_transient_table()
     dest_field = transient_table.c[field.dest_field]
     if reference_table is None:
         reference_table = reference_field.class_
+    if is_array_field(transient_table, field):
+        # One row per array element, through a lateral unnest() of the array column
+        values = (
+            sa.func.unnest(dest_field).table_valued("value").render_derived(name="values").lateral()
+        )
+        checked_value = values.c.value
+        source = join(transient_table, values, sa.true())
+    else:
+        checked_value = dest_field
+        source = transient_table
     # We outerjoin the referential, and select rows where there is a value in synthese field
     # but no value in referential, which means no value in the referential matched synthese field.
     cte = (
         select(transient_table.c.line_no)
+        .distinct()
         .select_from(
             join(
-                transient_table,
+                source,
                 reference_table,
-                dest_field == reference_field,
+                checked_value == reference_field,
                 isouter=True,
             )
         )
         .where(transient_table.c.id_import == imprt.id_import)
-        .where(dest_field != None)
+        .where(checked_value != None)
         .where(reference_field == None)
         .cte("invalid_ref")
     )
@@ -244,30 +266,55 @@ def check_existing_uuid(
     uuid_field: BibFields,
     id_dataset_field: BibFields = None,
     skip=False,
+    from_source=False,
 ):
     """
     Check if there is already a record with the same uuid in the destination table.
+
     Include an error in the report for each existing uuid in the destination table.
+
     Parameters
     ----------
-    imprt : Import
+    imprt : TImports
         The import to check.
     entity : Entity
         The entity to check.
     uuid_field : BibFields
-        The field to check
-    id_dataset_field : BibFields
-        if defnied, the uuid existence is checked for the given dataset. Otherwise, it is checked globally
+        The field to check.
+    id_dataset_field : BibFields, optional
+        If defined, the uuid existence is checked for the given dataset. Otherwise, it is
+        checked globally. Not supported with ``from_source``.
+    skip : bool, optional
+        Raise SKIP_EXISTING_UUID instead of EXISTING_UUID and set row validity to None
+        (do not import), by default False.
+    from_source : bool, optional
+        Compare the *source* column (raw file value, as text) instead of the destination
+        column, by default False. This allows the check to be run before the dataframe checks,
+        while the destination column is not filled yet (e.g. to skip rows that only reference
+        an existing parent entity before checking their values).
 
-    skip: Boolean
-        Raise SKIP_EXISTING_UUID instead of EXISTING_UUID and set row validity to None (do not import)
+    Raises
+    ------
+    ValueError
+        If both ``from_source`` and ``id_dataset_field`` are given.
     """
+    if from_source and id_dataset_field is not None:
+        raise ValueError("id_dataset_field is not supported with from_source")
     transient_table = imprt.destination.get_transient_table()
     dest_table = entity.get_destination_table()
     error_type = "SKIP_EXISTING_UUID" if skip else "EXISTING_UUID"
 
+    if from_source:
+        # Source values are not cast yet: compare them as (normalized) text
+        uuid_condition = sa.func.lower(
+            sa.func.btrim(transient_table.c[uuid_field.source_column])
+        ) == sa.cast(dest_table.c[uuid_field.dest_field], sa.Text)
+    else:
+        uuid_condition = (
+            transient_table.c[uuid_field.dest_field] == dest_table.c[uuid_field.dest_field]
+        )
     whereclause = sa.and_(
-        transient_table.c[uuid_field.dest_field] == dest_table.c[uuid_field.dest_field],
+        uuid_condition,
         transient_table.c[entity.validity_column].is_(True),
     )
 
@@ -604,6 +651,34 @@ def check_digital_proof_urls(imprt, entity, digital_proof_field):
     )
 
 
+# PostgreSQL functions accept at most 100 arguments
+FUNCTION_MAX_ARGUMENTS = 100
+
+
+def concat_columns(columns):
+    """
+    Build the concatenation of columns, whatever their number.
+
+    Parameters
+    ----------
+    columns : list of sqlalchemy.Column
+        The columns to concatenate.
+
+    Returns
+    -------
+    sqlalchemy.sql.elements.ColumnElement
+        ``concat(...)`` of the columns. Since PostgreSQL functions accept at most 100 arguments,
+        more columns are concatenated by groups (``concat(concat(...), concat(...))``).
+    """
+    columns = list(columns)
+    while len(columns) > FUNCTION_MAX_ARGUMENTS:
+        columns = [
+            func.concat(*columns[start : start + FUNCTION_MAX_ARGUMENTS])
+            for start in range(0, len(columns), FUNCTION_MAX_ARGUMENTS)
+        ]
+    return func.concat(*columns)
+
+
 def check_entity_data_consistency(imprt, entity, fields, grouping_field):
     """
     Checks for rows with the same uuid, but different contents,
@@ -639,7 +714,7 @@ def check_entity_data_consistency(imprt, entity, fields, grouping_field):
         select(
             transient_table.c.line_no.label("lines"),
             grouping_col.label("grouping_col"),
-            func.md5(func.concat(*columns)).label("hashed"),
+            func.md5(concat_columns(columns)).label("hashed"),
         )
         .where(transient_table.c.line_no == duplicates.c.lines)
         .where(transient_table.c.id_import == imprt.id_import)

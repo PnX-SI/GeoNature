@@ -64,7 +64,8 @@ export interface FieldMapping extends Mapping {
 }
 
 interface ContentMappingNomenclatureValues {
-  [propName: string]: string; // source value: target cd_nomenclature
+  // source value: target cd_nomenclature (null for the empty value: "no value")
+  [propName: string]: string | null;
 }
 
 export interface ContentMappingValues {

@@ -23,6 +23,10 @@ from pypnusershub.db.models import User
 from geonature.core.gn_commons.models import TModules
 from geonature.core.gn_permissions import decorators as permissions
 from geonature.core.imports.blueprint import blueprint
+from geonature.core.imports.checks.sql.nomenclature import (
+    is_multiple_nomenclature_field,
+    multiple_nomenclature_source_values,
+)
 from geonature.core.imports.checks.sql.user import user_matching
 from geonature.core.imports.models import (
     BibFields,
@@ -409,14 +413,28 @@ def get_import_values(scope, imprt):
             continue
         # TODO: vérifier que l’on a pas trop de valeurs différentes ?
         column = field.source_column
-        values = [
-            value
-            for value, in db.session.execute(
-                select(transient_table.c[column])
+        if is_multiple_nomenclature_field(transient_table, field):
+            # One value to map per element of the multi-valued cells. Empty cells mean
+            # "no value": they are not mapped (see do_nomenclatures_mapping).
+            source_values = (
+                multiple_nomenclature_source_values(transient_table, field)
                 .where(transient_table.c.id_import == imprt.id_import)
-                .distinct(transient_table.c[column])
-            ).fetchall()
-        ]
+                .subquery()
+            )
+            values = list(
+                db.session.scalars(
+                    select(source_values.c.value).distinct().order_by(source_values.c.value)
+                ).all()
+            )
+        else:
+            values = [
+                value
+                for value, in db.session.execute(
+                    select(transient_table.c[column])
+                    .where(transient_table.c.id_import == imprt.id_import)
+                    .distinct(transient_table.c[column])
+                ).fetchall()
+            ]
         set_committed_value(
             field.nomenclature_type,
             "nomenclatures",
@@ -735,7 +753,7 @@ def export_pdf(scope, imprt):
         "report",
     ]
     ctx["url"] = "/".join(url_list)
-
+    ctx["errors"] = imprt.errors
     ctx["statistics_formated"] = {}
     for label_dict in ctx["destination"]["statistics_labels"]:
         key = label_dict["value"]

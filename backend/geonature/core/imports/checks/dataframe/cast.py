@@ -1,4 +1,5 @@
 from typing import Any, Dict, Iterator, Optional, Set
+import json
 import re
 from uuid import UUID
 from itertools import product
@@ -339,18 +340,86 @@ def check_array_field(
     Notes
     -----
     The error codes are:
-        - UNKNOWN_ERROR: the value is not an array of the expected element type.
+        - MISSING_VALUE: only when ``required`` is True, the source cell is not empty but
+          holds no element once parsed (e.g. ``","`` or ``"[]"``).
+        - UNKNOWN_ERROR: the value is not an array of the expected element type. When
+          ``required`` is True, empty (NaN) cells are reported with this code too.
+
+    ``check_types`` calls this function with ``required=False``: in the import pipeline,
+    missing values of mandatory fields (including empty arrays) are reported by
+    ``check_required_values``.
     """
 
+    def cast_element(elem):
+        """
+        Cast an array element to ``element_type``.
+
+        Parameters
+        ----------
+        elem : Any
+            The array element.
+
+        Returns
+        -------
+        Any
+            The element cast to ``element_type``.
+
+        Raises
+        ------
+        ValueError
+            If the element cannot be cast to ``element_type``.
+        """
+        if isinstance(elem, element_type) and not isinstance(elem, bool):
+            return elem
+        if element_type is int and isinstance(elem, str):
+            return int(elem.strip())  # may raise ValueError
+        if element_type is str and isinstance(elem, (int, float)) and not isinstance(elem, bool):
+            return str(elem)
+        raise ValueError(elem)
+
     def to_typed_array(x):
+        """
+        Convert a cell value to a list of ``element_type``.
+
+        Parameters
+        ----------
+        x : Any
+            The cell value: a list, tuple or numpy array, or a string (values read from a
+            file) holding either a JSON array (``'["a", "b"]'``) or comma separated values
+            (``'a, b'``).
+
+        Returns
+        -------
+        list or None
+            The typed list, the value itself if it is empty (NaN / None), or None if the value
+            cannot be converted.
+        """
         if isinstance(x, np.ndarray):
             x = x.tolist()
 
         if not isinstance(x, (list, tuple)) and pd.isna(x):
             return x
 
-        if isinstance(x, (list, tuple)) and all(isinstance(elem, element_type) for elem in x):
-            return list(x)
+        if isinstance(x, str):
+            # Values read from a file: either a JSON array ('["a", "b"]')
+            # or comma separated values ('a, b')
+            stripped = x.strip()
+            parsed = None
+            if stripped.startswith("["):
+                try:
+                    parsed = json.loads(stripped)
+                except ValueError:
+                    parsed = None
+            if isinstance(parsed, list):
+                x = parsed
+            else:
+                x = [elem.strip() for elem in stripped.split(",") if elem.strip() != ""]
+
+        if isinstance(x, (list, tuple)):
+            try:
+                return [cast_element(elem) for elem in x]
+            except (ValueError, TypeError):
+                return None
 
         return None
 
@@ -358,10 +427,25 @@ def check_array_field(
 
     if required:
         invalid_rows = df[array_col.isna()]
+        # A non-empty cell whose parsed array holds no element (e.g. "," or "[]")
+        empty_rows = df[
+            array_col.apply(lambda x: isinstance(x, list) and len(x) == 0)
+            & df[source_field].notna()
+        ]
     else:
         invalid_rows = df[array_col.isna() & df[source_field].notna()]
+        empty_rows = df.iloc[0:0]
 
     df[target_field] = array_col
+
+    if len(empty_rows) > 0:
+        yield dict(
+            error_code=ImportCodeError.MISSING_VALUE,
+            invalid_rows=empty_rows,
+            comment="Les valeurs suivantes ne contiennent aucun élément : {}".format(
+                ", ".join(map(str, empty_rows[source_field]))
+            ),
+        )
 
     values_error = invalid_rows[source_field]
     if len(invalid_rows) > 0:
