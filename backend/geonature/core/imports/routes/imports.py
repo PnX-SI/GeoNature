@@ -753,7 +753,7 @@ def export_pdf(scope, imprt):
         "report",
     ]
     ctx["url"] = "/".join(url_list)
-
+    ctx["errors"] = imprt.errors
     ctx["statistics_formated"] = {}
     for label_dict in ctx["destination"]["statistics_labels"]:
         key = label_dict["value"]
