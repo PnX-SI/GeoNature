@@ -77,6 +77,15 @@ fi
 
 cd "${BASE_DIR}"/backend
 
+# `pip install --user` puts uv in the user base bin dir (~/.local/bin on Debian), which
+# Debian's ~/.profile only adds to PATH if it already existed at login: right after the
+# first install (or in a non-login shell) `uv` is therefore not found. Add it explicitly.
+USER_BIN_DIR="$(python3 -m site --user-base)/bin"
+case ":${PATH}:" in
+  *":${USER_BIN_DIR}:"*) ;;
+  *) export PATH="${USER_BIN_DIR}:${PATH}" ;;
+esac
+
 if ! command -v uv >/dev/null 2>&1; then
   echo "Installation de uv..."
   # Debian 12+'s python3-pip refuses any install (even --user) against the system Python
@@ -117,10 +126,13 @@ if [[ "${MODE}" == "dev" || "${MODE}" == "ci" ]]; then
   # systemd services, frontend build) so a checkout whose submodule commits are ahead of
   # what's published on PyPI (backend/requirements.txt only ever reflects released
   # versions) can still be installed and exercised end-to-end.
-  uv sync --project "${BASE_DIR}" --active --extra tests --extra lint
+  uv sync --project "${BASE_DIR}" --active --extra tests --extra lint || exit 1
 else
   # Siblings resolved from PyPI per backend/requirements.txt, no workspace/local sources involved.
-  uv pip install -e "${BASE_DIR}" -r requirements.txt
+  # --no-sources: ignore the root pyproject.toml's `[tool.uv.sources]` (`workspace = true`),
+  # whose members (backend/dependencies/*) are empty outside a dev checkout, making uv fail with
+  # "references a workspace in `tool.uv.sources` ... but is not a workspace member".
+  uv pip install --no-sources -e "${BASE_DIR}" -r requirements.txt || exit 1
 fi
 
 readonly BIN_VENV_DIR="${UV_PROJECT_ENVIRONMENT}/bin"
