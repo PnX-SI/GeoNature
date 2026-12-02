@@ -68,12 +68,21 @@ Il est possible pour n’importe quelle dépendance ou module GeoNature de fourn
     [project.entry-points.alembic]
     migrations = "my_module:migrations"
 
-Il est également possible de spécifier l’emplacement de révisions Alembic manuellement dans la configuration de GeoNature. Cela est nécessaire entre autre pour UsersHub afin de pouvoir manipuler son schéma alors que UsersHub n’est usuellement pas installé dans le venv de GeoNature (seul UsersHub-authentification-module l’est) :
+Il est également possible de spécifier l’emplacement de révisions Alembic manuellement dans la configuration de GeoNature, pour une dépendance qui ne déclare pas ce point d’entrée :
 
 .. code:: toml
 
     [ALEMBIC]
-    VERSION_LOCATIONS = '/path/to/usershub/app/migrations/versions'
+    VERSION_LOCATIONS = '/path/to/my_dependency/migrations/versions'
+
+.. warning::
+
+    Depuis la version 2.18.0, UsersHub est installé dans le venv de GeoNature et ses migrations sont détectées automatiquement.
+    Si votre configuration contient encore un ``VERSION_LOCATIONS`` pointant vers les migrations de UsersHub
+    (ex. ``/home/geonature/usershub/app/migrations/versions``), supprimez-le : les révisions de UsersHub seraient
+    sinon trouvées deux fois et les commandes ``geonature db`` échoueraient
+    (``Branch name 'usershub' ... already used``).
+    Le script de mise à jour ``install/migration/migration.sh`` le désactive automatiquement.
 
 Chaque fichier de migration est caractérisé par :
 

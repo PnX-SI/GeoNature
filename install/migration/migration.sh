@@ -61,6 +61,18 @@ if [ $sk_len -lt 20 ]; then
     sed -i "s|^SECRET_KEY = .*$|SECRET_KEY = '`openssl rand -hex 32`'|" "${newdir}/config/geonature_config.toml"
 fi
 
+# before 2.18 - UsersHub was not installed in the GeoNature venv, its Alembic migrations had to be
+# declared with [ALEMBIC] VERSION_LOCATIONS. It is now a GeoNature dependency declaring them through
+# its 'alembic' entry point: keeping VERSION_LOCATIONS would load them twice and make every
+# `geonature db` command fail ("Branch name 'usershub' ... already used").
+gn_config="${newdir}/config/geonature_config.toml"
+if grep -qiE '^\s*VERSION_LOCATIONS\s*=.*usershub' "${gn_config}"; then
+    echo "Désactivation du paramètre VERSION_LOCATIONS pointant vers les migrations de UsersHub (désormais détectées automatiquement) :"
+    grep -iE '^\s*VERSION_LOCATIONS\s*=.*usershub' "${gn_config}"
+    sed -i -E 's/^(\s*VERSION_LOCATIONS\s*=.*[Uu][Ss][Ee][Rr][Ss][Hh][Uu][Bb].*)$/# \1  # désactivé par migration.sh (GeoNature 2.18)/' "${gn_config}"
+    echo "Si ce paramètre contenait d'autres emplacements que celui de UsersHub, ré-ajoutez-les dans ${gn_config}."
+fi
+
 echo "Déplacement des anciens fichiers personnalisés ..."
 # before 2.12
 if [ ! -f "${newdir}/custom/css/frontend.css" ] && [ -f "${olddir}/frontend/src/assets/custom.css" ] \
