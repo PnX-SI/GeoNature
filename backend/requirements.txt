@@ -291,7 +291,7 @@ pyparsing==3.3.3
     # via rdflib
 pyphen==0.18.1
     # via weasyprint
-pypn-habref-api==1.0.0
+pypn-habref-api==1.0.1
     # via geonature (pyproject.toml)
 pypn-ref-geo==1.6.0
     # via
