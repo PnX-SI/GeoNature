@@ -42,9 +42,8 @@ geonature = ["**/templates/**/*.html"]
 version = { file = "VERSION" }
 dependencies = { file = "backend/requirements.in" }
 
-# usershub not on PyPi, this is a workaround
-# to generate the requirements.txt file
-# with the correct version of usershub
+# usershub is not on PyPI: pin the version resolved for the `tests` extra when the
+# UsersHub submodule (uv workspace) is not used.
 [tool.uv]
 override-dependencies = [
   "usershub @ git+https://github.com/PnX-SI/UsersHub@2.4.8"
@@ -75,6 +74,11 @@ usershub = { workspace = true }
 
 [project.optional-dependencies]
 tests = [
+  # UsersHub Alembic revisions (`utilisateurs` schema) for the test database. Not a production
+  # dependency: in production, GeoNature uses the revisions of the deployed UsersHub application
+  # through [ALEMBIC] VERSION_LOCATIONS (see install/install_all/install_all.sh), so that they
+  # always match the UsersHub version actually running.
+  "usershub",
   "pytest",
   "pytest-flask",
   "pytest-benchmark",

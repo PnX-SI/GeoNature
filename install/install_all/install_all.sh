@@ -178,10 +178,13 @@ if [ "$install_usershub_app" = true ]; then
     # Installation of UsersHub application
     ./install_app.sh
 
-    # Installation of UsersHub database through geonature db as UsersHub does not known all revisions.
-    # UsersHub alembic revisions are found through the 'alembic' entry point of the `usershub`
-    # package, a GeoNature dependency (since 2.18): no [ALEMBIC] VERSION_LOCATIONS needed (it would
-    # load them twice and fail with "Branch name 'usershub' ... already used").
+    # Installation of UsersHub database through geonature db as UsersHub does not known all revisions
+    # Not in dev/ci modes: UsersHub (and its alembic revisions) is then already installed in the
+    # GeoNature venv through the `tests` extra, declaring them twice would make `geonature db` fail.
+    if [ "${mode}" != "dev" ] && [ "${mode}" != "ci" ]; then
+	    # Tell GeoNature where to find UsersHub alembic revision files
+	    grep '\[ALEMBIC\]' "${GEONATURE_DIR}/config/geonature_config.toml" > /dev/null || echo -e "\n[ALEMBIC]\nVERSION_LOCATIONS = '${USERSHUB_DIR}/app/migrations/versions/'" >> "${GEONATURE_DIR}/config/geonature_config.toml"
+    fi
     source "${GEONATURE_DIR}/backend/venv/bin/activate"
     geonature db upgrade usershub-samples@head
     deactivate
