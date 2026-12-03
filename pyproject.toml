@@ -85,7 +85,7 @@ tests = [
   "pytest-cov",
   "jsonschema",
 ]
-dev = ["pre-commit", "watchdog"]
+dev = ["pre-commit", "watchdog<7"]
 doc = ["sphinx", "furo", "myst-parser", "sphinx-autoapi", "sphinx-copybutton"]
 lint = ["black>=26.1.0"]
 
