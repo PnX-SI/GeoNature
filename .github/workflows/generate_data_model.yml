@@ -43,25 +43,36 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: "3.13"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
+            backend/requirements.txt
+            contrib/*/pyproject.toml
 
       - name: Install dependencies
         run: |
           echo 'Installation des requirements de prod'
-          python -m pip install --upgrade pip
-          python -m pip install \
+          # usershub (tests extra) is not on PyPI: uv resolves it from the
+          # backend/dependencies/UsersHub submodule via [tool.uv.sources].
+          uv pip install --system \
             -e ..[tests] \
             -r requirements.txt
         working-directory: ./backend
       - name: Install core modules backend
         run: |
-          pip install -e contrib/occtax
-          pip install -e contrib/gn_module_occhab
-          pip install -e contrib/gn_module_validation
+          uv pip install --system -e contrib/occtax
+          uv pip install --system -e contrib/gn_module_occhab
+          uv pip install --system -e contrib/gn_module_validation
       - name: Install core modules database
         run: |
           geonature db autoupgrade
