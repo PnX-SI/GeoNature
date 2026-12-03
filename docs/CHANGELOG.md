@@ -6,21 +6,22 @@
 
 - **Maintenance** : Fin du support de Debian 11 et de la version Python 3.9.x.  
   Mise à jour de SQLAlchemy en version 2.0.  
-  Si vous utilisez des modules externes spécifiques, vérifiez qu'ils disposent d'une version compatible avec SQLAlchemy 2.0. C'est le cas pour les modules Dashboard, Monitoring et Export que vous devez donc mettre à jour en même temps que GeoNature.
+  Si vous utilisez des modules externes spécifiques, vérifiez qu'ils disposent d'une version compatible avec GeoNature 2.18.0 (compatible SQLAlchemy 2.0). C'est le cas pour les modules Dashboard, Monitoring et Export que vous devez donc mettre à jour en même temps que GeoNature.
 - **Interface** : Refonte de la page de connexion et menu supérieur adapté aux écrans mobiles.
 - **Métadonnées** : Ajout des champs additionnels dans les jeux de données. Ajout de la possibilité d'associer plusieurs objectifs à un jeu de données.
 - **Synthèse** : Ajout de la possibilité de changer l'affichage des observations en fonctions de critères (e.g. présence/absence, validation, stade de vie, période, etc.). Rendez-vous sur la [documentation](https://docs.geonature.fr/admin-manual.html#configurer-d-autres-criteres-d-affichage-sur-la-carte) pour plus de détails.
-- **Occtax** : Ajout de la possibilité d'associer un individu à une observation. Possibilité de définir une configuration spécifique par module Occtax dupliqué et nouvelle commande pour dupliquer le module Occtax.
+- **Occtax** : Possibilité de définir une configuration spécifique par module Occtax dupliqué et nouvelle commande pour dupliquer le module Occtax.
+- **Individus** : Ajout de la possibilité d'associer un individu au dénombrement d'un relevé Occtax et de le répercuter dans la Synthèse, désormais filtrable par individu.
 - **Occhab** : Ajout des commandes pour mettre à jour HabRef en version 7.
 
 ### 🚀 Nouveautés
 
-- [Général] Mise à jour de SQLAlchemy en version 2.0 (#4130 par @jacquesfize)
+- [Général] Mise à jour de SQLAlchemy en version 2.0 (#1812 par @jacquesfize)
 - [Authentification] Refonte de la page de connexion et du formulaire d'inscription : composants Angular Material, affichage adapté aux mobiles, ajout d'un lien de contact (#4385, #4408 par @jacquesfize)
 - [Authentification] Vérification de la validité de l'identifiant lors de sa modification dans l'espace utilisateur (#3891 par @christophe-ramet)
 - [Accueil] Le menu supérieur de GeoNature est maintenant responsive et s'adapte aux écrans mobiles (#4166 par @jacquesfize)
 - [Synthèse] Amélioration des performances des filtres sur les statuts (#4356 par @IdrissaD)
-- [Synthèse] Mise en évidence sur la carte et dans la liste des résultats d'un critère sélectionné (e.g. présence/absence, validation, stade de vie, période, etc.), y compris dans les fiches taxon et observateur (#3258 par @jpm-cbna)
+- [Synthèse] Possibilité de mettre en évidence un critère sélectionné, sur la carte et dans la liste des observations (e.g. présence/absence, validation, stade de vie, période, etc.), y compris dans les fiches taxon et observateur (#3258 par @jpm-cbna)
 - [Synthese/Validation] Remplacement du bouton d'envoi d'email par un formulaire de contact (#4451 par @christophe-ramet)
   - Un paramètre `ENABLE_USER_MAIL_FORM` est maintenant disponible et permet d'activer ou de désactiver l'affichage du formulaire de contact indépendamment dans les modules Synthèse et Validation
   - Le paramètre `DISPLAY_EMAIL_INFO_OBS`, qui permettait notamment d'activer l'affichage du bouton d'envoi d'email, est quant à lui supprimé
@@ -46,7 +47,7 @@
 - [Monitoring] Ajout du champ `active` dans la table `gn_monitoring.t_base_sites` (#4554 par @IdrissaD et @amandine-sahl)
 - [Import] Affichage des jeux de données dans la liste des imports, dans la fiche d'un import et dans le rapport d'import (#4146 par @christophe-ramet)
 - [Import] Possibilité de filtrer les destinations par code de module via le paramètre `module_code` de la route `/import/destinations/` (#4510 par @jacquesfize)
-- [Import] Amélioration de la correspondance des nomenclatures ; prise en charge des champs nomenclature à valeurs multiples; (#4568 par @jacquesfize)
+- [Import] Amélioration de la correspondance des nomenclatures ; prise en charge des champs nomenclature à valeurs multiples (#4568 par @jacquesfize)
 
 ### 🐛 Corrections
 
@@ -56,7 +57,7 @@
 - [Synthèse] Correction de la requête d'export des statuts (#2613 par @Pierre-Narcisi)
 - [Occtax] Modification possible des relevés saisis depuis Occtax-mobile avec des champs additionnels sur le JDD (#3201 par @TheoLechemia)
 - [Occtax] Correction de la traduction du libellé "Preuve non numérique" (#4342 par @cedricroy)
-- [Occtax] Correction du titre "Dénombrement s" (#4364 par @jbrieuclp)
+- [Occtax] Correction du titre "Dénombrements" (#4364 par @jbrieuclp)
 - [Occtax] Harmonisation et traduction du libellé "Observateur(s)" entre le formulaire et la fiche d'un relevé (par @jacquesfize)
 - [Métadonnées] Correction de la recherche avancée (#4334 par @jacquesfize)
 - [Métadonnées] Le bouton d'ajout de jeu de données n'est plus affiché dans la fiche d'un cadre d'acquisition que si ce dernier est ouvert (#4186 par @jacquesfize)
@@ -82,9 +83,9 @@
 - [Installation] Correction de la détection des fichiers de configuration (`extra_files`) lorsque leur chemin est personnalisé (#4373 par @bouttier)
 - [Installation] Ajout d'une barre oblique manquante dans `geonature_apache.conf` (#4132 par @tsevere-cenpaca)
 - [Nginx] Ajout de `absolute_redirect off` pour éviter les redirections erronées derrière un proxy ou sur un port non standard (#4379 par @bouttier)
-- [Import] Corrections diverses de l'import, notamment pour l'import d'entités enfants dans des parents existants (#4568 par @jacquesfize) :
+- [Import] Corrections diverses du module Import, notamment pour l'import d'entités enfants dans des parents existants (#4568 par @jacquesfize) :
   - une entité parente existante peut désormais être référencée par son seul UUID, sans erreur sur ses champs obligatoires ou ses nomenclatures ;
-  - l'insertion par lots n'ignore plus la ou les dernières lignes du fichier lorsque leur nombre était un multiple de `INSERT_BATCH_SIZE` : Synthèse, Occhab et Monitoring ([gn_module_monitoring#813](https://github.com/PnX-SI/gn_module_monitoring/pull/813)) ;
+  - l'insertion par lots n'ignore plus la ou les dernières lignes du fichier lorsque leur nombre était supérieur à la valeur du paramètre `INSERT_BATCH_SIZE` (défini à 1000 lignes par défaut) : Synthèse, Occhab et Monitoring ([gn_module_monitoring#813](https://github.com/PnX-SI/gn_module_monitoring/pull/813)) ;
   - amélioration des performances des contrôles et de l'insertion de données
 - [Import] Correction d'une erreur 500 lors des contrôles lorsqu'une entité n'est présente sur aucune ligne du fichier (ex. : import Occhab ne contenant que des habitats rattachés à des stations existantes) (#4472 par @jacquesfize)
 
@@ -114,13 +115,13 @@
 ### ⚠️ Notes de version
 
 - Debian 11 n'est plus supporté. Vérifiez la version de votre serveur pour passer en Debian 12 ou 13.
-- Votre version de Redis doit être supérieur à 7.2 ([Voir documentation](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/))
-- SQLAlchemy mis à jour en version 2.0. Si vous utilisez des modules externes spécifiques, vérifiez qu'ils disposent d'une version compatible avec SQLAlchemy 2.0. C'est le cas pour les modules Dashboard, Monitoring et Export que vous devez donc mettre à jour en même temps que GeoNature.
+- Votre version de Redis doit être supérieur à 7.2 (vérifiable avec la commande `redis-server --version`, [voir documentation officielle](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/))
+- SQLAlchemy a été mis à jour en version 2.0. Si vous utilisez des modules externes spécifiques, vérifiez qu'ils disposent d'une version compatible avec GeoNature 2.18.0 (et donc SQLAlchemy 2.0). C'est le cas pour les modules Dashboard, Monitoring et Export que vous devez donc mettre à jour en même temps que GeoNature.
 - Les paramètres de configuration globaux de GeoNature `IMPLEMENTED_MODULES` et `IMPLEMENTED_OBJECTS` de la section `ADDITIONAL_FIELDS` sont supprimés. Les modules et objets pouvant avoir des champs additionnels sont désormais gérés en base de données avec les champs `support_additional_fields` des tables `gn_commons.t_modules` et `gn_permissions.t_objects` (la migration Alembic gère automatiquement la rétro-compatibilité) (#4306)
 - La valeur par défaut du paramètre `HELP_CONTACT_URL` passe à `#`. Renseignez-le avec l'URL ou l'email de contact de votre structure (ou videz-le) (#4405)
 - Le fichier `logo_sidebar.jpg` devient `logo_sidebar.png`. Si vous aviez surcouché le logo de l'application, renommez (et convertissez) votre fichier `custom/images/logo_sidebar.jpg` en `custom/images/logo_sidebar.png` (#4405)
 - La valeur par défaut du paramètre `AUTO_VALIDATION_CRONTAB` du module Validation passe de `* 1 * * *` à `0 * * * *`. Vérifiez votre configuration si vous l'aviez surcouchée (#4355)
-- La fonction `gn_commons.is_in_period` est supprimée (#4315)
+- La fonction de base de données `gn_commons.is_in_period` est supprimée (#4315)
 
 ## 2.17.6 (2026-11-20)
 
