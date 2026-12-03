@@ -43,7 +43,7 @@
     "@types/leaflet": "^1.9.14",
     "@types/leaflet-draw": "^1.0.11",
     "@types/leaflet.markercluster": "^1.5.5",
-    "bootstrap": "4.3.1",
+    "bootstrap": "5.3.9",
     "chart.js": "^4.5.1",
     "chartjs-plugin-datalabels": "^2.2.0",
     "core-js": "^3.38.1",
