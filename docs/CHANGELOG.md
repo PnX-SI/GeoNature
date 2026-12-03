@@ -48,6 +48,12 @@
 - [Import] Affichage des jeux de données dans la liste des imports, dans la fiche d'un import et dans le rapport d'import (#4146 par @christophe-ramet)
 - [Import] Possibilité de filtrer les destinations par code de module via le paramètre `module_code` de la route `/import/destinations/` (#4510 par @jacquesfize)
 - [Import] Amélioration de la correspondance des nomenclatures ; prise en charge des champs nomenclature à valeurs multiples (#4568 par @jacquesfize)
+- [Authentification] Possibilité de placer ses propres modules Python (ex. : fournisseur d'authentification personnalisé) dans le dossier `custom/python/`, importables via `geonature.plugins` (#4431, #4436 par @jacquesfize)
+- [Authentification] Prise en compte du paramètre `AUTH_TOKEN_HEADER` dans la configuration de GeoNature (#4485 par @LakshanOuidou)
+- [Authentification] La route `/gn_commons/t_mobile_apps` renvoie la liste des fournisseurs d'authentification configurés, pour permettre la connexion SSO depuis les applications mobiles (#4473, #4491 par @LakshanOuidou)
+- [Commandes] Amélioration de l'autocomplétion des commandes `geonature` dans le terminal, activée à l'installation et à la migration (#999, #4457 par @Pierre-Narcisi)
+- [Métadonnées] Refonte du panneau de recherche avancée de la liste des cadres d'acquisition et jeux de données (#4334, #4468 par @jacquesfize)
+- [Installation] Passage à Python 3.13 pour l'environnement du backend, installé avec `uv` (par @jacquesfize)
 
 ### 🐛 Corrections
 
@@ -68,6 +74,8 @@
 - [Accueil] Correction du tri et de la pagination du bloc des dernières discussions (#4333 par @jacquesfize)
 - [Authentification] Correction d'une erreur à la création de compte lorsque `ENABLE_USER_MANAGEMENT = false` (#4314 par @jacquesfize)
 - [Authentification] La récupération du mot de passe n'est plus possible que pour les comptes utilisateurs actifs (par @jacquesfize)
+- [Authentification] Un utilisateur désactivé ou un groupe ne peut plus s'authentifier ; le champ `utilisateurs.t_roles.active` devient obligatoire et vaut `true` par défaut ([UsersHub-authentification-module#188](https://github.com/PnX-SI/UsersHub-authentification-module/pull/188) par @jacquesfize)
+- [Authentification] Une session ou un jeton faisant référence à un utilisateur supprimé est désormais traité comme une session anonyme au lieu de provoquer une erreur 500 ([UsersHub-authentification-module#190](https://github.com/PnX-SI/UsersHub-authentification-module/pull/190) par @jacquesfize)
 - [Admin des permissions] Les zonages désactivés ne sont plus proposés dans le filtre géographique (#4402 par @IdrissaD)
 - [Validation] Correction de l'affichage de la toolbox d'édition des géométries sur la carte du module Validation (#3514 par @Pierre-Narcisi)
 - [Validation] La périodicité par défaut de la validation automatique (`AUTO_VALIDATION_CRONTAB`) correspond désormais à la documentation (`0 * * * *`) (#4355 par @cedricroy)
@@ -89,6 +97,33 @@
   - amélioration des performances des contrôles et de l'insertion de données
 - [Import] Correction d'une erreur 500 lors des contrôles lorsqu'une entité n'est présente sur aucune ligne du fichier (ex. : import Occhab ne contenant que des habitats rattachés à des stations existantes) (#4472 par @jacquesfize)
 
+- [Sécurité] Les routes des médias nécessitent désormais d'être authentifié (#4427 par @jacquesfize)
+- [Sécurité] Les fiches observateur ne sont plus accessibles que pour l'utilisateur connecté (ses propres observations) ; suppression des routes `/users/roles` et de l'identifiant de l'observateur dans les routes `/synthese/observer_*` (#4439, #4440 par @jacquesfize et @Pierre-Narcisi)
+- [Sécurité] Vérification des permissions sur le relevé enregistré (et non sur les données envoyées) lors de la modification d'un relevé Occtax ; le déplacement d'un relevé vers un autre jeu de données nécessite le droit de création dans celui-ci et l'auteur de la saisie ne peut plus être modifié (#4444 par @jacquesfize)
+- [Sécurité] Les rapports UUID et de sensibilité des métadonnées tiennent compte de la portée des permissions de l'utilisateur (#4447 par @jacquesfize)
+- [Sécurité] Renforcement des contrôles de permissions des métadonnées : les routes d'ouverture (`/acquisition_framework/open/<id>`) et de dépôt (`/acquisition_framework/publish/<id>`) d'un cadre d'acquisition passent en méthode POST (#4448 par @jacquesfize)
+- [Sécurité] Les informations personnelles des utilisateurs (email, identifiant, etc.) ne sont plus renvoyées par les API qui n'en ont pas besoin (utilisation de `UserSafeSchema`) (#4448 par @jacquesfize et @christophe-ramet)
+- [Sécurité] Rétablissement de la route `/users/role/<id_role>`, désormais réservée aux utilisateurs authentifiés et ne renvoyant que les informations non sensibles (#4465 par @jacquesfize)
+- [Synthèse] Suppression de la route inutilisée `/synthese/observation_count_per_column/<column>` (#4446 par @jacquesfize)
+- [Synthèse] Correction du filtre géographique (zonages) et de celui des permissions, appliqués via une sous-requête au lieu d'une jointure (#4322, #4368, #4210 par @Pierre-Narcisi, #4369 par @IdrissaD)
+- [Synthèse] Correction de l'affichage de la liste des discussions et signalements d'une observation (par @jacquesfize)
+- [Synthèse] Modification de l'infobulle du bouton d'information de la liste des observations (#4467 par @jacquesfize)
+- [Occtax] Le composant de saisie des individus d'un dénombrement n'est affiché que si le module Occtax gère les individus, ce qui évite une erreur HTTP (#4394 par @jacquesfize)
+- [Occtax] Le contrôle des profils de taxons est désactivé lorsque l'altitude n'est pas renseignée ; tri par défaut de la liste des taxons saisis (#4467 par @jacquesfize)
+- [Validation] Correction du chemin vers le composant `WarningHiddenObservations` dans la popup de validation (#4496 par @PaulLabruyere)
+- [Métadonnées] Correction du rafraîchissement des filtres de la liste des métadonnées (#4467 par @jacquesfize)
+- [Profils] Correction de la route des statistiques d'un module lorsqu'aucune observation n'est présente (#4467 par @jacquesfize)
+- [Import] L'étape de correspondance des nomenclatures est désormais ignorée lorsque `ALLOW_VALUE_MAPPING = false` (et non plus `ALLOW_USER_MAPPING`) ([GINCO-DEPOBIO#691](https://github.com/PnX-SI/GINCO-DEPOBIO/issues/691), #4445 par @christophe-ramet)
+- [Import] Correction du code d'objet du bouton d'import, qui n'était pas générique (#4477 par @jacquesfize)
+- [Authentification] Correction du positionnement du message d'erreur de la page de connexion (#4563 par @jacquesfize)
+- [Formulaires] Correction de la validation des UUID, alignée sur le format accepté par PostgreSQL (#3881, #4434 par @jacquesfize)
+- [Formulaires] Correction de la sélection multiple dans le composant de sélection des zonages et des communes (#4476 par @Pierre-Narcisi)
+- [Formulaires] Correction de l'activation des contrôles et d'incohérences dans les formulaires dynamiques et les champs additionnels (#4487 par @jacquesfize, #4490 par @Pierre-Narcisi)
+- [Interface] Amélioration de l'affichage responsive (hauteur de la barre d'outils et du contenu) et masquage du message d'accessibilité « n résultats disponibles » en bas de page (#4477 par @jacquesfize)
+- [Traductions] Correction de références à des clés de traduction inexistantes dans Occtax et Import (#4515, #4528 par @IdrissaD)
+- [Configuration] Les fichiers TOML sont lus avec `tomli` (`tomllib` à partir de Python 3.15), `toml` tronquant une liste contenant une apostrophe dans une table en ligne (#3081, #4449 par @IdrissaD)
+- [Installation] Correction de la détection de l'absence de la table `gn_commons.t_modules` à l'installation (#4423 par @amandine-sahl)
+
 ### 💻 Développement
 
 - [Import] Refactorisation et tests liés à la correspondance des nomenclatures et à l'import d'entités enfants dans des parents existants (#4568 par @jacquesfize)
@@ -99,6 +134,7 @@
 - [Synthèse] Ajout de `id_digitizer` comme synonyme de `id_digitiser` dans le modèle `Synthese` (#4196 par @bouttier)
 - [Docker] Ajout de cibles au `Makefile` pour construire les images Docker (#4371 par @bouttier)
 - [Docker] Ajout d'une étape de développement dans le Dockerfile frontend et corrections diverses (par @bouttier)
+- [Docker] Correction de l'image backend de développement : l'environnement Python est installé dans un venv avec `uv sync` (#4552 par @bouttier)
 - [Docker] Correction de la construction des sous-modules et régénération forcée de l'URL de l'API (#4161, #4151 par @bouttier)
 - [Docker] Prise en charge des variables d'environnement suffixées par `_FILE` dans l'entrypoint du backend, permettant l'usage des secrets Docker (#4386 par @bouttier)
 - [Docker] Ajout de l'exécution de `supergrant` dans l'entrypoint (si `GEONATURE_SUPERGRANT_ARGS` est défini) et création du fichier `/tmp/ready` pour le healthcheck de l'installation de la base de données (#4391 par @bouttier)
@@ -111,6 +147,18 @@
 - [CI/CD] Le workflow de génération du dump du modèle de données ne commite et ne pousse le résultat que lors de la publication d'une release (#4564 par @jacquesfize)
 - [CI/CD] Dependabot : vérification hebdomadaire, regroupement des mises à jour mineures et correctives, et prise en charge des images Docker et des GitHub Actions (#4564 par @jacquesfize)
 - [Documentation] Correction de la syntaxe RST dans la section "Arborescence" de la documentation développeur (#4304 par @raphj) et correction de la compilation de la documentation (#4340 par @jacquesfize)
+- [Documentation] Ajout de la documentation de l'authentification externe (#4393 par @TheoLechemia), accélération de la compilation de la documentation et relégation des résultats de l'API en fin de recherche (par @jacquesfize)
+- [Général] Ajout des traductions manquantes des modèles migrés vers SQLAlchemy 2 (#4321 par @jacquesfize) et compatibilité avec la dernière version de Flask-Admin (par @jacquesfize)
+- [Tests] Suppression des avertissements levés lors de l'exécution des tests (requêtes sans produit cartésien, dates en UTC, séparateur de `version_locations` dans `alembic.ini`) (#4432 par @jacquesfize)
+- [Tests] Suppression des dépendances et du code inutiles dans les migrations de données d'exemple (par @jacquesfize)
+- [Monitoring] Déclaration de la clé étrangère manquante dans le modèle `TBaseVisits` (#4486 par @bouttier)
+- [Docker] Ajout de l'option `--serve-path` à l'image frontend de développement (#4377 par @bouttier)
+- [Docker] La variable `NGINX_LOCATION` de l'image frontend de production est renommée `GEONATURE_FRONTEND_PREFIX` (l'ancien nom reste pris en charge) (#4389 par @bouttier)
+- [Docker] Passage de l'image backend à Python 3.13 (Debian Trixie) (#4437 par @bouttier) et possibilité de lancer manuellement la construction des images (par @christophe-ramet)
+- [Installation] Ajout d'une cible `setup-env` au `Makefile` pour faciliter la mise en place de l'environnement de développement (par @jacquesfize) et limitation de `watchdog` à une version < 7 pour corriger le mode développement (par @jacquesfize)
+- [CI/CD] Ajout d'un workflow testant le script `install_all.sh` sur Debian 12 et 13 (#4418 par @jacquesfize)
+- [Dépendances] Mise à jour de TaxHub (2.5.0), UsersHub-authentification-module (3.3.3), Habref-api-module, RefGeo, Utils-Flask-SQLAlchemy et Utils-Flask-SQLAlchemy-Geo (#4346, #4387, #4433, #4482, #4483, #4498, #4502 par @christophe-ramet, @bouttier, @jacquesfize et @Pierre-Narcisi)
+- Suppression d'un `print` de débogage dans `geonature/utils/module.py` (#4397 par @VincentCauchois)
 
 ### ⚠️ Notes de version
 
@@ -122,6 +170,9 @@
 - Le fichier `logo_sidebar.jpg` devient `logo_sidebar.png`. Si vous aviez surcouché le logo de l'application, renommez (et convertissez) votre fichier `custom/images/logo_sidebar.jpg` en `custom/images/logo_sidebar.png` (#4405)
 - La valeur par défaut du paramètre `AUTO_VALIDATION_CRONTAB` du module Validation passe de `* 1 * * *` à `0 * * * *`. Vérifiez votre configuration si vous l'aviez surcouchée (#4355)
 - La fonction de base de données `gn_commons.is_in_period` est supprimée (#4315)
+- Le champ `utilisateurs.t_roles.active` devient obligatoire : les valeurs `NULL` existantes sont migrées à `false`, ce qui désactive les comptes concernés. Vérifiez avant la mise à jour les utilisateurs dont le champ `active` est vide et passez-le à `true` pour ceux qui doivent pouvoir se connecter ([UsersHub-authentification-module#188](https://github.com/PnX-SI/UsersHub-authentification-module/pull/188))
+- Les routes `/users/roles` et `/synthese/observation_count_per_column/<column>` sont supprimées, les routes `/synthese/observer_{stats,medias,overview}` ne prennent plus d'observateur en paramètre et les routes `/meta/acquisition_framework/{open,publish}/<id>` passent en méthode POST. Si vous les utilisez depuis un module externe ou un outil tiers, adaptez vos appels (#4439, #4446, #4448)
+- Les routes des médias nécessitent désormais d'être authentifié (#4427)
 
 ## 2.17.6 (2026-11-20)
 
