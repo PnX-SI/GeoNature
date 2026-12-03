@@ -62,7 +62,24 @@ Module Contents
    :type id_area_type: int
 
 
-.. py:function:: get_individuals(id_module)
+.. py:function:: get_individuals(module_code)
 
-.. py:function:: create_one_individual(id_module: int)
+   Return individuals based on a module id.
+
+   :param module_code: module_code is used to get the permission scope
+   :type module_code: str
+   :param Http Params:
+   :param -----------:
+   :param cd_nom: filter by taxon
+   :type cd_nom: int
+   :param active: filter by active status
+   :type active: bool
+   :param id_nomenclature_sex: filter by sex nomenclature
+   :type id_nomenclature_sex: int
+
+   :returns: list of individuals
+   :rtype: list
+
+
+.. py:function:: create_one_individual(module_code: str)
 

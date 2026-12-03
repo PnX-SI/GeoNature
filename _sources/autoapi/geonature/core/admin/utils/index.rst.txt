@@ -22,9 +22,6 @@ Module Contents
    .. py:method:: is_accessible()
 
 
-   .. py:method:: _can_action(action)
-
-
    .. py:property:: can_create
 
 
@@ -40,9 +37,6 @@ Module Contents
 .. py:class:: ReloadingIterator(iterator_factory)
 
    .. py:attribute:: iterator_factory
-
-
-   .. py:method:: __iter__()
 
 
 .. py:class:: DynamicOptionsMixin

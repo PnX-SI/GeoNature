@@ -31,7 +31,6 @@ Module Contents
 
    Erreurs propres à GN
 
-
 .. py:exception:: GeoNatureError
 
    Bases: :py:obj:`Exception`
@@ -55,12 +54,6 @@ Module Contents
    .. py:attribute:: file
 
 
-   .. py:method:: __str__()
-
-      Return str(self).
-
-
-
 .. py:exception:: GeonatureApiError(message, status_code=500)
 
    Bases: :py:obj:`Exception`
@@ -78,12 +71,6 @@ Module Contents
 
 
    .. py:method:: to_dict()
-
-
-   .. py:method:: __str__()
-
-      Return str(self).
-
 
 
 .. py:exception:: AuthentificationError(message, status_code=500)

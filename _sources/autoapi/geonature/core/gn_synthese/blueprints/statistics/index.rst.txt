@@ -20,7 +20,6 @@ Functions
    geonature.core.gn_synthese.blueprints.statistics.get_taxa_count
    geonature.core.gn_synthese.blueprints.statistics.get_observation_count
    geonature.core.gn_synthese.blueprints.statistics.get_bbox
-   geonature.core.gn_synthese.blueprints.statistics.observation_count_per_column
    geonature.core.gn_synthese.blueprints.statistics.general_stats
 
 
@@ -35,14 +34,11 @@ Module Contents
 
    .. :quickref: Synthese;
 
-   Parameters
-   ----------
-   id_dataset: `int` (query parameter)
+   :param id_dataset:
+   :type id_dataset: `int` (query parameter)
 
-   Returns
-   -------
-   count: `int`:
-       the number of taxon
+   :returns: **count** -- the number of taxon
+   :rtype: `int`:
 
 
 .. py:function:: get_observation_count()
@@ -51,15 +47,11 @@ Module Contents
 
    .. :quickref: Synthese;
 
-   Parameters
-   ----------
-   id_dataset: `int` (query parameter)
+   :param id_dataset:
+   :type id_dataset: `int` (query parameter)
 
-   Returns
-   -------
-   count: `int`:
-       the number of observation
-
+   :returns: **count** -- the number of observation
+   :rtype: `int`:
 
 
 .. py:function:: get_bbox()
@@ -68,24 +60,11 @@ Module Contents
 
    .. :quickref: Synthese;
 
-   Parameters
-   -----------
-   id_dataset: int: (query parameter)
+   :param id_dataset:
+   :type id_dataset: int: (query parameter)
 
-   Returns
-   -------
-       bbox: `geojson`:
-           the bounding box in geojson
-
-
-.. py:function:: observation_count_per_column(column)
-
-   Get observations count group by a given column
-
-   This function was used to count observations per dataset,
-   but this usage have been replaced by
-   TDatasets.synthese_records_count.
-   Remove this function as it is very inefficient?
+   :returns: **bbox** -- the bounding box in geojson
+   :rtype: `geojson`:
 
 
 .. py:function:: general_stats(permissions)

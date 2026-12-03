@@ -35,10 +35,8 @@ Module Contents
 
    Create a report (e.g report) for a given synthese id
 
-   Returns
-   -------
-       report: `json`:
-           Every occurrence's report
+   :returns: **report** -- Every occurrence's report
+   :rtype: `json`:
 
 
 .. py:function:: notify_new_report_change(synthese, user, id_roles, content)
@@ -47,10 +45,8 @@ Module Contents
 
    Modify a report (e.g report) for a given synthese id
 
-   Returns
-   -------
-       report: `json`:
-           Every occurrence's report
+   :returns: **report** -- Every occurrence's report
+   :rtype: `json`:
 
 
 .. py:function:: sort_reports(query, orderby, sort='asc')
@@ -68,10 +64,8 @@ Module Contents
        sort: `string`:
            The order of the sort. Default is ascending order.
 
-   Returns
-   -------
-       query: `sa query`:
-           The query, sorted according to given params
+   :returns: **query** -- The query, sorted according to given params
+   :rtype: `sa query`:
 
 
 .. py:function:: list_all_reports(permissions)

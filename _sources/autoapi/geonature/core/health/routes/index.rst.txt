@@ -33,10 +33,8 @@ Module Contents
 
    This function checks that the database and the redis server are available.
 
-   Returns
-   -------
-   dict
-      The value for each key is a boolean indicating if the connection is available or not.
+   :returns: The value for each key is a boolean indicating if the connection is available or not.
+   :rtype: dict
 
 
 .. py:function:: health_check()

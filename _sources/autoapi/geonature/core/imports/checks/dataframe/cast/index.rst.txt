@@ -33,15 +33,11 @@ Module Contents
    If the input string does not match any of compatible formats, it will return
    None.
 
-   Parameters
-   ----------
-   value_raw : str
-       The input string to convert
+   :param value_raw: The input string to convert
+   :type value_raw: str
 
-   Returns
-   -------
-   converted_date : datetime or None
-       The converted datetime object or None if the conversion failed
+   :returns: **converted_date** -- The converted datetime object or None if the conversion failed
+   :rtype: datetime or None
 
 
 .. py:function:: convert_to_uuid(value)
@@ -54,29 +50,22 @@ Module Contents
 
    Check if a column is a datetime and convert it to datetime type.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   source_field : str
-       The name of the column to check.
-   target_field : str
-       The name of the column where to store the result.
-   required : bool
-       Whether the column is mandatory or not.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param source_field: The name of the column to check.
+   :type source_field: str
+   :param target_field: The name of the column where to store the result.
+   :type target_field: str
+   :param required: Whether the column is mandatory or not.
+   :type required: bool
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code, the column name, and the invalid rows.
+   :Yields: *dict* -- A dictionary containing an error code, the column name, and the invalid rows.
 
-   Returns
-   -------
-   set
-       Set containing the name of the target field.
+   :returns: Set containing the name of the target field.
+   :rtype: set
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
        - INVALID_DATE: the value is not of datetime type.
 
@@ -85,29 +74,22 @@ Module Contents
 
    Check if a column is a UUID and convert it to UUID type.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   source_field : str
-       The name of the column to check.
-   target_field : str
-       The name of the column where to store the result.
-   required : bool
-       Whether the column is mandatory or not.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param source_field: The name of the column to check.
+   :type source_field: str
+   :param target_field: The name of the column where to store the result.
+   :type target_field: str
+   :param required: Whether the column is mandatory or not.
+   :type required: bool
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code, the column name, and the invalid rows.
+   :Yields: *dict* -- A dictionary containing an error code, the column name, and the invalid rows.
 
-   Returns
-   -------
-   set
-       Set containing the name of the target field.
+   :returns: Set containing the name of the target field.
+   :rtype: set
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
        - INVALID_UUID: the value is not a valid UUID.
 
@@ -116,29 +98,22 @@ Module Contents
 
    Check if a column is an integer and convert it to integer type.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   source_field : str
-       The name of the column to check.
-   target_field : str
-       The name of the column where to store the result.
-   required : bool
-       Whether the column is mandatory or not.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param source_field: The name of the column to check.
+   :type source_field: str
+   :param target_field: The name of the column where to store the result.
+   :type target_field: str
+   :param required: Whether the column is mandatory or not.
+   :type required: bool
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code, the column name, and the invalid rows.
+   :Yields: *dict* -- A dictionary containing an error code, the column name, and the invalid rows.
 
-   Returns
-   -------
-   set
-       Set containing the name of the target field.
+   :returns: Set containing the name of the target field.
+   :rtype: set
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
        - INVALID_INTEGER: the value is not of integer type.
 
@@ -147,29 +122,22 @@ Module Contents
 
    Check if column string values are numerics and convert it to numeric type.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   source_field : str
-       The name of the column to check.
-   target_field : str
-       The name of the column where to store the result.
-   required : bool
-       Whether the column is mandatory or not.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param source_field: The name of the column to check.
+   :type source_field: str
+   :param target_field: The name of the column where to store the result.
+   :type target_field: str
+   :param required: Whether the column is mandatory or not.
+   :type required: bool
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code, the column name, and the invalid rows.
+   :Yields: *dict* -- A dictionary containing an error code, the column name, and the invalid rows.
 
-   Returns
-   -------
-   set
-       Set containing the name of the target field.
+   :returns: Set containing the name of the target field.
+   :rtype: set
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
        - INVALID_NUMERIC: the value is not of numeric type.
 
@@ -178,54 +146,50 @@ Module Contents
 
    Check if column values are arrays (list/tuple) of a given type.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   source_field : str
-       The name of the column to check.
-   target_field : str
-       The name of the column where to store the result.
-   required : bool
-       Whether the column is mandatory or not.
-   element_type : type, optional
-       The expected type of each element in the array (default: str).
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param source_field: The name of the column to check.
+   :type source_field: str
+   :param target_field: The name of the column where to store the result.
+   :type target_field: str
+   :param required: Whether the column is mandatory or not.
+   :type required: bool
+   :param element_type: The expected type of each element in the array (default: str).
+   :type element_type: type, optional
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code, the column name, and the invalid rows.
+   :Yields: *dict* -- A dictionary containing an error code, the column name, and the invalid rows.
 
-   Returns
-   -------
-   set
-       Set containing the name of the target field.
+   :returns: Set containing the name of the target field.
+   :rtype: set
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
-       - UNKNOWN_ERROR: the value is not an array of the expected element type.
+       - MISSING_VALUE: only when ``required`` is True, the source cell is not empty but
+         holds no element once parsed (e.g. ``","`` or ``"[]"``).
+       - UNKNOWN_ERROR: the value is not an array of the expected element type. When
+         ``required`` is True, empty (NaN) cells are reported with this code too.
+
+   ``check_types`` calls this function with ``required=False``: in the import pipeline,
+   missing values of mandatory fields (including empty arrays) are reported by
+   ``check_required_values``.
 
 
 .. py:function:: check_unicode_field(df: pandas.DataFrame, source_col: str, dest_col: str, field_length: Optional[int]) -> Iterator[Dict[str, Any]]
 
    Check if column values have the right length.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   field : str
-       The name of the column to check.
-   field_length : Optional[int]
-       The maximum length of the column.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param field: The name of the column to check.
+   :type field: str
+   :param field_length: The maximum length of the column.
+   :type field_length: Optional[int]
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code, the column name, and the invalid rows.
-   Notes
-   -----
+   :Yields: *dict* -- A dictionary containing an error code, the column name, and the invalid rows.
+
+   .. rubric:: Notes
+
    The error codes are:
        - INVALID_CHAR_LENGTH: the string is too long.
 
@@ -234,74 +198,57 @@ Module Contents
 
    Check a boolean field in a dataframe.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   source_col : str
-       The name of the column to check.
-   dest_col : str
-       The name of the column where to store the result.
-   required : bool
-       Whether the column is mandatory or not.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param source_col: The name of the column to check.
+   :type source_col: str
+   :param dest_col: The name of the column where to store the result.
+   :type dest_col: str
+   :param required: Whether the column is mandatory or not.
+   :type required: bool
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code and the rows with errors.
+   :Yields: *dict* -- A dictionary containing an error code and the rows with errors.
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
        - MISSING_VALUE: the value is mandatory but it's missing (null).
        - INVALID_BOOL: the value is not a boolean.
-
 
 
 .. py:function:: check_anytype_field(df: pandas.DataFrame, field_type: sqlalchemy.sql.sqltypes.TypeEngine, source_col: str, dest_col: str, required: bool) -> Set[str]
 
    Check a field in a dataframe according to its type.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   field_type : sqlalchemy.TypeEngine
-       The type of the column to check.
-   source_col : str
-       The name of the column to check.
-   dest_col : str
-       The name of the column where to store the result.
-   required : bool
-       Whether the column is mandatory or not.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param field_type: The type of the column to check.
+   :type field_type: sqlalchemy.TypeEngine
+   :param source_col: The name of the column to check.
+   :type source_col: str
+   :param dest_col: The name of the column where to store the result.
+   :type dest_col: str
+   :param required: Whether the column is mandatory or not.
+   :type required: bool
 
-   Yields
-   ------
-   dict
-       A dictionary containing an error code and the rows with errors.
+   :Yields: *dict* -- A dictionary containing an error code and the rows with errors.
 
-   Returns
-   -------
-   set
-       Set containing the name of columns updated in the dataframe.
+   :returns: Set containing the name of columns updated in the dataframe.
+   :rtype: set
 
 
 .. py:function:: check_types(entity: geonature.core.imports.models.Entity, df: pandas.DataFrame, fields: Dict[str, geonature.core.imports.models.BibFields]) -> Set[str]
 
    Check the types of columns in a dataframe based on the provided fields.
 
-   Parameters
-   ----------
-   entity : Entity
-       The entity to check.
-   df : pd.DataFrame
-       The dataframe to check.
-   fields : Dict[str, BibFields]
-       A dictionary mapping column names to their corresponding BibFields.
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param df: The dataframe to check.
+   :type df: pd.DataFrame
+   :param fields: A dictionary mapping column names to their corresponding BibFields.
+   :type fields: Dict[str, BibFields]
 
-   Returns
-   -------
-   Set[str]
-       Set containing the names of updated columns.
+   :returns: Set containing the names of updated columns.
+   :rtype: Set[str]
 
 

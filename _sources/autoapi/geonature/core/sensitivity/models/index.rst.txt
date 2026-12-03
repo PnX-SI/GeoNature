@@ -42,65 +42,63 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_sensitivity_rules'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: nom_cite
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_nomenclature_sensitivity
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: nomenclature_sensitivity
 
 
    .. py:attribute:: sensitivity_duration
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: sensitivity_territory
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_territory
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: date_min
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.date]]
 
 
    .. py:attribute:: date_max
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.date]]
 
 
    .. py:attribute:: source
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: active
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: comments
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: areas
@@ -114,35 +112,22 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_sensitivity_criteria'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_sensitivity_rule
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: sensitivity_rule
 
 
    .. py:attribute:: id_criteria
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: criteria
 
 
    .. py:attribute:: id_nomenclature_type
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_type

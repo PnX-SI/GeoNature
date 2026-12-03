@@ -21,22 +21,24 @@ Module Contents
 
    Check if required values are present in the dataframe.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   fields : Dict[str, BibFields]
-       Dictionary of fields to check.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param fields: Dictionary of fields to check.
+   :type fields: Dict[str, BibFields]
 
-   Yields
-   ------
-   dict
-       Dictionary containing the error code, the column name and the invalid rows.
+   :Yields: *dict* -- Dictionary containing the error code, the column name and the invalid rows.
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    Field is mandatory if: ((field.mandatory AND NOT (ANY optional_cond is not NaN)) OR (ANY mandatory_cond is not NaN))
                       <=> ((field.mandatory AND       ALL optional_cond are NaN   ) OR (ANY mandatory_cond is not NaN))
+
+   A value is missing if its cell is empty, or if it is an empty list once parsed by
+   ``check_types`` (which must run first). For example, for a mandatory multiple field:
+
+   - ``"1, 2"`` -> ``[1, 2]``: OK
+   - ``""`` -> NaN: missing
+   - ``","`` -> ``[]``: missing
 
 
 .. py:function:: check_counts(df: pandas.DataFrame, count_min_field: str, count_max_field: str, default_count: int = None)
@@ -48,27 +50,19 @@ Module Contents
    | 0               | 2               | --> ok
    | 2               | 0               | --> provoke an error
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check.
-   count_min_field : BibField
-       The field containing the minimum count.
-   count_max_field : BibField
-       The field containing the maximum count.
-   default_count : object, optional
-       The default count to use if a count is missing, by default None.
+   :param df: The dataframe to check.
+   :type df: pandas.DataFrame
+   :param count_min_field: The field containing the minimum count.
+   :type count_min_field: BibField
+   :param count_max_field: The field containing the maximum count.
+   :type count_max_field: BibField
+   :param default_count: The default count to use if a count is missing, by default None.
+   :type default_count: object, optional
 
-   Yields
-   ------
-   dict
-       Dictionary containing the error code, the column name and the invalid rows.
+   :Yields: *dict* -- Dictionary containing the error code, the column name and the invalid rows.
 
-   Returns
-   ------
-   set
-       Set of columns updated.
-
+   :returns: Set of columns updated.
+   :rtype: set
 
 
 .. py:function:: check_datasets(imprt: geonature.core.imports.models.TImports, df: pandas.DataFrame, uuid_field: geonature.core.imports.models.BibFields, id_field: geonature.core.imports.models.BibFields, module_code: str, object_code: Optional[str] = None) -> Generator[dict, None, Set[str]]
@@ -76,30 +70,22 @@ Module Contents
    Check if datasets exist and are authorized for the user and import. Also check if the acquisition framework linked
    to the dataset is opened.
    It also fill the id_field based on the content of uuid_field
-   Parameters
-   ----------
-   imprt : TImports
-       Import to check datasets for.
-   df : pd.DataFrame
-       Dataframe to check.
-   uuid_field : BibFields
-       Field containing dataset UUIDs.
-   id_field : BibFields
-       Field to fill with dataset IDs.
-   module_code : str
-       Module code to check datasets for.
-   object_code : Optional[str], optional
-       Object code to check datasets for, by default None.
+   :param imprt: Import to check datasets for.
+   :type imprt: TImports
+   :param df: Dataframe to check.
+   :type df: pd.DataFrame
+   :param uuid_field: Field containing dataset UUIDs.
+   :type uuid_field: BibFields
+   :param id_field: Field to fill with dataset IDs.
+   :type id_field: BibFields
+   :param module_code: Module code to check datasets for.
+   :type module_code: str
+   :param object_code: Object code to check datasets for, by default None.
+   :type object_code: Optional[str], optional
 
-   Yields
-   ------
-   dict
-       Dictionary containing error code, column name and invalid rows.
+   :Yields: *dict* -- Dictionary containing error code, column name and invalid rows.
 
-   Returns
-   ------
-   Set[str]
-       Set of columns updated.
-
+   :returns: Set of columns updated.
+   :rtype: Set[str]
 
 

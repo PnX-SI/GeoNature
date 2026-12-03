@@ -18,6 +18,7 @@ Attributes
    geonature.utils.env.BACKEND_DIR
    geonature.utils.env.ROOT_DIR
    geonature.utils.env.FRONTEND_DIR
+   geonature.utils.env.CUSTOM_PYTHON_DIR
    geonature.utils.env.GEONATURE_VERSION
    geonature.utils.env.DEFAULT_CONFIG_FILE
    geonature.utils.env.CONFIG_FILE
@@ -34,6 +35,8 @@ Module Contents
 .. py:data:: ROOT_DIR
 
 .. py:data:: FRONTEND_DIR
+
+.. py:data:: CUSTOM_PYTHON_DIR
 
 .. py:data:: GEONATURE_VERSION
 

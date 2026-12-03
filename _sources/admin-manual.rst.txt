@@ -61,19 +61,12 @@ Administration avec Alembic
 Celui-ci fonctionne grâce à des fichiers de migration qui sont appliqués de manière atomique (via une transaction) à la base de données, leur application étant enregistré dans la table ``public.alembic_version`` permettant en chaque instant de savoir dans quel état la base de données se trouve.
 
 Les fichiers de migrations de GeoNature se trouve dans le dossier ``backend/geonature/migrations/versions/``.
-Il est possible pour n’importe quelle dépendance ou module GeoNature de fournir également des fichiers de migrations. Pour que ceux-ci soient détectés par Alembic, il suffira de définir un point d’entrée dans le ``setup.py`` de la dépendance ou du module concerné :
+Il est possible pour n’importe quelle dépendance ou module GeoNature de fournir également des fichiers de migrations. Pour que ceux-ci soient détectés par Alembic, il suffira de définir un point d’entrée dans le ``pyproject.toml`` de la dépendance ou du module concerné :
 
-.. code:: python
+.. code:: toml
 
-    setuptools.setup(
-        …,
-        entry_points={
-            'alembic': [
-                'migrations = my_module:migrations',
-            ],
-        },
-        …
-    )
+    [project.entry-points.alembic]
+    migrations = "my_module:migrations"
 
 Il est également possible de spécifier l’emplacement de révisions Alembic manuellement dans la configuration de GeoNature. Cela est nécessaire entre autre pour UsersHub afin de pouvoir manipuler son schéma alors que UsersHub n’est usuellement pas installé dans le venv de GeoNature (seul UsersHub-authentification-module l’est) :
 
@@ -576,7 +569,7 @@ Il est possible de désactiver l'ensemble des fonctionnalités liées aux profil
 .. code:: toml
 
     [FRONTEND]
-      ENABLE_PROFILES = true/false
+      ENABLE_PROFILES = true # ou false
 
 
 Calcul des phénologies
@@ -1027,8 +1020,8 @@ Celery propose `de nombreuses commandes <https://docs.celeryq.dev/en/stable/user
 
 .. note::
 
-- Les commandes Celery doivent être lancées depuis l'environnement de GeoNature, donc après un``source backend/venv/bin/activate``
-- Le nom de l'application, à passer via l'argument ``-A proj``, est celui qui a été utilisé pour lancer le worker
+   - Les commandes Celery doivent être lancées depuis l'environnement de GeoNature, donc après un ``source backend/venv/bin/activate``
+   - Le nom de l'application, à passer via l'argument ``-A proj``, est celui qui a été utilisé pour lancer le worker
 
 Pour une analyse d'erreur plus fine, il est possible de relancer le worker en changeant le niveau de log à l'aide du paramètre ``--loglevel`` (https://docs.celeryq.dev/en/main/reference/cli.html#cmdoption-celery-worker-l) dans celery.
 
@@ -1084,7 +1077,7 @@ Si vous souhaitez modifier de manière plus avancée la ligne de commande ``guni
 * Lancez ``sudo systemctl edit geonature`` ce qui va créer le fichier ``/etc/systemd/system/geonature.service.d/override.conf`` et ouvrir un éditeur pour vous permettre de le modifier
 * Indiquez :
 
-  .. code:: conf
+  .. code:: ini
 
     [Service]
     ExecStart=
@@ -1354,8 +1347,8 @@ Pour changer de la langue par défaut, indiquer le code de cette dernière dans 
 utilisateurs de pouvoir changer de langue, passer le paramètre ``MULTILINGUAL`` à ``true``.
 
 Vous pouvez surcharger les fichiers de traductions au format JSON présents dans le dossier
-``/frontend/src/assets/i18n/`` (pour les textes globaux de GeoNature) et les dossiers ``/frontend/assets/i18n/`` 
-de chaque module (pour les textes spécifiques de chaque module). 
+``/frontend/src/assets/i18n/`` (pour les textes globaux de GeoNature) et les dossiers ``/frontend/assets/i18n/``
+de chaque module (pour les textes spécifiques de chaque module).
 
 Deux langues sont actuellement gérées :
 
@@ -1469,7 +1462,7 @@ Si ``ref_geo.dem_vector`` est remplie, cette table est utilisée pour le calcul 
 Il est également possible de désactiver des éléments des référentiels géographiques sans les supprimer de la base, en passant la valeur de la colonne ``enable`` en `false` dans la table ``ref_geo.l_areas``.
 
 Affichage des référentiels géographiques dans GeoNature
-""""""""""""""""
+"""""""""""""""""""""""""""""""""""""""""""""""""""""""
 
 Il est possible de choisir les éléments des référentiels géographiques pouvant s'afficher sur les cartes. Par exemple si on souhaite modifier l'affichage des communes :
 
@@ -1648,6 +1641,21 @@ Cet espace est activable grâce au paramètre ``ENABLE_USER_MANAGEMENT``. Par d�
         ENABLE_SIGN_UP = true
         ENABLE_USER_MANAGEMENT = true
 
+
+Lien de contact
+"""""""""""""""
+
+Un lien "Un problème de connexion ? Contactez-nous" peut être affiché en bas de la page de connexion de GeoNature, pour permettre aux utilisateurs rencontrant un problème (compte non encore validé, identifiants oubliés, etc.) de contacter facilement les administrateurs de l'instance.
+
+Ce lien est configurable via le paramètre général ``HELP_CONTACT_URL``. Il accepte n'importe quelle URL : un lien ``mailto:`` vers une adresse email, ou un lien ``https://`` vers un formulaire de contact par exemple.
+
+.. code:: toml
+
+    HELP_CONTACT_URL = "mailto:contact@monassociation.fr"
+    # ou
+    HELP_CONTACT_URL = "https://monassociation.fr/contact"
+
+Par défaut, ce paramètre est à ``#`` et ne redirige vers aucune page. 
 
 Accès public
 """"""""""""
@@ -1872,6 +1880,37 @@ Elle peut également prendre le nom de n'importe quelle nom de colonne de la tab
 Le paramètre ``available_maplist_column`` contient quant à lui la liste totale des champs pouvant être affichés ou masqués dans ce tableau.
 Si un élément est présent dans ``default_maplist_columns`` mais pas dans ``available_maplist_column``, il sera toujours affiché et ne pourra pas être masqué.
 
+Configurer les fonds de cartes:
+```````````````````````````````````````````````````````
+Chaque fond de carte est défini par les paramètres suivants dans le fichier ``config/geonature_config.toml`` :
+
+- **name** : Identifiant du fond de carte affiché dans le sélecteur de l'interface
+- **url** : URL du service fournisseur où récupérer les tuiles
+- **maxNativeZoom** : Niveau de zoom maximum disponible auprès du fournisseur
+
+Par exemple pour Open Street Map :
+
+.. code:: toml
+
+    [[MAPCONFIG.BASEMAP]]
+        name = "OpenStreetMap"
+        url = "//{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
+        maxNativeZoom = 16
+        attribution = "<a href='https://www.openstreetmap.org/copyright' target='_blank'>© OpenStreetMap contributors</a>"
+
+Il est donc possible d'ajouter des nouveaux de fond de carte à condition de disposer de :
+
+1. **L'URL du service de tuiles** - Format type : ``https://.../{z}/{x}/{y}.png``
+
+   - ``{z}`` = niveau de zoom
+   - ``{x}`` = position horizontale de la tuile
+   - ``{y}`` = position verticale de la tuile
+
+2. **L'attribution légale** - Texte/lien de crédits requis par le fournisseur
+
+3. **Les paramètres spécifiques** (clé API, sous-domaines, etc.) si nécessaire
+
+
 Ajouter une contrainte d'échelle de saisie sur la carte
 ```````````````````````````````````````````````````````
 
@@ -1894,7 +1933,7 @@ Par exemple, pour contraindre la saisie à l'affichage de la carte IGN au 1/2500
 
 
 Supprimer le remplissage automatique de la date
-``````````````````````````````
+```````````````````````````````````````````````
 
 Pour éviter les erreurs de saisie lorsque des données sont rentrées longtemps après le retour du terrain, il est possible de supprimer l'ajout automatique de la date du jour au relevé :
 
@@ -1945,85 +1984,24 @@ Dupliquer le module Occtax
 
 Il est possible de "dupliquer" le module Occtax pour créer des nouveaux modules, basé sur le moteur d'Occtax, en y ajoutant des champs additionnels propre au module.
 
+Pour cela lancer la commande : 
+
+    ::
+
+      geonature occtax create-duplicated-module "TEST" "Le module test"
+      # geonature occtax create-duplicated-module --help -> voir tous les paramètres disponible
+
 Le schéma de base de données ainsi que les routes du backend utilisées restent les mêmes (celles d'Occtax). En base de données un nouveau champs ``id_module`` permet de différencier les données venant des differents modules. Concernant l'API, les routes sont appelées avec le préfixe du module code :
 
 - route Occtax : ``/occtax/releves``
 - route du module dupliqué : `occtax/<MODULE_CODE>/releves`
 
-Pour créer un nouveau module "Occtax dupliqué", ajoutez une ligne dans la table ``gn_commons.t_modules``.
-
-La ligne doit contenir les informations suivantes :
-
-- le ``module_code`` doit être unique,
-- les champs ``active_frontend=true``, ``active_backend=false``, ``ng_module=occtax`` et le champs ``module_path`` pour l'URL derrière lequel le module sera servi (``/florestation`` par exemple)
-
-Exemple :
-
-.. code:: sql
-
-    INSERT INTO gn_commons.t_modules (module_code, module_label, module_picto, module_desc, module_path,active_frontend, active_backend, ng_module) VALUES
-	 ('FLORE_STATION','Flore station v2','fa-leaf','Module de saisie Flore station (sous module Occtax)','flore_station',true,false,'occtax');
-
-Ajoutez ensuite une "source" dans la synthese (``gn_synthese.t_sources``) pour ce nouveau module.
-
-Dans l'exemple ci-dessous, remplacez ``<MODULE_PATH>`` par le contenu de la colonne ``module_path`` ainsi que ``<ID_MODULE>`` par l'id du module que vous venez de créer.
-
-.. code:: sql
-
-    INSERT INTO gn_synthese.t_sources (name_source,desc_source,entity_source_pk_field,url_source,,id_module) VALUES
-    ('Flore station (sous-module Occtax)','Données issues du protocole Flore station','pr_occtax.cor_counting_occtax.id_counting_occtax','#/<MODULE_PATH>/info/id_counting', <ID_MODULE>);
-
-Bien que le module soit une copie d'Occtax, il est tout de même nécessaire de définir les permissions disponibles pour ce module (ce sont les mêmes qu'Occtax). Jouez le scrit SQL suivant en remplacant :MODULE_CODE par le code du module que vous venez de créer.
-
-.. code:: sql
-
-    INSERT INTO
-        gn_permissions.t_permissions_available (
-            id_module,
-            id_object,
-            id_action,
-            label,
-            scope_filter
-        )
-    SELECT
-        m.id_module,
-        o.id_object,
-        a.id_action,
-        v.label,
-        v.scope_filter
-    FROM
-        (
-            VALUES
-                  (':MODULE_CODE', 'ALL', 'C', True, 'Créer des relevés')
-                ,(':MODULE_CODE', 'ALL', 'R', True, 'Voir les relevés')
-                ,(':MODULE_CODE', 'ALL', 'U', True, 'Modifier les relevés')
-                ,(':MODULE_CODE', 'ALL', 'E', True, 'Exporter les relevés')
-                ,(':MODULE_CODE', 'ALL', 'D', True, 'Supprimer des relevés')
-        ) AS v (module_code, object_code, action_code, scope_filter, label)
-    JOIN
-        gn_commons.t_modules m ON m.module_code = v.module_code
-    JOIN
-        gn_permissions.t_objects o ON o.code_object = v.object_code
-    JOIN
-        gn_permissions.bib_actions a ON a.code_action = v.action_code;
-
+Pour créer un nouveau module "Occtax dupliqué"
 
 Associer des jeux de données et des champs additionnels
 ```````````````````````````````````````````````````````
 
 Dans le module Métadonnées (formulaire des jeux de données), associez les jeux de données que vous souhaitez rendre saisissables au nouveau module dupliqué.
-
-Ajouter le nouveau module dans la liste des modules implémentés
-```````````````````````````````````````````````````````````````
-
-Dans le fichier de configuration de GeoNature (geonature_config.toml) ajoutez une section `ADDITIONAL_FIELDS` qui contient tableau `IMPLEMENTED_MODULES` listant les modules qui implémentent les champs additionnels (Occtax doit y figurer en plus du nouveau module)
-
-.. code::toml
-
-    [ADDITIONAL_FIELDS]
-      IMPLEMENTED_MODULES = ["OCCTAX", "FLORE_STATION"]
-
-Vous pouvez ensuite créer des nouveaux champs additionnels et les associer à ce module. De la même manière que dans Occtax, on peut les associer aux trois niveaux du formulaire (relevé, occurrence, dénombrement).
 
 
 Module Admin
@@ -2169,10 +2147,20 @@ Configuration
 
 L'ensemble des paramètres de configuration du module se trouve dans le fichier général de configuration de GeoNature ``config/geonature_config.toml`` puisqu'il s'agit d'un module du coeur.
 
-**1.** Modifier les filtres géographiques disponibles par défaut dans l'interface de recherche.
 
-Editer la variable ``AREA_FILTERS`` en y ajoutant le label et le code du type d'entité géographique que vous souhaitez rajouter. Voir table ``ref_geo.bib_areas_types``. Dans l'exemple on ajoute le type ZNIEFF1 (``code_type = "ZNIEFF1"``). Attention, dans ce cas les entités géographiques correspondantes au type `ZNIEFF1`, doivent également être présentes dans la table ``ref_geo.l_areas``.
-Attention : Si des données sont déjà présentes dans la synthèse et que l'on ajoute de nouvelles entités géographiques à ``ref_geo.l_areas``, il faut également recalculer les valeurs de la table ``gn_synthese.cor_area_synthese`` qui assure la correspondance entre les données de la synthèse et les entités géographiques.
+Configurer les filtres géographiques
+````````````````````````````````````
+Il est possible de modifier les filtres géographiques disponibles
+par défaut dans l'interface de recherche.
+
+Éditer la variable ``AREA_FILTERS`` en y ajoutant le label
+et le code du type d'entité géographique que vous souhaitez rajouter.
+Voir table ``ref_geo.bib_areas_types``.
+Dans l'exemple on ajoute le type ZNIEFF1 (``code_type = "ZNIEFF1"``).
+**Attention**, dans ce cas les entités géographiques correspondantes au type
+`ZNIEFF1`, doivent également être présentes dans la table ``ref_geo.l_areas``.
+
+
 
 .. code:: toml
 
@@ -2184,9 +2172,13 @@ Attention : Si des données sont déjà présentes dans la synthèse et que l'on
             { label = "ZNIEFF1", type_code = "ZNIEFF1" },
         ]
 
-Il est aussi possible de passer plusieurs ``type_code`` regroupés dans un même filtre géographique (exemple : ``{ label = "Zonages réglementaires", type_code = ["ZC", "ZPS", "SIC"] }``).
+Il est aussi possible de passer plusieurs ``type_code`` regroupés dans un
+même filtre géographique (exemple :
+``{ label = "Zonages réglementaires", type_code = ["ZC", "ZPS", "SIC"] }``).
 
-**2.** Configurer les champs des exports
+
+Configurer les champs des exports
+`````````````````````````````````
 
 Dans tous les exports, l'ordre et le nom des colonnes sont basés sur la vue SQL servant l'export.
 
@@ -2314,13 +2306,22 @@ Deux champs sont cependant obligatoires dans cette vue :
 
 Cet export n'est pas basé sur une vue.
 
-**3.** Configurer les seuils du nombre de données pour la recherche et les exports
+
+Configurer les seuils de données
+````````````````````````````````
 
 Par défaut et pour des questions de performance (du navigateur et du serveur) on limite à 50000 le nombre de résultats affichés sur la carte et le nombre d'observations dans les exports.
 
 Ces seuils sont modifiables respectivement par les variables ``NB_MAX_OBS_MAP`` et ``NB_MAX_OBS_EXPORT`` :
 
-Le mode cluster activé par défaut peut être désactivé via le paramètre ``ENABLE_LEAFLET_CLUSTER``. Dans ce cas, il est conseillé de repasser le paramètre `NB_MAX_OBS_MAP` à 10000.
+Sur la carte, les observations sont groupées par défaut sous forme de clusters
+pour des raisons de performance. Ce sont des cercles avec une bordure estompée,
+colorés en fonction du nombre d'observations qu'ils contiennent : vert
+(moins de 10), jaune (de 11 à 100) et orange (plus de 100).
+Ce mode "cluster" peut être désactivé via le paramètre
+``ENABLE_LEAFLET_CLUSTER``.
+Dans ce cas, il est conseillé de repasser le paramètre `NB_MAX_OBS_MAP`
+à 10000.
 
 .. code:: toml
 
@@ -2330,7 +2331,296 @@ Le mode cluster activé par défaut peut être désactivé via le paramètre ``E
         # Nombre max d'observation dans les exports
         NB_MAX_OBS_EXPORT = 40000
 
-**4.** Désactiver des filtres génériques
+
+Configurer l'affichage par maille des observations
+``````````````````````````````````````````````````
+
+Par défaut, la carte du module Synthese affiche les observations sous forme
+de cercles (données ponctuelles) ou de polygones (données surfaciques) au
+contour bleu.
+Pour les données représentées sous forme de cercle, le nombre d'observations
+est indiqué en son centre.
+
+.. image :: images/admin-manual/point_mode_preview.png
+
+Il est possible d'activer, éventuellement par défaut
+(``AREA_AGGREGATION_BY_DEFAULT``), un affichage par maille
+(``AREA_AGGREGATION_ENABLED``) agrégée en fonction d'un type de zone
+géographique (``AREA_AGGREGATION_TYPE``). Les classes de densité peuvent être
+personnaliées à l'aide du paramètre ``AREA_AGGREGATION_LEGEND_CLASSES``.
+Par défaut, cette fonctionnalité est désactivée. Quand elle est active, une
+entrée "*Par maille*" apparaît dans la liste déroulante du bloc
+« Légende » (en bas à droite de la carte), aux côtés de l'affichage par
+défaut et des éventuels critères configurés (voir la section suivante).
+Soit les paramètres suivants :
+
+.. code:: toml
+
+    [SYNTHESE]
+        # Si `true`, rend possible l'affichage par maille sur la carte
+        AREA_AGGREGATION_ENABLED = true
+        # Groupement par mailles SINP de 10x10km par défaut. Utilisé un code de
+        # `ref_geo.bib_areas_types.type_code` pour modifier le type de zone
+        # géographique d'aggrégation.
+        AREA_AGGREGATION_TYPE = "M10"
+        # Si `true`, l'affichage par maille sera activé par défaut.
+        AREA_AGGREGATION_BY_DEFAULT = false
+        # Tableau d'objets (Voir fichier de configuration d’exemple) :
+        # `min` le nombre d'observations minimum que doit contenir la zone géographique
+        # `color` la couleur rendu sur la carte
+        AREA_AGGREGATION_LEGEND_CLASSES = [
+          { min = 100, color = "#800026" },
+          #...
+        ]
+
+
+Configurer d'autres critères d'affichage sur la carte
+`````````````````````````````````````````````````````
+
+La carte de la Synthese peut permettre à l'utilisateur de sélectionner un
+critère (précision, validation, période, ...) d'affichage des observations.
+
+Dès lors que la configuration contient le paramètre ``MAP_CRITERIA_LIST`` dans
+la section ``SYNTHESE`` (et/ou que ``AREA_AGGREGATION_ENABLED = true``), le bloc
+« Légende », affiché en bas à droite de la carte, est toujours visible. Il
+contient un titre « *Affichage des observations* » suivi d'une liste
+déroulante permettant de choisir le mode d'affichage.
+
+Cette liste déroulante propose "*Par défaut*" (sélectionné par
+défaut), "*Par maille*" (si ``AREA_AGGREGATION_ENABLED = true``),
+puis un critère par entrée configurée par l'administrateur à l'aide du
+paramètre ``MAP_CRITERIA_LIST``.
+
+En mode "*Affichage par défaut*", le bloc légende ne contient que le titre
+et la liste déroulante, puisqu'il n'y a alors rien à légender.
+
+La sélection d'un critère déclenche :
+  * l'affichage, sous la liste déroulante, de la légende des valeurs du
+    critère sélectionné ;
+  * l'affichage des observations sur la carte avec un marqueur dont le
+    contour correspond à la couleur du critère ;
+  * dans la liste des observations, l'affichage d'une bordure verticale
+    colorée sur le bord gauche de chaque ligne. Au survol de cette bordure, une infobulle
+    affiche l'intitulé et la description de la valeur du critère
+    correspondant à l'observation ;
+  * l’apparition d’une bande colorée sur le bord gauche de la fiche d’une
+    observation.
+    La couleur associée au critère est utilisée comme couleur de la bande.
+    Au survol, une infobulle affiche
+    l'intitulé et la description de la valeur critère correspondant à
+    l'observation.
+
+Dans le cas des **géométries regroupant des observations aux valeurs
+contradictoires** vis-à-vis du critère sélectionné. Elles sont affichées
+à l'aide d'une couleur neutre (**grise** ; configurable pour chaque critère).
+Un clic sur la géométrie affiche la liste des observations, surlignées en
+vert en tête de liste, où la couleur de l'icône 🛈 permet de distinguer les
+valeurs des différentes observations.
+
+Dans le cas des **géométries possédant des valeurs inconnues** (ou non prise
+en compte dans votre configuration), elles sont affichées à l'aide d'une
+couleur distinctive (**rouge** ; configurable pour chaque critère).
+
+Le paramètre ``MAP_CRITERIA_LIST`` est un dictionnaire où chacune de ses
+entrées correspond également à un dictionnaire décrivant un critère. Les clés
+sont des codes alphanumériques qui permettent d'identifier ce critère d'un
+point de vue technique. Chaque code doit être unique dans la liste et ne
+doit pas contenir de caractères spéciaux.
+
+À chaque critère correspond un dictionnaire possédant les champs suivants
+(**en gras** les champs obligatoires) :
+
+**label** (*chaîne*)
+    Intitulé par défaut du critère à utiliser. Sert à l'affichage dans la
+    liste des modes d'affichage.
+**type** (*chaîne*)
+    Le type du critère parmi : ``nomenclatures``, ``classes``, ``dates``.
+
+    * Le critère de type ``nomenclatures`` est à utiliser avec tous les
+      champs (``field``) de **type nomenclature** ou à un champ
+      texte pour lequel on veut réaliser une coloration en fonction d'une
+      valeur précise.
+    * Le type ``classes`` est à utiliser avec les champs de **type numérique**
+      pour lesquels nous voulons établir des classes de valeurs.
+    * Le type ``dates`` est à utiliser avec les champs de **type date** pour
+      lesquels nous voulons établir des classes de valeurs.
+**field** (*chaîne*)
+    Le nom du champ présent dans la vue ``gn_synthese.v_synthese_for_web_app``
+    à utiliser pour le critère.
+*mnemonic* (*chaine*):
+    Pour un critère de type ``nomenclatures``, permet d'indiquer la mnémonique
+    de la nomenclature
+    (champ ``ref_nomenclatures.bib_nomenclatures_types.mnemonique``)
+    afin de pouvoir utiliser le ``cd_nomenclature`` des valeurs de la
+    nomenclature à la place des ``id_nomenclature`` pour la configuration
+    des valeurs du critère (voir ci-dessous).
+*activate* (*booléen*, défaut : ``true``)
+    Indique si le critère doit être affiché (``true``) ou non (``false``)
+    dans la liste des modes d'affichage. Permet une désactivation temporaire
+    sans avoir à commenter ou supprimer les paramètres de configuration.
+*default* (*booléen*, défaut : ``false``)
+    Indique si ce critère doit être utilisé comme mode d'affichage par défaut
+    (``true``) ou non (``false``). Le premier critère avec la valeur ``true``
+    trouvé dans la liste sera pris en compte. Si aucun n'est présent, la
+    valeur par défaut est ``false``.
+**values** (*liste de dictionnaire*)
+    Liste de dictionnaires correspondant aux valeurs possibles du critère.
+    Chaque dictionnaire d'une valeur peut contenir les champs suivants :
+
+    **value** (*liste de chaines* | *chaîne*  | *nombre*)
+          * Dans le cas du type ``nomenclature``, contiendra un code ou une
+            liste de codes de la nomenclature (champ ``cd_nomenclature``) si
+            l'attribut ``mnemonic`` du critère a été renseigné ; sinon, il est
+            possible d'indiquer les valeurs du champ ``id_nomenclature``.
+          * Dans le cas du type ``classes`` ou ``dates``, il contiendra la
+            valeur minimum de comparaison à utiliser vis-à-vis du contenu de
+            l'attribut ``field``.
+            Un objet sur la carte prend la couleur correspondante si sa valeur
+            dans le champ ``field`` est supérieure ou égale à la valeur
+            indiquée.
+            L'ordre des entrées de la liste ``values`` n'est pas important
+            car pour les *classes* et les *dates*, les valeurs de l'attribut
+            ``value`` sont triées par ordre décroissant avant d'être comparées.
+    *label* (*chaîne*)
+        Intitulé court par défaut de la valeur. Servira à l'affichage dans
+        la légende, au survol de l'icône d'accès ou de la bande colorée de la fiche
+        d'une observation. Si cet attribut n'est pas renseigné, il prend
+        la valeur de l'attribut ``value``.
+    *description* (*chaîne*)
+        Intitulé long de la valeur. Affiché principalement via des info-bulles
+        au survol d'une valeur de la légende, de l'icône d'accès ou de la bande colorée
+        de la fiche d'une observation.
+    *color* (*chaîne*)
+        Code hexadécimal de la couleur de la valeur. La valeur est utilisée
+        pour le style *fillcolor* du marqueur sur la carte, au niveau de la
+        légende et en couleur de la bande de la fiche d'une observation.
+        Si non renseigné, une couleur est automatiquement attribuée. Dans
+        ce dernier cas, il n'est pas garantie que la couleur soit
+        systématiquement la même entre chaque rechargement de la configuration.
+        C'est surtout utile pour les tests.
+        Pour le choix des couleurs utilisable en cartographie, il est
+        possible de consulter des sites tels que
+        `Color Brewer  <https://colorbrewer2.org/>`_ ou `ColorHexa
+        <https://www.colorhexa.com/>`_.
+
+**Exemples :**
+
+    .. code:: toml
+
+        # Critère de type `classes` sur la précision de la localisation (code `precision`)
+        [SYNTHESE.MAP_CRITERIA_LIST.precision]
+            label = "Précision localisation"
+            type = "classes"
+            field = "precision"
+            default = false
+            [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+                value = 250
+                label = "Supérieur à 250m"
+                description = "Observations dont la précision est supérieure ou égale à 250m."
+                color = "#ff8faa"
+            [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+                value = 25
+                label = "Entre 25 et 250m"
+                description = "Observations dont la précision est supérieure ou égale à 25m et inférieure à 250m."
+                color = "#f95e9c"
+            [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+                value = 0
+                label = "Inférieur à 25m"
+                description = "Observations dont la précision est supérieure ou égale à 0m et inférieure à 25m."
+                color = "#b000bb"
+            [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+                # Personnalisation de l'entrée "Valeurs multiples"
+                value = "*"
+                description = "Observations sur une même géométrie avec des précisions différentes."
+                color = "#e6dc36"
+            [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+                # Personnalisation de l'entrée "Autres valeurs"
+                value = "?"
+                description = "Observations dont la précision contient une valeur non prise en charge."
+                color = "#14ec00"
+
+        # Critère de type `dates` sur la période de l'observation (code `period`)
+        [SYNTHESE.MAP_CRITERIA_LIST.period]
+            label = "Périodes"
+            type = "dates"
+            field = "date_max"
+            default = false
+            [[SYNTHESE.MAP_CRITERIA_LIST.period.values]]
+                value = "1999-12-31T00:00:00"
+                label = "Après 2000"
+                description = "Observations dont la date de fin est égale ou supérieure au 1er janvier 2000."
+                color = "#225ea8"
+            [[SYNTHESE.MAP_CRITERIA_LIST.period.values]]
+                value = "0000-01-01T00:00:00"
+                label = "Avant 2000"
+                description = "Observations dont la date de fin est avant le 1er janvier 2000."
+                color = "#2ca25f"
+            [[SYNTHESE.MAP_CRITERIA_LIST.period.values]]
+                # Personnalisation de l'entrée "Valeurs multiples"
+                value = "*"
+                description = "Observations sur une même géométrie avec des périodes différentes."
+                color = "#e6dc36"
+            [[SYNTHESE.MAP_CRITERIA_LIST.period.values]]
+                # Personnalisation de l'entrée "Autres valeurs"
+                value = "?"
+                description = "Observations dont la date de fin contient une valeur non prise en charge."
+                color = "#14ec00"
+
+        # Critère de type `nomenclatures` sur le statut de validation (code `valid_status`)
+        [SYNTHESE.MAP_CRITERIA_LIST.valid_status]
+            label = "Status de validation"
+            type = "nomenclatures"
+            field = "id_nomenclature_valid_status"
+            mnemonic = "STATUT_VALID"
+            # Disable temporary this criterion with `activate` field:
+            activate = false
+            default = false
+            [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+                value = ["1", "2"]
+                label = "Probable"
+                description = "Certain à probable"
+                color = "#44ce1b"
+            [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+                value = "3"
+                label = "Douteux"
+                color = "#f2a134"
+            [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+                value = "4"
+                label =  "Invalide"
+                color = "#e51f1f"
+            [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+                value = ["5", "6", "0"]
+                label = "Indéterminé"
+                description = "Non réalisable, Inconnu ou en attente de validation"
+                color = "#f3f6f4"
+        # Critère de type `nomenclatures` sur le statut de l'observation (code `observation_status`)
+        [SYNTHESE.MAP_CRITERIA_LIST.observation_status]
+            label = "Statut de l'observation"
+            type = "nomenclatures"
+            # Mnémonique de la nomenclature inutile ici car nous utilisions les id
+            #mnemonic = "STATUT_OBS"
+            field = "id_nomenclature_observation_status"
+            # Définit ce critère comme affichage par  défaut pour la carte de la Synthese:
+            default = true
+            [[SYNTHESE.MAP_CRITERIA_LIST.observation_status.values]]
+                value = "84"
+                #value = "Pr"
+                label = "Présent"
+                color = "#44ce1b"
+            [[SYNTHESE.MAP_CRITERIA_LIST.observation_status.values]]
+                value = "83"
+                #value = "No"
+                label = "Non observé"
+                color = "#e51f1f"
+            [[SYNTHESE.MAP_CRITERIA_LIST.observation_status.values]]
+                value = "85"
+                #value = "NSP"
+                label = "Non renseigné"
+                color = "#f3f6f4"
+
+
+Désactiver des filtres génériques
+`````````````````````````````````
 
 L'interface de recherche de la synthèse permet de filtrer sur l'ensemble des nomenclatures de la table ``gn_synthese``, il est cependant possible de désactiver les filtres de certains champs.
 
@@ -2341,7 +2631,8 @@ Modifiez la variable ``EXCLUDED_COLUMNS``
     [SYNTHESE]
         EXCLUDED_COLUMNS = ['non_digital_proof'] # pour enlever le filtre 'preuve non numérique'
 
-**5.** Configurer les filtres des statuts de protection et des listes rouges
+Configurer les filtres des statuts de protection et des listes rouges
+`````````````````````````````````````````````````````````````````````
 
 Il existe deux paramètres qui permettent de configurer les statuts de protection et les listes rouges à afficher dans la fenêtre avancée du module Synthese.
 
@@ -2395,7 +2686,8 @@ Une commande dans TaxHub permet de désactiver automatiquement les textes en deh
   source ~/geonature/backend/venv/bin/activate
   geonature taxref enable-bdc-statut-text -d <MON_DEP_1> -d <MON_DEP_2> --clean
 
-**6.** Définir des filtres par défaut
+Définir des filtres par défaut
+```````````````````````````````
 
 Il s'agit du paramètre ``DEFAULT_FILTERS``.
 C'est un dictionnaire qui liste la valeur des champs par défaut.
@@ -2511,7 +2803,7 @@ Le processus de validation automatique est exécuté à une fréquence définie,
 
 Ce paramètre est composé de cinq valeurs, chacune séparée par un espace: minute, heure, jour du mois, mois de l'année, journée de la semaine. Dans l'exemple ci-dessus, il est indiqué que le processus d'auto-validation sera répété toutes les minutes. Pour plus d'informations, vous pouvez consulter la documentation de Celery à ce sujet : https://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html#crontab-schedules.
 
-**Note** Si vous ne voulez pas définir un des paramètres de périodicité, utilisez un astérisque (``*``).
+**Note** Un astérisque (``*``) signifie « toutes les valeurs » pour le champ concerné, et non « valeur non définie ». Ainsi ``* 1 * * *`` déclenche le processus toutes les minutes entre 01h00 et 01h59 ; pour un unique passage quotidien à 01h00, écrivez ``0 1 * * *``.
 
 Modification de la fonction de validation automatique
 `````````````````````````````````````````````````````

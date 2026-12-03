@@ -9,6 +9,7 @@ Classes
 
 .. autoapisummary::
 
+   geonature.core.gn_meta.utils.AbstractMetadataStatistics
    geonature.core.gn_meta.utils.MetadataPdfBuilder
 
 
@@ -22,6 +23,31 @@ Functions
 
 Module Contents
 ---------------
+
+.. py:class:: AbstractMetadataStatistics
+
+   Bases: :py:obj:`abc.ABC`
+
+
+   Helper class that provides a standard way to create an ABC using
+   inheritance.
+
+
+   .. py:method:: get_dataset_nb_observations()
+      :abstractmethod:
+
+
+      Retourne le nombre d'occurrences d'habitats pour un JDD donné.
+
+
+
+   .. py:method:: get_acquisition_framework_nb_observations()
+      :abstractmethod:
+
+
+      Retourne le nombre d'occurrences d'habitats pour un CA donné.
+
+
 
 .. py:function:: get_acquisition_framework_stats(id_acquisition_framework)
 

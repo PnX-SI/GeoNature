@@ -9,10 +9,10 @@ Attributes
 
 .. autoapisummary::
 
-   geonature.core.gn_meta.models.commons.MIN_LENGTH_UUID_OR_DATE_SEARCH_STRING
    geonature.core.gn_meta.models.commons.cor_acquisition_framework_objectif
    geonature.core.gn_meta.models.commons.cor_acquisition_framework_voletsinp
    geonature.core.gn_meta.models.commons.cor_acquisition_framework_territory
+   geonature.core.gn_meta.models.commons.cor_dataset_objectif
    geonature.core.gn_meta.models.commons.cor_dataset_territory
 
 
@@ -32,66 +32,9 @@ Classes
 Module Contents
 ---------------
 
-.. py:data:: MIN_LENGTH_UUID_OR_DATE_SEARCH_STRING
-   :value: 5
-
-
-.. py:class:: DateFilterSchema(*, only: marshmallow.types.StrSequenceOrSet | None = None, exclude: marshmallow.types.StrSequenceOrSet = (), many: bool | None = None, load_only: marshmallow.types.StrSequenceOrSet = (), dump_only: marshmallow.types.StrSequenceOrSet = (), partial: bool | marshmallow.types.StrSequenceOrSet | None = None, unknown: marshmallow.types.UnknownOption | None = None)
+.. py:class:: DateFilterSchema
 
    Bases: :py:obj:`marshmallow.Schema`
-
-
-   Base schema class with which to define schemas.
-
-   Example usage:
-
-   .. code-block:: python
-
-       import datetime as dt
-       from dataclasses import dataclass
-
-       from marshmallow import Schema, fields
-
-
-       @dataclass
-       class Album:
-           title: str
-           release_date: dt.date
-
-
-       class AlbumSchema(Schema):
-           title = fields.Str()
-           release_date = fields.Date()
-
-
-       album = Album("Beggars Banquet", dt.date(1968, 12, 6))
-       schema = AlbumSchema()
-       data = schema.dump(album)
-       data  # {'release_date': '1968-12-06', 'title': 'Beggars Banquet'}
-
-   :param only: Whitelist of the declared fields to select when
-       instantiating the Schema. If None, all fields are used. Nested fields
-       can be represented with dot delimiters.
-   :param exclude: Blacklist of the declared fields to exclude
-       when instantiating the Schema. If a field appears in both `only` and
-       `exclude`, it is not used. Nested fields can be represented with dot
-       delimiters.
-   :param many: Should be set to `True` if ``obj`` is a collection
-       so that the object will be serialized to a list.
-   :param load_only: Fields to skip during serialization (write-only fields)
-   :param dump_only: Fields to skip during deserialization (read-only fields)
-   :param partial: Whether to ignore missing fields and not require
-       any fields declared. Propagates down to ``Nested`` fields as well. If
-       its value is an iterable, only missing fields listed in that iterable
-       will be ignored. Use dot delimiters to specify nested fields.
-   :param unknown: Whether to exclude, include, or raise an error for unknown
-       fields in the data. Use `EXCLUDE`, `INCLUDE` or `RAISE`.
-
-   .. versionchanged:: 3.0.0
-       Remove ``prefix`` parameter.
-
-   .. versionchanged:: 4.0.0
-       Remove ``context`` parameter.
 
 
    .. py:attribute:: year
@@ -103,110 +46,14 @@ Module Contents
    .. py:attribute:: day
 
 
-.. py:class:: MetadataFilterSchema(*, only: marshmallow.types.StrSequenceOrSet | None = None, exclude: marshmallow.types.StrSequenceOrSet = (), many: bool | None = None, load_only: marshmallow.types.StrSequenceOrSet = (), dump_only: marshmallow.types.StrSequenceOrSet = (), partial: bool | marshmallow.types.StrSequenceOrSet | None = None, unknown: marshmallow.types.UnknownOption | None = None)
+.. py:class:: MetadataFilterSchema
 
    Bases: :py:obj:`marshmallow.Schema`
 
 
-   Base schema class with which to define schemas.
-
-   Example usage:
-
-   .. code-block:: python
-
-       import datetime as dt
-       from dataclasses import dataclass
-
-       from marshmallow import Schema, fields
-
-
-       @dataclass
-       class Album:
-           title: str
-           release_date: dt.date
-
-
-       class AlbumSchema(Schema):
-           title = fields.Str()
-           release_date = fields.Date()
-
-
-       album = Album("Beggars Banquet", dt.date(1968, 12, 6))
-       schema = AlbumSchema()
-       data = schema.dump(album)
-       data  # {'release_date': '1968-12-06', 'title': 'Beggars Banquet'}
-
-   :param only: Whitelist of the declared fields to select when
-       instantiating the Schema. If None, all fields are used. Nested fields
-       can be represented with dot delimiters.
-   :param exclude: Blacklist of the declared fields to exclude
-       when instantiating the Schema. If a field appears in both `only` and
-       `exclude`, it is not used. Nested fields can be represented with dot
-       delimiters.
-   :param many: Should be set to `True` if ``obj`` is a collection
-       so that the object will be serialized to a list.
-   :param load_only: Fields to skip during serialization (write-only fields)
-   :param dump_only: Fields to skip during deserialization (read-only fields)
-   :param partial: Whether to ignore missing fields and not require
-       any fields declared. Propagates down to ``Nested`` fields as well. If
-       its value is an iterable, only missing fields listed in that iterable
-       will be ignored. Use dot delimiters to specify nested fields.
-   :param unknown: Whether to exclude, include, or raise an error for unknown
-       fields in the data. Use `EXCLUDE`, `INCLUDE` or `RAISE`.
-
-   .. versionchanged:: 3.0.0
-       Remove ``prefix`` parameter.
-
-   .. versionchanged:: 4.0.0
-       Remove ``context`` parameter.
-
-
    .. py:class:: Meta
 
-      Options object for a Schema.
-
-      Example usage: ::
-
-          from marshmallow import Schema
-
-
-          class MySchema(Schema):
-              class Meta:
-                  fields = ("id", "email", "date_created")
-                  exclude = ("password", "secret_attribute")
-
-      .. admonition:: A note on type checking
-
-          Type checkers will only check the attributes of the `Meta <marshmallow.Schema.Meta>`
-          class if you explicitly subclass `marshmallow.Schema.Meta`.
-
-          .. code-block:: python
-
-              from marshmallow import Schema
-
-
-              class MySchema(Schema):
-                  # Not checked by type checkers
-                  class Meta:
-                      additional = True
-
-
-              class MySchema2(Schema):
-                  # Type checkers will check attributes
-                  class Meta(Schema.Opts):
-                      additional = True  # Incompatible types in assignment
-
-      .. versionremoved:: 3.0.0b7 Remove ``strict``.
-      .. versionadded:: 3.0.0b12 Add `unknown`.
-      .. versionchanged:: 3.0.0b17 Rename ``dateformat`` to `datetimeformat`.
-      .. versionadded:: 3.9.0 Add `timeformat`.
-      .. versionchanged:: 3.26.0 Deprecate ``ordered``. Field order is preserved by default.
-      .. versionremoved:: 4.0.0 Remove ``ordered``.
-
-
       .. py:attribute:: unknown
-         :value: 'exclude'
-
 
 
 
@@ -217,6 +64,12 @@ Module Contents
 
 
    .. py:attribute:: date
+
+
+   .. py:attribute:: date_min
+
+
+   .. py:attribute:: date_max
 
 
    .. py:attribute:: person
@@ -251,35 +104,24 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_acquisition_framework_actor'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_cafa
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_acquisition_framework
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_organism
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_actor_role
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: nomenclature_actor_role
@@ -296,35 +138,24 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_dataset_actor'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_cda
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_dataset
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_organism
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_actor_role
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: nomenclature_actor_role
@@ -347,30 +178,15 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_dataset_protocol'
-
-
-
-   .. py:attribute:: __table_args__
-
-
-   .. py:attribute:: id_cdp
-
-
    .. py:attribute:: id_dataset
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_protocol
+      :type:  sqlalchemy.orm.Mapped[int]
 
+
+.. py:data:: cor_dataset_objectif
 
 .. py:data:: cor_dataset_territory
 
@@ -379,31 +195,19 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_bibliographical_references'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_bibliographic_reference
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_acquisition_framework
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: publication_url
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: publication_reference
+      :type:  sqlalchemy.orm.Mapped[str]
 
 

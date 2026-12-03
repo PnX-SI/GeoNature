@@ -114,22 +114,16 @@ Module Contents
 
    Preview valid data for a given import.
 
-   Parameters
-   ----------
-   scope : int
-       The scope of the (C, "IMPORT", "IMPORT") permission for the current user.
-   imprt : geonature.core.imports.models.TImports
-       The import object.
-   Returns
-   -------
-   flask.wrappers.Response
-       A JSON response containing valid data, entities, columns, and data statistics.
-   Raises
-   ------
-   Forbidden
-       If the current user has no sufficient permission given the scope and the import object.
-   Conflict
-       If the import is not processed, i.e. it has not been prepared yet.
+   :param scope: The scope of the (C, "IMPORT", "IMPORT") permission for the current user.
+   :type scope: int
+   :param imprt: The import object.
+   :type imprt: geonature.core.imports.models.TImports
+
+   :returns: A JSON response containing valid data, entities, columns, and data statistics.
+   :rtype: flask.wrappers.Response
+
+   :raises Forbidden: If the current user has no sufficient permission given the scope and the import object.
+   :raises Conflict: If the import is not processed, i.e. it has not been prepared yet.
 
 
 .. py:function:: get_import_errors(scope, imprt)

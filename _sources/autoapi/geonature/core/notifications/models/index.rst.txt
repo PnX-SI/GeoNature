@@ -29,35 +29,19 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_notifications_methods'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: code
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: label
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:property:: display
-
-
-   .. py:method:: __str__()
 
 
 .. py:class:: NotificationCategory
@@ -65,44 +49,34 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_notifications_categories'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: code
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: label
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: module
 
 
    .. py:attribute:: id_object
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: object
 
 
    .. py:attribute:: id_action
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: action
@@ -114,37 +88,21 @@ Module Contents
    .. py:property:: display
 
 
-   .. py:method:: __str__()
-
-
 .. py:class:: NotificationTemplate
 
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_notifications_templates'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: code_category
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: code_method
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: content
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: category
@@ -153,49 +111,37 @@ Module Contents
    .. py:attribute:: method
 
 
-   .. py:method:: __str__()
-
-
 .. py:class:: Notification
 
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_notifications'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_notification
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: title
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: content
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: url
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: code_status
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: creation_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: user
@@ -206,35 +152,24 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_notifications_rules'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: code_method
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: code_category
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: subscribed
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: method
@@ -247,7 +182,5 @@ Module Contents
 
 
    .. py:method:: filter_by_role_with_defaults(*, query, id_role=None)
-      :classmethod:
-
 
 

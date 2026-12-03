@@ -9,6 +9,10 @@ Functions
 
 .. autoapisummary::
 
+   geonature.core.imports.checks.sql.nomenclature.is_multiple_nomenclature_field
+   geonature.core.imports.checks.sql.nomenclature.is_source_empty
+   geonature.core.imports.checks.sql.nomenclature.is_empty_value_mapped_to_no_value
+   geonature.core.imports.checks.sql.nomenclature.multiple_nomenclature_source_values
    geonature.core.imports.checks.sql.nomenclature.do_nomenclatures_mapping
    geonature.core.imports.checks.sql.nomenclature.check_nomenclature_exist_proof
    geonature.core.imports.checks.sql.nomenclature.check_nomenclature_blurring
@@ -19,23 +23,87 @@ Functions
 Module Contents
 ---------------
 
+.. py:function:: is_multiple_nomenclature_field(transient_table: sqlalchemy.Table, field: geonature.core.imports.models.BibFields) -> bool
+
+   Tell whether a nomenclature field accepts several values per cell.
+
+   :param transient_table: The transient table of the import destination.
+   :type transient_table: sqlalchemy.Table
+   :param field: The field to check.
+   :type field: BibFields
+
+   :returns: True if the field is a nomenclature field whose destination column in the transient
+             table is an array (e.g. ``integer[]``).
+   :rtype: bool
+
+
+.. py:function:: is_source_empty(source_col)
+
+   Build the SQL condition telling whether a source column is empty.
+
+   :param source_col: A source column of the transient table.
+   :type source_col: sqlalchemy.Column
+
+   :returns: The condition. For JSON(B) columns, a JSON ``null`` (how empty cells are stored in
+             these columns) is also considered as empty, in addition to SQL ``NULL``.
+   :rtype: sqlalchemy.sql.elements.ColumnElement
+
+
+.. py:function:: is_empty_value_mapped_to_no_value(imprt: geonature.core.imports.models.TImports, field: geonature.core.imports.models.BibFields) -> bool
+
+   Tell whether the user chose to leave the empty cells of a nomenclature field empty.
+
+   :param imprt: The import whose content mapping is read.
+   :type imprt: TImports
+   :param field: A nomenclature field.
+   :type field: BibFields
+
+   :returns: True if the destination of the import allows it
+             (``Destination.allow_nomenclature_no_value``) and the empty value (``""`` key, or
+             ``"null"`` in former mappings) is explicitly mapped to ``null`` ("no value") in the
+             content mapping of the import. False otherwise (mapped to a nomenclature, or not
+             mapped at all).
+   :rtype: bool
+
+
+.. py:function:: multiple_nomenclature_source_values(transient_table: sqlalchemy.Table, field: geonature.core.imports.models.BibFields)
+
+   Split the multi-valued source column of a nomenclature field into one row per value.
+
+   :param transient_table: The transient table of the import destination.
+   :type transient_table: sqlalchemy.Table
+   :param field: A multi-valued nomenclature field (see ``is_multiple_nomenclature_field``).
+   :type field: BibFields
+
+   :returns: A select statement exposing the ``id_import``, ``line_no`` and ``value`` columns,
+             with one row per trimmed, non-empty value of each cell. Callers are expected to filter
+             it on ``id_import``.
+   :rtype: sqlalchemy.Select
+
+   .. rubric:: Notes
+
+   Supported source formats:
+
+   - text column: comma separated values, e.g. ``"value1, value2"``;
+   - JSON(B) column: a JSON array (e.g. constant values) or a JSON string containing comma
+     separated values (values read from the imported file).
+
+
 .. py:function:: do_nomenclatures_mapping(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, fields: Mapping[str, geonature.core.imports.models.BibFields], fill_with_defaults: bool = False) -> None
 
    Set nomenclatures using content mapping.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   fields : Mapping[str, BibFields]
-       Mapping of field names to BibFields objects.
-   fill_with_defaults : bool, optional
-       If True, fill empty user fields with default nomenclatures.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param fields: Mapping of field names to BibFields objects.
+   :type fields: Mapping[str, BibFields]
+   :param fill_with_defaults: If True, fill empty user fields with default nomenclatures.
+   :type fill_with_defaults: bool, optional
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    See the following link for explanation on empty fields and default nomenclature handling:
    https://github.com/PnX-SI/gn_module_import/issues/68#issuecomment-1384267087
 
@@ -44,18 +112,16 @@ Module Contents
 
    Check the existence of a nomenclature proof in the transient table.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   nomenclature_field : BibFields
-       The field representing the nomenclature to check.
-   digital_proof_field : Optional[BibFields]
-       The field for digital proof, if any.
-   non_digital_proof_field : Optional[BibFields]
-       The field for non-digital proof, if any.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param nomenclature_field: The field representing the nomenclature to check.
+   :type nomenclature_field: BibFields
+   :param digital_proof_field: The field for digital proof, if any.
+   :type digital_proof_field: Optional[BibFields]
+   :param non_digital_proof_field: The field for non-digital proof, if any.
+   :type non_digital_proof_field: Optional[BibFields]
 
 
 .. py:function:: check_nomenclature_blurring(imprt, entity, blurring_field, id_dataset_field)
@@ -69,19 +135,17 @@ Module Contents
    Check the nomenclature source status and raise an error if the status is "Lit" (Literature)
    whereas the reference biblio field is empty.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   source_status_field : BibFields
-       The field representing the source status.
-   ref_biblio_field : BibFields
-       The field representing the reference bibliography.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param source_status_field: The field representing the source status.
+   :type source_status_field: BibFields
+   :param ref_biblio_field: The field representing the reference bibliography.
+   :type ref_biblio_field: BibFields
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
        - CONDITIONAL_MANDATORY_FIELD_ERROR: the field is mandatory and not set.
 
@@ -91,19 +155,17 @@ Module Contents
    Check the nomenclature source status and raise an error if the status is "Autre, préciser"
    whereas technical precision field is empty.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   source_status_field : BibFields
-       The field representing the source status.
-   technical_precision_field : BibFields
-       The field representing the technical precision.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param source_status_field: The field representing the source status.
+   :type source_status_field: BibFields
+   :param technical_precision_field: The field representing the technical precision.
+   :type technical_precision_field: BibFields
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The error codes are:
        - CONDITIONAL_MANDATORY_FIELD_ERROR: the field is mandatory and not set.
 

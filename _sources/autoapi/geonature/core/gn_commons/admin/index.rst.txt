@@ -28,44 +28,17 @@ Module Contents
 
 .. py:data:: log
 
-.. py:class:: TAdditionalFieldsForm(formdata=None, obj=None, prefix='', **kwargs)
+.. py:class:: TAdditionalFieldsForm
 
    Bases: :py:obj:`flask_admin.form.BaseForm`
 
 
-   Declarative Form base class. Extends BaseForm's core behaviour allowing
-   fields to be defined on Form subclasses as class attributes.
-
-   In addition, form and instance input data are taken at construction time
-   and passed to `process()`.
-
-
    .. py:method:: validate(extra_validators=None)
 
-      Validate the form by calling ``validate`` on each field.
-      Returns ``True`` if validation passes.
 
-      If the form defines a ``validate_<fieldname>`` method, it is
-      appended as an extra validator for the field's ``validate``.
-
-      :param extra_validators: A dict mapping field names to lists of
-          extra validator methods to run. Extra validators run after
-          validators passed when creating the field. If the form has
-          ``validate_<fieldname>``, it is the last extra validator.
-
-
-
-.. py:class:: BibFieldAdmin(model, session, name=None, category=None, endpoint=None, url=None, static_folder=None, menu_class_name=None, menu_icon_type=None, menu_icon_value=None)
+.. py:class:: BibFieldAdmin
 
    Bases: :py:obj:`geonature.core.admin.utils.CruvedProtectedMixin`, :py:obj:`flask_admin.contrib.sqla.ModelView`
-
-
-   SQLAlchemy model view
-
-   Usage sample::
-
-       admin = Admin()
-       admin.add_view(ModelView(User, db.session))
 
 
    .. py:attribute:: module_code
@@ -80,19 +53,14 @@ Module Contents
 
    .. py:attribute:: form_base_class
 
-      Base form class. Will be used by form scaffolding function when creating model form.
 
-      Useful if you want to have custom constructor or override some fields.
+   .. py:attribute:: create_template
+      :value: 'admin/additional_fields_create.html'
 
-      Example::
 
-          class MyBaseForm(Form):
-              def do_something(self):
-                  pass
 
-          class MyModelView(BaseModelView):
-              form_base_class = MyBaseForm
-
+   .. py:attribute:: edit_template
+      :value: 'admin/additional_fields_edit.html'
 
 
 
@@ -100,35 +68,9 @@ Module Contents
       :value: ('field_name', 'field_label', 'type_widget', 'modules', 'objects', 'datasets', 'required',...
 
 
-      Collection of the model field names for the form. If set to `None` will
-      get them from the model.
-
-      Example::
-
-          class MyModelView(BaseModelView):
-              form_columns = ('name', 'email')
-
-      (Added in 1.4.0) SQLAlchemy model attributes can be used instead of
-      strings::
-
-          class MyModelView(BaseModelView):
-              form_columns = ('name', User.last_name)
-
-      SQLA Note: Model attributes must be on the same model as your ModelView
-      or you will need to use `inline_models`.
-
-
 
    .. py:attribute:: column_exclude_list
       :value: ('field_values', 'additional_attributes', 'key_label', 'key_value', 'multiselect', 'api',...
-
-
-      Collection of excluded list column names.
-
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_exclude_list = ('last_name', 'email')
 
 
 
@@ -136,50 +78,16 @@ Module Contents
       :value: True
 
 
-      Controls if list view should display all relations, not only many-to-one.
-
-
 
    .. py:attribute:: form_args
-
-      Dictionary of form field arguments. Refer to WTForms documentation for
-      list of possible options.
-
-      Example::
-
-          from wtforms.validators import DataRequired
-          class MyModelView(BaseModelView):
-              form_args = dict(
-                  name=dict(label='First Name', validators=[DataRequired()])
-              )
-
 
 
    .. py:attribute:: column_descriptions
 
-      Dictionary where key is column name and
-      value is description for `list view` column or add/edit form field.
 
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_descriptions = dict(
-                  full_name='First and Last name'
-              )
-
-
-
-.. py:class:: TMobileAppsAdmin(model, session, name=None, category=None, endpoint=None, url=None, static_folder=None, menu_class_name=None, menu_icon_type=None, menu_icon_value=None)
+.. py:class:: TMobileAppsAdmin
 
    Bases: :py:obj:`geonature.core.admin.utils.CruvedProtectedMixin`, :py:obj:`flask_admin.contrib.sqla.ModelView`
-
-
-   SQLAlchemy model view
-
-   Usage sample::
-
-       admin = Admin()
-       admin.add_view(ModelView(User, db.session))
 
 
    .. py:attribute:: module_code
@@ -196,56 +104,12 @@ Module Contents
       :value: ('app_code', 'relative_path_apk', 'url_apk', 'package', 'version_code')
 
 
-      Collection of the model field names for the list view.
-      If set to `None`, will get them from the model.
-
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_list = ('name', 'last_name', 'email')
-
-      (Added in 1.4.0) SQLAlchemy model attributes can be used instead of strings::
-
-          class MyModelView(BaseModelView):
-              column_list = ('name', User.last_name)
-
-      When using SQLAlchemy models, you can reference related columns like this::
-          class MyModelView(BaseModelView):
-              column_list = ('<relationship>.<related column name>',)
-
-
 
    .. py:attribute:: column_labels
-
-      Dictionary where key is column name and value is string to display.
-
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_labels = dict(name='Name', last_name='Last Name')
-
 
 
    .. py:attribute:: form_columns
       :value: ('app_code', 'relative_path_apk', 'url_apk', 'package', 'version_code')
-
-
-      Collection of the model field names for the form. If set to `None` will
-      get them from the model.
-
-      Example::
-
-          class MyModelView(BaseModelView):
-              form_columns = ('name', 'email')
-
-      (Added in 1.4.0) SQLAlchemy model attributes can be used instead of
-      strings::
-
-          class MyModelView(BaseModelView):
-              form_columns = ('name', User.last_name)
-
-      SQLA Note: Model attributes must be on the same model as your ModelView
-      or you will need to use `inline_models`.
 
 
 
@@ -253,26 +117,10 @@ Module Contents
       :value: 'id_mobile_app'
 
 
-      Collection of excluded list column names.
 
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_exclude_list = ('last_name', 'email')
-
-
-
-.. py:class:: TModulesAdmin(model, session, name=None, category=None, endpoint=None, url=None, static_folder=None, menu_class_name=None, menu_icon_type=None, menu_icon_value=None)
+.. py:class:: TModulesAdmin
 
    Bases: :py:obj:`geonature.core.admin.utils.CruvedProtectedMixin`, :py:obj:`flask_admin.contrib.sqla.ModelView`
-
-
-   SQLAlchemy model view
-
-   Usage sample::
-
-       admin = Admin()
-       admin.add_view(ModelView(User, db.session))
 
 
    .. py:attribute:: module_code
@@ -289,20 +137,9 @@ Module Contents
       :value: True
 
 
-      Setting this to true will enable the details view. This is recommended
-      when there are too many columns to display in the list_view.
-
-
 
    .. py:attribute:: action_disallowed_list
       :value: ['delete']
-
-
-      Set of disallowed action names. For example, if you want to disable
-      mass model deletion, do something like this:
-
-          class MyModelView(BaseModelView):
-              action_disallowed_list = ['delete']
 
 
 
@@ -310,15 +147,9 @@ Module Contents
       :value: False
 
 
-      Is model creation allowed
-
-
 
    .. py:attribute:: can_delete
       :value: False
-
-
-      Is model deletion allowed
 
 
 
@@ -326,58 +157,9 @@ Module Contents
       :value: ('module_code', 'module_label')
 
 
-      Collection of the searchable columns.
-
-      Example::
-
-          class MyModelView(ModelView):
-              column_searchable_list = ('name', 'email')
-
-      You can also pass columns::
-
-          class MyModelView(ModelView):
-              column_searchable_list = (User.name, User.email)
-
-      The following search rules apply:
-
-      - If you enter ``ZZZ`` in the UI search field, it will generate ``ILIKE '%ZZZ%'``
-        statement against searchable columns.
-
-      - If you enter multiple words, each word will be searched separately, but
-        only rows that contain all words will be displayed. For example, searching
-        for ``abc def`` will find all rows that contain ``abc`` and ``def`` in one or
-        more columns.
-
-      - If you prefix your search term with ``^``, it will find all rows
-        that start with ``^``. So, if you entered ``^ZZZ`` then ``ILIKE 'ZZZ%'`` will be used.
-
-      - If you prefix your search term with ``=``, it will perform an exact match.
-        For example, if you entered ``=ZZZ``, the statement ``ILIKE 'ZZZ'`` will be used.
-
-
 
    .. py:attribute:: column_default_sort
       :value: [('module_order', False), ('id_module', False)]
-
-
-      Default sort column if no sorting is applied.
-
-      Example::
-
-          class MyModelView(BaseModelView):
-              column_default_sort = 'user'
-
-      You can use tuple to control ascending descending order. In following example, items
-      will be sorted in descending order::
-
-          class MyModelView(BaseModelView):
-              column_default_sort = ('user', True)
-
-      If you want to sort by more than one column,
-      you can pass a list of tuples::
-
-          class MyModelView(BaseModelView):
-              column_default_sort = [('name', True), ('last_name', True)]
 
 
 
@@ -385,54 +167,9 @@ Module Contents
       :value: ('module_order', 'module_code', 'module_label')
 
 
-      Collection of the sortable columns for the list view.
-      If set to `None`, will get them from the model.
-
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_sortable_list = ('name', 'last_name')
-
-      If you want to explicitly specify field/column to be used while
-      sorting, you can use a tuple::
-
-          class MyModelView(BaseModelView):
-              column_sortable_list = ('name', ('user', 'user.username'))
-
-      You can also specify multiple fields to be used while sorting::
-
-          class MyModelView(BaseModelView):
-              column_sortable_list = (
-                  'name', ('user', ('user.first_name', 'user.last_name')))
-
-      When using SQLAlchemy models, model attributes can be used instead
-      of strings::
-
-          class MyModelView(BaseModelView):
-              column_sortable_list = ('name', ('user', User.username))
-
-
 
    .. py:attribute:: column_list
       :value: ('module_code', 'module_label', 'module_picto', 'module_order')
-
-
-      Collection of the model field names for the list view.
-      If set to `None`, will get them from the model.
-
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_list = ('name', 'last_name', 'email')
-
-      (Added in 1.4.0) SQLAlchemy model attributes can be used instead of strings::
-
-          class MyModelView(BaseModelView):
-              column_list = ('name', User.last_name)
-
-      When using SQLAlchemy models, you can reference related columns like this::
-          class MyModelView(BaseModelView):
-              column_list = ('<relationship>.<related column name>',)
 
 
 
@@ -440,42 +177,12 @@ Module Contents
       :value: ('module_code', 'module_label', 'module_desc', 'module_comment', 'module_picto',...
 
 
-      Collection of the field names included in the details view.
-      If set to `None`, will get them from the model.
-
-
 
    .. py:attribute:: form_columns
       :value: ('module_label', 'module_desc', 'module_comment', 'module_picto', 'module_doc_url', 'module_order')
 
 
-      Collection of the model field names for the form. If set to `None` will
-      get them from the model.
-
-      Example::
-
-          class MyModelView(BaseModelView):
-              form_columns = ('name', 'email')
-
-      (Added in 1.4.0) SQLAlchemy model attributes can be used instead of
-      strings::
-
-          class MyModelView(BaseModelView):
-              form_columns = ('name', User.last_name)
-
-      SQLA Note: Model attributes must be on the same model as your ModelView
-      or you will need to use `inline_models`.
-
-
 
    .. py:attribute:: column_labels
-
-      Dictionary where key is column name and value is string to display.
-
-      For example::
-
-          class MyModelView(BaseModelView):
-              column_labels = dict(name='Name', last_name='Last Name')
-
 
 

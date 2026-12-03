@@ -21,9 +21,6 @@ Package Contents
    .. py:attribute:: app
 
 
-   .. py:method:: __call__(environ, start_response)
-
-
 .. py:class:: SchemeFix(app, scheme=None)
 
    .. py:attribute:: app
@@ -32,8 +29,5 @@ Package Contents
    .. py:attribute:: scheme
       :value: None
 
-
-
-   .. py:method:: __call__(environ, start_response)
 
 

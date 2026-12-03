@@ -23,10 +23,13 @@ Module Contents
 
    Delete all the files and directory inside a directory
    which have been create before a certain period
-   Paramters:
-       path_folder(string): path to the fomlder to delete
-       period(integer): in days: delete the file older than this period
-       exluded_files(list<string>): list of files to not delete
+
+   :param path_folder: path to the folder to delete
+   :type path_folder: str
+   :param period: in days: delete the file older than this period
+   :type period: int
+   :param excluded_files: list of files to not delete
+   :type excluded_files: list[str]
 
 
 .. py:function:: generate_pdf(template, data)

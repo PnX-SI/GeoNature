@@ -9,7 +9,6 @@ Attributes
 
 .. autoapisummary::
 
-   geonature.utils.utilsmails.log
    geonature.utils.utilsmails.name_address_email_regex
 
 
@@ -21,37 +20,36 @@ Functions
    geonature.utils.utilsmails.send_mail
    geonature.utils.utilsmails.clean_recipients
    geonature.utils.utilsmails.split_name_address
+   geonature.utils.utilsmails.send_mail_to_user
+   geonature.utils.utilsmails.build_mail_body_from_user_message
 
 
 Module Contents
 ---------------
 
-.. py:data:: log
-
 .. py:data:: name_address_email_regex
 
-.. py:function:: send_mail(recipients, subject, msg_html)
+.. py:function:: send_mail(recipients: Union[str, list[str]], subject: str, msg_html: Optional[str] = None, msg_body: Optional[str] = None, reply_to: Union[str, list[str]] = None)
 
    Envoi d'un email à l'aide de Flask_mail.
 
    .. :quickref:  Fonction générique d'envoi d'email.
 
-   Parameters
-   ----------
-   recipients : str or [str]
-       Chaine contenant des emails séparés par des virgules ou liste
-       contenant des emails. Un email encadré par des chevrons peut être
-       précédé d'un libellé qui sera utilisé lors de l'envoi.
+   :param recipients: Chaine contenant des emails séparés par des virgules ou liste
+                      contenant des emails. Un email encadré par des chevrons peut être
+                      précédé d'un libellé qui sera utilisé lors de l'envoi.
+   :type recipients: str or [str]
+   :param subject: Sujet de l'email.
+   :type subject: str
+   :param msg_html: Contenu de l'email au format HTML (Pour les mails formatés par l'application).
+   :type msg_html: str
+   :param msg_body: Contenu de l'email au format texte (Pour les mails prenant en compte un texte choisi par l'utilisateur).
+   :type msg_body: str
+   :param reply_to: Email à utiliser comme adresse de réponse.
+   :type reply_to: str
 
-   subject : str
-       Sujet de l'email.
-   msg_html : str
-       Contenu de l'eamil au format HTML.
-
-   Returns
-   -------
-   void
-       L'email est envoyé. Aucun retour.
+   :returns: L'email est envoyé. Aucun retour.
+   :rtype: void
 
 
 .. py:function:: clean_recipients(recipients)
@@ -59,17 +57,13 @@ Module Contents
    Retourne une liste contenant des emails (str) ou des tuples
    contenant un libelé et l'email correspondant.
 
-   Parameters
-   ----------
-   recipients : str or [str]
-       Chaine contenant des emails séparés par des virgules ou liste
-       contenant des emails. Un email encadré par des chevrons peut être
-       précédé d'un libellé qui sera utilisé lors de l'envoi.
+   :param recipients: Chaine contenant des emails séparés par des virgules ou liste
+                      contenant des emails. Un email encadré par des chevrons peut être
+                      précédé d'un libellé qui sera utilisé lors de l'envoi.
+   :type recipients: str or [str]
 
-   Returns
-   -------
-   [str or tuple]
-       Liste contenant des chaines (email) ou des tuples (libellé, email).
+   :returns: Liste contenant des chaines (email) ou des tuples (libellé, email).
+   :rtype: [str or tuple]
 
 
 .. py:function:: split_name_address(email)
@@ -78,14 +72,19 @@ Module Contents
    doit être encadré par des chevons. Format : `libellé <email>`. Ex. :
    `Carl von LINNÉ <c.linnaeus@linnaeus.se>`.
 
-   Parameters
-   ----------
-   email : str
-       Chaine contenant un email avec ou sans libellé.
+   :param email: Chaine contenant un email avec ou sans libellé.
+   :type email: str
 
-   Returns
-   -------
-   str or tuple
-       L'email simple ou un tuple contenant ("libellé", "email").
+   :returns: L'email simple ou un tuple contenant ("libellé", "email").
+   :rtype: str or tuple
 
+
+.. py:function:: send_mail_to_user(sender: pypnusershub.db.User, recipient: pypnusershub.db.User, subject: str, message: str, app_name: str)
+
+   Email an user formating subject and message so it is clear that it's coming from the user and not
+   the application.
+
+
+
+.. py:function:: build_mail_body_from_user_message(message: str, sender: pypnusershub.db.User, app_name: str)
 

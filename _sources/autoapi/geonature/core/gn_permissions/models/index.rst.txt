@@ -34,14 +34,6 @@ Classes
    geonature.core.gn_permissions.models.Permission
 
 
-Functions
----------
-
-.. autoapisummary::
-
-   geonature.core.gn_permissions.models._nice_order
-
-
 Module Contents
 ---------------
 
@@ -50,32 +42,20 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_filters_type'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_filter_type
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: code_filter_type
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: label_filter_type
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_filter_type
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: PermScope
@@ -83,32 +63,16 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_filters_scope'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: value
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: label
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description
-
-
-   .. py:method:: __str__()
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: PermAction
@@ -116,32 +80,16 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_actions'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_action
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: code_action
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_action
-
-
-   .. py:method:: __str__()
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:data:: cor_object_module
@@ -151,69 +99,43 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_objects'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_object
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: code_object
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_object
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
-   .. py:method:: __str__()
+   .. py:attribute:: support_additional_fields
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
 .. py:data:: TObjects
-
-.. py:function:: _nice_order(model, qs)
 
 .. py:class:: PermissionAvailable
 
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_permissions_available'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_object
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_action
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: label
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module
@@ -226,24 +148,25 @@ Module Contents
 
 
    .. py:attribute:: scope_filter
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: sensitivity_filter
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: areas_filter
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: taxons_filter
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: filters_fields
 
 
    .. py:property:: filters
-
-
-   .. py:method:: __str__()
 
 
    .. py:method:: nice_order(**kwargs)
@@ -259,9 +182,6 @@ Module Contents
    .. py:attribute:: value
 
 
-   .. py:method:: __str__()
-
-
 .. py:data:: cor_permission_area
 
 .. py:data:: cor_permission_taxref
@@ -271,44 +191,36 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_permissions'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_permission
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_action
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_object
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: created_on
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: expire_on
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: validated
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: role
@@ -324,12 +236,14 @@ Module Contents
 
 
    .. py:attribute:: scope_value
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: scope
 
 
    .. py:attribute:: sensitivity_filter
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: areas_filter
@@ -344,41 +258,6 @@ Module Contents
    .. py:attribute:: filters_fields
 
 
-   .. py:method:: __repr__()
-
-
-   .. py:method:: __SCOPE_le__(a, b)
-      :staticmethod:
-
-
-
-   .. py:method:: __SENSITIVITY_le__(a, b)
-      :staticmethod:
-
-
-
-   .. py:method:: __GEOGRAPHIC_le__(a, b)
-      :staticmethod:
-
-
-
-   .. py:method:: __TAXONOMIC_le__(a, b)
-      :staticmethod:
-
-
-
-   .. py:method:: __default_le__(a, b)
-      :staticmethod:
-
-
-
-   .. py:method:: __le__(other)
-
-      Return True if this permission is supersed by 'other' permission.
-      This requires all filters to be supersed by 'other' filters.
-
-
-
    .. py:property:: filters
 
 
@@ -386,8 +265,6 @@ Module Contents
 
 
    .. py:method:: nice_order(**kwargs)
-      :classmethod:
-
 
 
    .. py:property:: is_active

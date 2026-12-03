@@ -1,0 +1,30 @@
+geonature.core.schemas
+======================
+
+.. py:module:: geonature.core.schemas
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   geonature.core.schemas.AdditionalDataWithNomenclatureField
+
+
+Module Contents
+---------------
+
+.. py:class:: AdditionalDataWithNomenclatureField(object_code, module_code=None, keys=None, values=None, **kwargs)
+
+   Bases: :py:obj:`marshmallow.fields.Dict`
+
+
+   .. py:attribute:: module_code
+      :value: None
+
+
+
+   .. py:attribute:: object_code
+
+

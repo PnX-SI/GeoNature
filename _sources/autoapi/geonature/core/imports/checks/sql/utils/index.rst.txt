@@ -9,6 +9,7 @@ Functions
 
 .. autoapisummary::
 
+   geonature.core.imports.checks.sql.utils.is_array_field
    geonature.core.imports.checks.sql.utils.get_duplicates_query
    geonature.core.imports.checks.sql.utils.report_erroneous_rows
    geonature.core.imports.checks.sql.utils.print_transient_table
@@ -18,7 +19,21 @@ Functions
 Module Contents
 ---------------
 
-.. py:function:: get_duplicates_query(imprt, dest_field, whereclause=sa.true())
+.. py:function:: is_array_field(transient_table: sqlalchemy.Table, field: geonature.core.imports.models.BibFields) -> bool
+
+   Tell whether the destination column of a field in the transient table is an array.
+
+   :param transient_table: The transient table of the import destination.
+   :type transient_table: sqlalchemy.Table
+   :param field: The field to check.
+   :type field: BibFields
+
+   :returns: True if the field has a destination column in the transient table and this column
+             is a PostgreSQL array (e.g. ``integer[]``), i.e. the field accepts several values.
+   :rtype: bool
+
+
+.. py:function:: get_duplicates_query(imprt, dest_field, whereclause=true())
 
 .. py:function:: report_erroneous_rows(imprt, entity, error_type, error_column, whereclause, error_comment=None, level_validity_mapping={'ERROR': False})
 
@@ -28,35 +43,33 @@ Module Contents
    column of affected rows if the error level is specified in `level_validity_mapping`.
    By default, errors with the level "ERROR" mark the row as invalid.
 
-   Parameters
-   ----------
-   imprt : TImport
-       The current import object.
-   entity : Entity
-       The entity associated with the error. Must be defined if the error level is "ERROR".
-   error_type : str
-       Type of error to report. Must correspond to a record in `ImportUserErrorType`.
-   error_column : str
-       Name of the column where the error is detected. Can be mapped via `imprt.fieldmapping`.
-   whereclause : sqlalchemy.sql.elements.ClauseElement
-       SQL clause defining the rows affected by the error.
-   error_comment : str, optional
-       Optional comment to include extra explanation to describe the error in the current import context.
-   level_validity_mapping : dict, optional
-       Dictionary mapping error levels to validity values:
-       - If the level is not in the dictionary, the row validity remains unchanged.
-       - If the level is present, validity is set according to the associated value:
-         - `False`: The row is marked as erroneous.
-         - `None`: The row is marked as should not be imported.
-       By default, only the level "ERROR" is mapped to `False`.
+   :param imprt: The current import object.
+   :type imprt: TImport
+   :param entity: The entity associated with the error. Must be defined if the error level is "ERROR".
+   :type entity: Entity
+   :param error_type: Type of error to report. Must correspond to a record in `ImportUserErrorType`.
+   :type error_type: str
+   :param error_column: Name of the column where the error is detected. Can be mapped via `imprt.fieldmapping`.
+   :type error_column: str
+   :param whereclause: SQL clause defining the rows affected by the error.
+   :type whereclause: sqlalchemy.sql.elements.ClauseElement
+   :param error_comment: Optional comment to include extra explanation to describe the error in the current import context.
+   :type error_comment: str, optional
+   :param level_validity_mapping: Dictionary mapping error levels to validity values:
 
-   Raises
-   ------
-   AssertionError
-       If `entity` is not defined for an error of level "ERROR".
+                                  - If the level is not in the dictionary, the row validity remains unchanged.
+                                  - If the level is present, validity is set according to the associated value:
 
-   Examples
-   --------
+                                    - `False`: The row is marked as erroneous.
+                                    - `None`: The row is marked as should not be imported.
+
+                                  By default, only the level "ERROR" is mapped to `False`.
+   :type level_validity_mapping: dict, optional
+
+   :raises AssertionError: If `entity` is not defined for an error of level "ERROR".
+
+   .. rubric:: Exemples
+
    >>> # Example usage for reporting an "ERROR" level error
    >>> report_erroneous_rows(
    ...     imprt=my_import,
@@ -72,29 +85,22 @@ Module Contents
 
    Print the content of the transient table for a given import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to print.
-   columns : list, optional
-       The columns to print. If None, all columns are printed.
-
+   :param imprt: The import to print.
+   :type imprt: TImports
+   :param columns: The columns to print. If None, all columns are printed.
+   :type columns: list, optional
 
 
 .. py:function:: transient_table_to_dataframe(imprt: geonature.core.imports.models.TImports, columns=None) -> pandas.DataFrame
 
    Get the content of the transient table for a given import as a pandas DataFrame.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to get.
-   columns : list, optional
-       The columns to include in the DataFrame. If None, all columns are included.
+   :param imprt: The import to get.
+   :type imprt: TImports
+   :param columns: The columns to include in the DataFrame. If None, all columns are included.
+   :type columns: list, optional
 
-   Returns
-   -------
-   pd.DataFrame
-       The content of the transient table as a DataFrame.
+   :returns: The content of the transient table as a DataFrame.
+   :rtype: pd.DataFrame
 
 

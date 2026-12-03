@@ -12,7 +12,6 @@ Attributes
    geonature.core.users.routes.routes
    geonature.core.users.routes.log
    geonature.core.users.routes.s
-   geonature.core.users.routes.user_fields
    geonature.core.users.routes.organism_fields
 
 
@@ -21,11 +20,10 @@ Functions
 
 .. autoapisummary::
 
+   geonature.core.users.routes.get_safe_user
    geonature.core.users.routes.get_roles_by_menu_id
    geonature.core.users.routes.get_roles_by_menu_code
    geonature.core.users.routes.get_listes
-   geonature.core.users.routes.get_role
-   geonature.core.users.routes.get_roles
    geonature.core.users.routes.get_organismes
    geonature.core.users.routes.get_organismes_jdd
    geonature.core.users.routes.get_organism
@@ -50,75 +48,62 @@ Module Contents
 
 .. py:data:: s
 
-.. py:data:: user_fields
-
 .. py:data:: organism_fields
+
+.. py:function:: get_safe_user(id_role)
+
+   Retrieve the public information of a user.
+
+   Only the data exposed by `UserSafeSchema` are returned (id, full name and
+   organism name): no email, groups or any other private field.
+
+   :param id_role: The id_role of the user (utilisateurs.t_roles)
+   :type id_role: int
+
+   :returns: The user serialized with `UserSafeSchema`.
+   :rtype: dict
+
 
 .. py:function:: get_roles_by_menu_id(id_menu=None)
 
    Returns the list of roles associated with a menu
 
-   Parameters
-   ----------
-   id_menu : int
-       The id of user list (utilisateurs.bib_list)
-   nom_complet : str, optional
-       Beginning of complete name of the role
-
-   GET parameters
-   --------------
-
-   :param id_menu: the id of user list (utilisateurs.bib_list)
+   :param id_menu: The id of user list (utilisateurs.bib_list)
    :type id_menu: int
-   :query str nom_complet: beginning of complet name of the role
+   :param nom_complet: Beginning of complete name of the role (GET parameter)
+   :type nom_complet: str, optional
 
 
 .. py:function:: get_roles_by_menu_code(code_liste)
 
    Returns the list of roles associated with a user list (identified by its code)
 
-   Parameters
-   ----------
-   code_liste : str
-       The code of user list (utilisateurs.t_lists)
-   nom_complet : str, optional
-       Beginning of complete name of the role, default None
+   :param code_liste: The code of user list (utilisateurs.t_lists)
+   :type code_liste: str
+   :param nom_complet: Beginning of complete name of the role, default None
+   :type nom_complet: str, optional
 
-   Returns
-   -------
-   list
-       A list of roles associated with the user list
+   :returns: A list of roles associated with the user list
+   :rtype: list
 
 
 .. py:function:: get_listes()
-
-.. py:function:: get_role(id_role)
-
-   Get role detail
-
-   Parameters
-   ----------
-   id_role : int
-       the id user
-
-   Returns
-   -------
-   dict
-       A dictionary containing the role detail
-
-
-.. py:function:: get_roles()
-
-   Get all roles
-
-   .. :quickref: User;
-
 
 .. py:function:: get_organismes()
 
    Get all organisms
 
    .. :quickref: User;
+
+   :param search: Fuzzy match on the organism name (``word_similarity``), GET parameter.
+   :type search: str, optional
+   :param name: Case and accent insensitive "contains" match on the organism name,
+                meant for autocompletion, GET parameter.
+   :type name: str, optional
+   :param orderby: ``<column>[:asc|:desc]``, GET parameter.
+   :type orderby: str, optional
+   :param limit: Maximum number of organisms returned, GET parameter.
+   :type limit: int, optional
 
 
 .. py:function:: get_organismes_jdd()
@@ -135,8 +120,8 @@ Module Contents
 
    .. :quickref: User;
 
-   Returns:
-       dict: Complete organism information including all fields
+   :returns: Complete organism information including all fields
+   :rtype: dict
 
 
 .. py:function:: create_organism() -> dict
@@ -156,19 +141,17 @@ Module Contents
    - url_organisme (optional): website URL
    - url_logo (optional): logo URL
 
-   Returns:
-       dict: The created organism with its ID
+   :returns: The created organism with its ID
+   :rtype: dict
 
 
 .. py:function:: check_sign_up_enabled(key)
 
    Decorator to check if a user management feature is enabled.
 
-   Parameters
-   ----------
-   key : str
-       The key of the feature. Must be one of:
-       ENABLE_SIGN_UP, ENABLE_ACCOUNT_MANAGEMENT, AUTO_ACCOUNT_CREATION
+   :param key: The key of the feature. Must be one of:
+               ENABLE_SIGN_UP, ENABLE_ACCOUNT_MANAGEMENT, AUTO_ACCOUNT_CREATION
+   :type key: str
 
 
 .. py:function:: inscription()
@@ -214,8 +197,8 @@ Module Contents
 
    Change the email address of the user.
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    Not required but this route is meant to be called after the `new mail` route.
 
 

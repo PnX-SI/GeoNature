@@ -26,17 +26,12 @@ Module Contents
 
       Return a list of key-value pairs describing the statistics of the import process.
 
-      Returns
-      -------
-      list[ImportStatisticsLabels]
-          A list of key-value pairs. Each key-value pair is a dictionary with two keys:
-          'key' and 'value'. The 'key' key contains the label of the metric, the 'value'
-          key contains the value of the metric.
+      :returns: A list of key-value pairs. Each key-value pair is a dictionary with two keys:
+                'key' and 'value'. The 'key' key contains the label of the metric, the 'value'
+                key contains the value of the metric.
+      :rtype: list[ImportStatisticsLabels]
 
-      Raises
-      ------
-      NotImplementedError
-          If the method is not implemented in the child class.
+      :raises NotImplementedError: If the method is not implemented in the child class.
 
 
 
@@ -46,15 +41,13 @@ Module Contents
 
       Preprocess the transient data for the given import.
 
-      Parameters
-      ----------
-      imprt : TImports
-          The import object containing metadata about the import process.
-      df : pandas.DataFrame
-          The DataFrame containing the transient data.
+      :param imprt: The import object containing metadata about the import process.
+      :type imprt: TImports
+      :param df: The DataFrame containing the transient data.
+      :type df: pandas.DataFrame
 
-      Notes
-      -----
+      .. rubric:: Notes
+
       This method is responsible for performing any necessary data
       transformation on the transient data before it is controlled by `check_transient_data`
       imported into the destination database.
@@ -69,19 +62,14 @@ Module Contents
 
       Validate and process the transient data for the given import.
 
-      Parameters
-      ----------
-      task : Any
-          The task object associated with the import process. Used by celery.
-      logger : Any
-          Logger instance for logging information during validation. Used by celery.
-      imprt : TImports
-          The import object containing metadata about the import process.
+      :param task: The task object associated with the import process. Used by celery.
+      :type task: Any
+      :param logger: Logger instance for logging information during validation. Used by celery.
+      :type logger: Any
+      :param imprt: The import object containing metadata about the import process.
+      :type imprt: TImports
 
-      Raises
-      ------
-      NotImplementedError
-          If the method is not implemented.
+      :raises NotImplementedError: If the method is not implemented.
 
 
 
@@ -91,38 +79,32 @@ Module Contents
 
       Import data to the destination database for a given import.
 
-      Parameters
-      ----------
-      imprt : TImports
-          The import object containing information about the data to be imported.
+      :param imprt: The import object containing information about the data to be imported.
+      :type imprt: TImports
 
-      Notes
-      -----
+      .. rubric:: Notes
+
       The data to be imported is initially available in a transient table. This method
       processes and transfers the data from the transient table to the destination
       database.
 
 
 
-   .. py:method:: report_plot(imprt: geonature.core.imports.models.TImports) -> bokeh.embed.standalone.StandaloneEmbedJson
+   .. py:method:: report_plot(imprt: geonature.core.imports.models.TImports)
       :staticmethod:
 
 
       Generate the report plot for the given import. The plot must be realized using the Bokeh library.
       Plot must be return as JSON using the Bokeh `json_item` function.
 
-      Parameters
-      ----------
-      imprt : TImports
-          The import object containing information about the import process.
+      :param imprt: The import object containing information about the import process.
+      :type imprt: TImports
 
-      Returns
-      -------
-      plot : StandaloneEmbedJson
-          The standalone embed json data for the report plot.
+      :returns: **plot** -- The standalone embed json data for the report plot.
+      :rtype: StandaloneEmbedJson
 
-      Notes
-      -----
+      .. rubric:: Notes
+
       The report plot is a visualization of the imported data. It is used
       to provide a quick overview of the import data to the user.
 
@@ -134,13 +116,11 @@ Module Contents
 
       Calculate the bounding box for the imported data.
 
-      Parameters
-      ----------
-      imprt : TImports
-          The import object containing information about the import process.
+      :param imprt: The import object containing information about the import process.
+      :type imprt: TImports
 
-      Notes
-      -----
+      .. rubric:: Notes
+
       This method calculates the smallest polygon (bounding box) that contains all the
       geographic data imported. The bounding box is to be displayed in the import report
       once all data has been validated.

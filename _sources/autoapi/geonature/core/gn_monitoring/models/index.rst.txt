@@ -7,7 +7,7 @@ geonature.core.gn_monitoring.models
 
    Modèles du schéma gn_monitoring
    Correspond a la centralisation des données de base
-       relatifs aux protocoles de suivis
+   relatifs aux protocoles de suivis
 
 
 
@@ -48,17 +48,6 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __table__
-
-
 .. py:data:: cor_site_module
 
 .. py:data:: cor_site_area
@@ -72,26 +61,12 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_type_site'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_nomenclature_type_site
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: config
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: nomenclature
@@ -108,51 +83,56 @@ Module Contents
    Table de centralisation des visites liées à un site
 
 
-   .. py:attribute:: __tablename__
-      :value: 't_base_visits'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_base_visit
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_base_site
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_digitiser
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_dataset
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: visit_date_min
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: visit_date_max
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: id_nomenclature_tech_collect_campanule
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_grp_typ
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: comments
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: uuid_base_visit
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: digitiser
@@ -162,12 +142,14 @@ Module Contents
 
 
    .. py:attribute:: observers_txt
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: dataset
 
 
    .. py:attribute:: id_import
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
 .. py:class:: TBaseSites
@@ -178,54 +160,64 @@ Module Contents
    Table centralisant les données élémentaire des sites
 
 
-   .. py:attribute:: __tablename__
-      :value: 't_base_sites'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_base_site
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_inventor
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_digitiser
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: base_site_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: base_site_description
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: base_site_code
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: first_use_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: geom
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: geom_local
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: uuid_base_site
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
+
+
+   .. py:attribute:: active
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: altitude_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: altitude_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: digitiser
@@ -241,6 +233,7 @@ Module Contents
 
 
    .. py:attribute:: id_import
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
 .. py:data:: corIndividualModule
@@ -250,47 +243,39 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_observations'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_observation
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_base_visit
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_digitiser
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: digitiser
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: comments
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: uuid_observation
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: id_import
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_individual
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
 .. py:class:: TMarkingEvent
@@ -298,59 +283,56 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_marking_events'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_marking
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: uuid_marking
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: id_individual
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_digitiser
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: marking_date
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime]
 
 
    .. py:attribute:: id_operator
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_base_marking_site
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_marking_type
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: marking_location
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: marking_code
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: marking_details
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: data
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: operator
@@ -373,50 +355,48 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_individuals'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_individual
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: uuid_individual
+      :type:  sqlalchemy.orm.Mapped[Any]
 
 
    .. py:attribute:: individual_name
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_nomenclature_sex
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: active
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
+
+
+   .. py:attribute:: additional_data
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: id_digitiser
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: digitiser
@@ -432,6 +412,9 @@ Module Contents
 
 
    .. py:attribute:: medias
+
+
+   .. py:attribute:: taxon
 
 
    .. py:method:: filter_by_scope(query, scope, user=None)

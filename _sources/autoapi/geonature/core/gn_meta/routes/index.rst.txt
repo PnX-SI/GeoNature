@@ -42,6 +42,7 @@ Functions
    geonature.core.gn_meta.routes.create_acquisition_framework
    geonature.core.gn_meta.routes.updateAcquisitionFramework
    geonature.core.gn_meta.routes.get_acquisition_framework_stats_route
+   geonature.core.gn_meta.routes.get_dataset_stats
    geonature.core.gn_meta.routes.get_acquisition_framework_bbox
    geonature.core.gn_meta.routes.call_extended_af_publish
    geonature.core.gn_meta.routes.open_acquisition_framework
@@ -88,14 +89,14 @@ Module Contents
    .. :quickref: Metadata;
 
 
-.. py:function:: uuid_report()
+.. py:function:: uuid_report(scope)
 
    get the UUID report of a dataset
 
    .. :quickref: Metadata;
 
 
-.. py:function:: sensi_report(ds_id=None)
+.. py:function:: sensi_report(scope, ds_id=None)
 
    get the UUID report of a dataset
 
@@ -175,6 +176,14 @@ Module Contents
    :param type: int
 
 
+.. py:function:: get_dataset_stats(id_dataset)
+
+   Get stats from one DS
+   .. :quickref: Metadata;
+   :param id_dataset: the id_dataset
+   :param type: int
+
+
 .. py:function:: get_acquisition_framework_bbox(id_acquisition_framework)
 
    Get BBOX from one AF
@@ -188,12 +197,12 @@ Module Contents
    If a route with the name extended_publish, we call it.
 
 
-.. py:function:: open_acquisition_framework(af_id)
+.. py:function:: open_acquisition_framework(scope, af_id)
 
    Open an acquisition framework
 
 
-.. py:function:: close_acquisition_framework(af_id)
+.. py:function:: close_acquisition_framework(scope, af_id)
 
    close an acquisition framework
    .. :quickref: Metadata;

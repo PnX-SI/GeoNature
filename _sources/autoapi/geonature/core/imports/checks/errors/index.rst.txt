@@ -19,126 +19,122 @@ Module Contents
 
    List of all the possible errors returned during the import process.
 
-   Attributes
-   ----------
-   DATASET_NOT_FOUND : str
-       The referenced dataset was not found
-   DATASET_NOT_AUTHORIZED : str
-       The dataset is not authorized to the current user
-   DATASET_NOT_ACTIVE : str
-       The dataset is inactive
-   MULTIPLE_ATTACHMENT_TYPE_CODE : str
-       Multiple attachments of the same type are not allowed
-   MULTIPLE_CODE_ATTACHMENT : str
-       Multiple attachments (commune, maille, departement) with the same code were given.
-   INVALID_DATE : str
-       The date is not valid
-   INVALID_UUID : str
-       The uuid is not valid
-   INVALID_INTEGER : str
-       The integer is not valid
-   INVALID_NUMERIC : str
-       The numeric is not valid
-   INVALID_WKT : str
-       The WKT string is not valid
-   INVALID_GEOMETRY : str
-       The geometry is not valid
-   INVALID_BOOL : str
-       The boolean is not valid
-   INVALID_ATTACHMENT_CODE : str
-       The code given does not exists in the desitination referential
-   INVALID_CHAR_LENGTH : str
-       The character length is not valid
-   DATE_MIN_TOO_HIGH : str
-       The date min is too high
-   DATE_MAX_TOO_LOW : str
-       The date max is too low
-   DATE_MAX_TOO_HIGH : str
-       The date max is too high
-   DATE_MIN_TOO_LOW : str
-       The date min is too low
-   ALTI_MIN_SUP_ALTI_MAX : str
-       The altitude min is superior to the altitude max
-   DATE_MIN_SUP_DATE_MAX : str
-       The date min is superior to the date max
-   DEPTH_MIN_SUP_ALTI_MAX : str
-       The depth min is superior to the altitude max
-   ORPHAN_ROW : str
-       The row could not be attached to an other entity # FIXME: clarify
-   DUPLICATE_ROWS : str
-       One rows appears more than once
-   DUPLICATE_UUID : str
-       A uuid value is duplicated
-   EXISTING_UUID: str
-       A uuid value already exists in the destination table
-   SKIP_EXISTING_UUID: str
-       A uuid value already exists in the destination table and should be skipped
-   MISSING_VALUE : str
-       A required value is missing (see `mandatory` column in `gn_imports.bib_fields` table)
-   MISSING_GEOM : str
-       The geometry is missing
-   GEOMETRY_OUTSIDE : str
-       The geometry is outside the polygon defined by ID_AREA_RESTRICTION in the configuration
-   NO_GEOM : str
-       No geometry given (wherever WKT or latitude/longitude)
-   GEOMETRY_OUT_OF_BOX : str
-       The geometry is outside of a bounding box
-   ERRONEOUS_PARENT_ENTITY : str
-       The parent entity is not valid
-   NO_PARENT_ENTITY : str
-       The parent entity is not found
-   DUPLICATE_ENTITY_SOURCE_PK : str
-       The entity source primary key is duplicated
-   COUNT_MIN_SUP_COUNT_MAX : str
-       The count min is superior to the count max
-   INVALID_NOMENCLATURE : str
-       The nomenclature is invalid
-   INVALID_EXISTING_PROOF_VALUE : str
-       The existing proof value is invalid
-   CONDITIONAL_MANDATORY_FIELD_ERROR : str
-       Some conditional mandatory fields are missing #FIXME: clarify
-   INVALID_NOMENCLATURE_WARNING : str
-       The nomenclature is invalid
-   UNKNOWN_ERROR : str
-       An unknown error occurred
-   INVALID_STATUT_SOURCE_VALUE : str
-       The statut source value is invalid
-   CONDITIONAL_INVALID_DATA : str
-       The conditional data is invalid
-   INVALID_URL_PROOF : str
-       The url proof is invalid
-   ROW_HAVE_TOO_MUCH_COLUMN : str
-       A row have too much column
-   ROW_HAVE_LESS_COLUMN : str
-       A row have less column
-   EMPTY_ROW : str
-       A row is empty
-   HEADER_SAME_COLUMN_NAME : str
-       The header have same column name
-   EMPTY_FILE : str
-       The file is empty
-   NO_FILE_SENDED : str
-       No file was sent
-   ERROR_WHILE_LOADING_FILE : str
-       An error occurred while loading the file
-   FILE_FORMAT_ERROR : str
-       The file format is not valid
-   FILE_EXTENSION_ERROR : str
-       The file extension is not valid
-   FILE_OVERSIZE : str
-       The file is too big
-   FILE_NAME_TOO_LONG : str
-       The file name is too long
-   FILE_WITH_NO_DATA : str
-       The file have no data
-   INCOHERENT_DATA : str
-       An entity data is different in multiple rows
-   CD_HAB_NOT_FOUND : str
-       The habitat code is not found
-   CD_NOM_NOT_FOUND : str
-       The cd_nom is not found in the instance TaxRef
-
-
+   :ivar DATASET_NOT_FOUND: The referenced dataset was not found
+   :vartype DATASET_NOT_FOUND: str
+   :ivar DATASET_NOT_AUTHORIZED: The dataset is not authorized to the current user
+   :vartype DATASET_NOT_AUTHORIZED: str
+   :ivar DATASET_NOT_ACTIVE: The dataset is inactive
+   :vartype DATASET_NOT_ACTIVE: str
+   :ivar MULTIPLE_ATTACHMENT_TYPE_CODE: Multiple attachments of the same type are not allowed
+   :vartype MULTIPLE_ATTACHMENT_TYPE_CODE: str
+   :ivar MULTIPLE_CODE_ATTACHMENT: Multiple attachments (commune, maille, departement) with the same code were given.
+   :vartype MULTIPLE_CODE_ATTACHMENT: str
+   :ivar INVALID_DATE: The date is not valid
+   :vartype INVALID_DATE: str
+   :ivar INVALID_UUID: The uuid is not valid
+   :vartype INVALID_UUID: str
+   :ivar INVALID_INTEGER: The integer is not valid
+   :vartype INVALID_INTEGER: str
+   :ivar INVALID_NUMERIC: The numeric is not valid
+   :vartype INVALID_NUMERIC: str
+   :ivar INVALID_WKT: The WKT string is not valid
+   :vartype INVALID_WKT: str
+   :ivar INVALID_GEOMETRY: The geometry is not valid
+   :vartype INVALID_GEOMETRY: str
+   :ivar INVALID_BOOL: The boolean is not valid
+   :vartype INVALID_BOOL: str
+   :ivar INVALID_ATTACHMENT_CODE: The code given does not exists in the desitination referential
+   :vartype INVALID_ATTACHMENT_CODE: str
+   :ivar INVALID_CHAR_LENGTH: The character length is not valid
+   :vartype INVALID_CHAR_LENGTH: str
+   :ivar DATE_MIN_TOO_HIGH: The date min is too high
+   :vartype DATE_MIN_TOO_HIGH: str
+   :ivar DATE_MAX_TOO_LOW: The date max is too low
+   :vartype DATE_MAX_TOO_LOW: str
+   :ivar DATE_MAX_TOO_HIGH: The date max is too high
+   :vartype DATE_MAX_TOO_HIGH: str
+   :ivar DATE_MIN_TOO_LOW: The date min is too low
+   :vartype DATE_MIN_TOO_LOW: str
+   :ivar ALTI_MIN_SUP_ALTI_MAX: The altitude min is superior to the altitude max
+   :vartype ALTI_MIN_SUP_ALTI_MAX: str
+   :ivar DATE_MIN_SUP_DATE_MAX: The date min is superior to the date max
+   :vartype DATE_MIN_SUP_DATE_MAX: str
+   :ivar DEPTH_MIN_SUP_ALTI_MAX: The depth min is superior to the altitude max
+   :vartype DEPTH_MIN_SUP_ALTI_MAX: str
+   :ivar ORPHAN_ROW: The row could not be attached to an other entity # FIXME: clarify
+   :vartype ORPHAN_ROW: str
+   :ivar DUPLICATE_ROWS: One rows appears more than once
+   :vartype DUPLICATE_ROWS: str
+   :ivar DUPLICATE_UUID: A uuid value is duplicated
+   :vartype DUPLICATE_UUID: str
+   :ivar EXISTING_UUID: A uuid value already exists in the destination table
+   :vartype EXISTING_UUID: str
+   :ivar SKIP_EXISTING_UUID: A uuid value already exists in the destination table and should be skipped
+   :vartype SKIP_EXISTING_UUID: str
+   :ivar MISSING_VALUE: A required value is missing (see `mandatory` column in `gn_imports.bib_fields` table)
+   :vartype MISSING_VALUE: str
+   :ivar MISSING_GEOM: The geometry is missing
+   :vartype MISSING_GEOM: str
+   :ivar GEOMETRY_OUTSIDE: The geometry is outside the polygon defined by ID_AREA_RESTRICTION in the configuration
+   :vartype GEOMETRY_OUTSIDE: str
+   :ivar NO_GEOM: No geometry given (wherever WKT or latitude/longitude)
+   :vartype NO_GEOM: str
+   :ivar GEOMETRY_OUT_OF_BOX: The geometry is outside of a bounding box
+   :vartype GEOMETRY_OUT_OF_BOX: str
+   :ivar ERRONEOUS_PARENT_ENTITY: The parent entity is not valid
+   :vartype ERRONEOUS_PARENT_ENTITY: str
+   :ivar NO_PARENT_ENTITY: The parent entity is not found
+   :vartype NO_PARENT_ENTITY: str
+   :ivar DUPLICATE_ENTITY_SOURCE_PK: The entity source primary key is duplicated
+   :vartype DUPLICATE_ENTITY_SOURCE_PK: str
+   :ivar COUNT_MIN_SUP_COUNT_MAX: The count min is superior to the count max
+   :vartype COUNT_MIN_SUP_COUNT_MAX: str
+   :ivar INVALID_NOMENCLATURE: The nomenclature is invalid
+   :vartype INVALID_NOMENCLATURE: str
+   :ivar INVALID_EXISTING_PROOF_VALUE: The existing proof value is invalid
+   :vartype INVALID_EXISTING_PROOF_VALUE: str
+   :ivar CONDITIONAL_MANDATORY_FIELD_ERROR: Some conditional mandatory fields are missing #FIXME: clarify
+   :vartype CONDITIONAL_MANDATORY_FIELD_ERROR: str
+   :ivar INVALID_NOMENCLATURE_WARNING: The nomenclature is invalid
+   :vartype INVALID_NOMENCLATURE_WARNING: str
+   :ivar UNKNOWN_ERROR: An unknown error occurred
+   :vartype UNKNOWN_ERROR: str
+   :ivar INVALID_STATUT_SOURCE_VALUE: The statut source value is invalid
+   :vartype INVALID_STATUT_SOURCE_VALUE: str
+   :ivar CONDITIONAL_INVALID_DATA: The conditional data is invalid
+   :vartype CONDITIONAL_INVALID_DATA: str
+   :ivar INVALID_URL_PROOF: The url proof is invalid
+   :vartype INVALID_URL_PROOF: str
+   :ivar ROW_HAVE_TOO_MUCH_COLUMN: A row have too much column
+   :vartype ROW_HAVE_TOO_MUCH_COLUMN: str
+   :ivar ROW_HAVE_LESS_COLUMN: A row have less column
+   :vartype ROW_HAVE_LESS_COLUMN: str
+   :ivar EMPTY_ROW: A row is empty
+   :vartype EMPTY_ROW: str
+   :ivar HEADER_SAME_COLUMN_NAME: The header have same column name
+   :vartype HEADER_SAME_COLUMN_NAME: str
+   :ivar EMPTY_FILE: The file is empty
+   :vartype EMPTY_FILE: str
+   :ivar NO_FILE_SENDED: No file was sent
+   :vartype NO_FILE_SENDED: str
+   :ivar ERROR_WHILE_LOADING_FILE: An error occurred while loading the file
+   :vartype ERROR_WHILE_LOADING_FILE: str
+   :ivar FILE_FORMAT_ERROR: The file format is not valid
+   :vartype FILE_FORMAT_ERROR: str
+   :ivar FILE_EXTENSION_ERROR: The file extension is not valid
+   :vartype FILE_EXTENSION_ERROR: str
+   :ivar FILE_OVERSIZE: The file is too big
+   :vartype FILE_OVERSIZE: str
+   :ivar FILE_NAME_TOO_LONG: The file name is too long
+   :vartype FILE_NAME_TOO_LONG: str
+   :ivar FILE_WITH_NO_DATA: The file have no data
+   :vartype FILE_WITH_NO_DATA: str
+   :ivar INCOHERENT_DATA: An entity data is different in multiple rows
+   :vartype INCOHERENT_DATA: str
+   :ivar CD_HAB_NOT_FOUND: The habitat code is not found
+   :vartype CD_HAB_NOT_FOUND: str
+   :ivar CD_NOM_NOT_FOUND: The cd_nom is not found in the instance TaxRef
+   :vartype CD_NOM_NOT_FOUND: str
 
 
    .. py:attribute:: DATASET_NOT_FOUND

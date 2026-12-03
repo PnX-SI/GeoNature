@@ -20,80 +20,84 @@ Module Contents
    Bases: :py:obj:`geonature.core.gn_meta.models.commons.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_acquisition_frameworks'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_acquisition_framework
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: unique_acquisition_framework_id
+      :type:  geonature.core.gn_meta.models.commons.Mapped[Any]
 
 
    .. py:attribute:: acquisition_framework_name
+      :type:  geonature.core.gn_meta.models.commons.Mapped[str]
 
 
    .. py:attribute:: acquisition_framework_desc
+      :type:  geonature.core.gn_meta.models.commons.Mapped[str]
 
 
    .. py:attribute:: id_nomenclature_territorial_level
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[int]]
 
 
    .. py:attribute:: territory_desc
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[str]]
 
 
    .. py:attribute:: keywords
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[str]]
 
 
    .. py:attribute:: id_nomenclature_financing_type
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[int]]
 
 
    .. py:attribute:: target_description
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[str]]
 
 
    .. py:attribute:: ecologic_or_geologic_target
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[str]]
 
 
    .. py:attribute:: acquisition_framework_parent_id
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[int]]
 
 
    .. py:attribute:: is_parent
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[bool]]
 
 
    .. py:attribute:: opened
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[bool]]
 
 
    .. py:attribute:: id_digitizer
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[int]]
 
 
    .. py:attribute:: acquisition_framework_start_date
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.datetime.date]
 
 
    .. py:attribute:: acquisition_framework_end_date
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[geonature.core.gn_meta.models.commons.datetime.date]]
 
 
    .. py:attribute:: additional_data
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[Any]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.datetime.datetime]
 
 
    .. py:attribute:: meta_update_date
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[geonature.core.gn_meta.models.commons.datetime.datetime]]
 
 
    .. py:attribute:: initial_closing_date
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[geonature.core.gn_meta.models.commons.datetime.datetime]]
 
 
    .. py:attribute:: creator
@@ -154,44 +158,35 @@ Module Contents
       :staticmethod:
 
 
-      get the af(s) where the user is actor (himself or with its organism - only himelsemf id only_use=True) or digitizer
-      param:
-        - user from TRole model
-        - only_query: boolean (return the query not the id_datasets allowed if true)
-        - only_user: boolean: return only the dataset where user himself is actor (not with its organoism)
+      get the af(s) where the user is actor (himself or with its organism - only himself if only_user=True) or digitizer
 
-      return: a list of id_dataset or a query
+      :param user: The user
+      :type user: TRole
+      :param only_query: Return the query instead of the allowed id_datasets
+      :type only_query: bool
+      :param only_user: Return only the datasets where the user himself is actor (not with its organism)
+      :type only_user: bool
 
-
-
-   .. py:method:: _get_read_scope(user=None)
-      :classmethod:
+      :returns: A list of id_dataset or a query
+      :rtype: list or Query
 
 
 
    .. py:method:: filter_by_scope(scope, *, query, user=None)
-      :classmethod:
-
 
 
    .. py:method:: filter_by_readable(*, query, user=None)
-      :classmethod:
-
 
       Return the afs where the user has autorization via its CRUVED
 
 
 
    .. py:method:: filter_by_areas(areas, *, query)
-      :classmethod:
-
 
       Filter meta by areas
 
 
 
    .. py:method:: filter_by_params(params={}, *, _ds_search=True, query=None)
-      :classmethod:
-
 
 

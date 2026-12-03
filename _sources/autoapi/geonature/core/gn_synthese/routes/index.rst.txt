@@ -29,12 +29,8 @@ Module Contents
 
    Get log history from synthese
 
-   Parameters
-   ----------
 
-   Returns
-   -------
-   dict
-       log action list
+   :returns: log action list
+   :rtype: dict
 
 

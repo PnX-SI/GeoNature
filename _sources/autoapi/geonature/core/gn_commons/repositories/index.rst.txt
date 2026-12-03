@@ -63,12 +63,6 @@ Module Contents
 
 
 
-   .. py:method:: _persist_media_db()
-
-      Enregistrement des données dans la base
-
-
-
    .. py:method:: absolute_file_path(thumbnail_height=None)
 
 
@@ -130,12 +124,6 @@ Module Contents
 
 
    .. py:method:: delete()
-
-
-   .. py:method:: _load_from_id(id_media)
-
-      Charge un média de la base à partir de son identifiant
-
 
 
 .. py:class:: TMediumRepository

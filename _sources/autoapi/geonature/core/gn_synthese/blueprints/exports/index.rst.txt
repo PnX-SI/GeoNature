@@ -82,7 +82,6 @@ Module Contents
    Get the CRUVED from 'R' action because we don't give observations X/Y but only statuts
    and to be consistent with the data displayed in the web interface.
 
-   Parameters:
-       - HTTP-GET: the same that the /synthese endpoint (all the filter in web app)
+   :param - HTTP-GET: the same that the /synthese endpoint (all the filter in web app)
 
 

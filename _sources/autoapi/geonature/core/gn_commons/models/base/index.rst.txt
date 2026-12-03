@@ -40,14 +40,6 @@ Classes
    geonature.core.gn_commons.models.base.BibWidgets
 
 
-Functions
----------
-
-.. autoapisummary::
-
-   geonature.core.gn_commons.models.base._resolve_import_cor_object_module
-
-
 Module Contents
 ---------------
 
@@ -56,38 +48,28 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_tables_location'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_table_location
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: table_desc
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: schema_name
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: table_name
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: pk_field
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: uuid_field_name
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
 .. py:data:: cor_module_dataset
@@ -97,49 +79,17 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_module_dataset'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_dataset
+      :type:  sqlalchemy.orm.Mapped[int]
 
-
-.. py:function:: _resolve_import_cor_object_module()
 
 .. py:class:: TModules
 
    Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_modules'
-
-
-
-   .. py:attribute:: __table_args__
 
 
    .. py:class:: base_defaultdict
@@ -152,71 +102,84 @@ Module Contents
       Taken from CTFd.
 
 
-      .. py:method:: __missing__(key)
-
-
 
    .. py:attribute:: type
-
-
-   .. py:attribute:: __mapper_args__
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: module_code
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: module_label
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: module_picto
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module_desc
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module_group
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module_path
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module_external_url
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module_target
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module_comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: active_frontend
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: active_backend
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: module_doc_url
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: module_order
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: ng_module
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
+
+
+   .. py:attribute:: support_additional_fields
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: objects
-
-
-   .. py:method:: __str__()
 
 
 .. py:class:: TMedias
@@ -224,91 +187,93 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_medias'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_media
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_nomenclature_media_type
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_table_location
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: unique_id_media
+      :type:  sqlalchemy.orm.Mapped[Any]
 
 
    .. py:attribute:: uuid_attached_row
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: title_fr
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: title_en
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: title_it
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: title_es
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: title_de
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: media_url
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: media_path
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: author
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_fr
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_en
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_it
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_es
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: description_de
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: is_public
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:method:: base_dir()
       :staticmethod:
 
-
-
-   .. py:method:: __before_commit_delete__()
 
 
    .. py:method:: remove_file(move=True)
@@ -322,38 +287,28 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_parameters'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_parameter
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_organism
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: parameter_name
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: parameter_desc
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: parameter_value
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: parameter_extra_value
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: TValidations
@@ -361,47 +316,38 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_validations'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_validation
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: uuid_attached_row
+      :type:  sqlalchemy.orm.Mapped[Any]
 
 
    .. py:attribute:: id_nomenclature_valid_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_valid_status
 
 
    .. py:attribute:: id_validator
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: validator_role
 
 
    .. py:attribute:: validation_auto
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: validation_comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: validation_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: validation_label
@@ -421,38 +367,28 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'v_latest_validation'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_validation
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: uuid_attached_row
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: id_nomenclature_valid_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_validator
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: validation_comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: validation_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
 .. py:class:: THistoryActions
@@ -460,38 +396,28 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_history_actions'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_history_action
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_table_location
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: uuid_attached_row
+      :type:  sqlalchemy.orm.Mapped[Any]
 
 
    .. py:attribute:: operation_type
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: operation_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: table_content
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: TMobileApps
@@ -499,41 +425,32 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_mobile_apps'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_mobile_app
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: app_code
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: relative_path_apk
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: url_apk
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: url_settings
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: package
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: version_code
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: TPlaces
@@ -541,35 +458,23 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_places'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_place
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: role
 
 
    .. py:attribute:: place_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: place_geom
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
 .. py:class:: BibWidgets
@@ -577,29 +482,12 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_widgets'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_widget
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: widget_name
-
-
-   .. py:method:: __str__()
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
 .. py:data:: cor_field_object

@@ -36,11 +36,8 @@ Module Contents
 
    Send an email after the action of account creation.
 
-   Parameters
-   ----------
-   data : dict
-       Must contain the token of the temp user. Example : {"token": "iamavalidtoken"}
-
+   :param data: Must contain the token of the temp user. Example : {"token": "iamavalidtoken"}
+   :type data: dict
 
 
 .. py:function:: execute_actions_after_validation(data)
@@ -56,20 +53,16 @@ Module Contents
    After dataset validation, add a personal Acquisition Framework and Dataset
    so the user can add new datasets.
 
-   Parameters
-   ----------
-   user : dict
-       The user data
+   :param user: The user data
+   :type user: dict
 
 
 .. py:function:: inform_user(user)
 
    Send an email to inform the user that his account was validate.
 
-   Parameters
-   ----------
-   user : dict
-       The user data
+   :param user: The user data
+   :type user: dict
 
 
 .. py:function:: send_email_for_recovery(user)
@@ -77,10 +70,8 @@ Module Contents
    Send an email with the login of the role and the possibility to reset
    its password
 
-   Parameters
-   ----------
-   user : dict
-       The user data
+   :param user: The user data
+   :type user: dict
 
 
 .. py:function:: send_email_for_mail_change(new_mail: str, user: pypnusershub.db.models.User)

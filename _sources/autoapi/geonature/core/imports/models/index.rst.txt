@@ -52,17 +52,6 @@ Module Contents
    Bases: :py:obj:`geonature.core.gn_commons.models.TModules`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __mapper_args__
-
-
    .. py:method:: generate_module_url_for_source(source)
 
 
@@ -71,38 +60,24 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_errors_types'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: pk
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: category
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: name
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: description
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: level
-
-
-   .. py:method:: __str__()
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: ImportUserError
@@ -110,53 +85,41 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_user_errors'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: pk
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_import
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: imprt
 
 
    .. py:attribute:: id_type
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: type
 
 
    .. py:attribute:: column
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: rows
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_entity
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: entity
-
-
-   .. py:method:: __str__()
 
 
 .. py:class:: Destination
@@ -164,38 +127,32 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_destinations'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_destination
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: code
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: label
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: table_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: active
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
+
+
+   .. py:attribute:: allow_nomenclature_no_value
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: module
@@ -222,35 +179,25 @@ Module Contents
 
       Return a list of allowed destinations for a given user and an action.
 
-      Parameters
-      ----------
-      user : User, optional
-          The user to filter destinations for. If not provided, the current_user is used.
-      action : str
-          The action to filter destinations for. Possible values are 'C', 'R', 'U', 'V', 'E', 'D'.
+      :param user: The user to filter destinations for. If not provided, the current_user is used.
+      :type user: User, optional
+      :param action: The action to filter destinations for. Possible values are 'C', 'R', 'U', 'V', 'E', 'D'.
+      :type action: str
 
-      Returns
-      -------
-      allowed_destination : List of Destination
-          List of allowed destinations for the given user.
+      :returns: **allowed_destination** -- List of allowed destinations for the given user.
+      :rtype: List of Destination
 
 
 
    .. py:method:: filter_by_role(user: Optional[pypnusershub.db.models.User] = None, action_code: str = 'C', **kwargs)
-      :classmethod:
-
 
       Filter Destination by role.
 
-      Parameters
-      ----------
-      user : User, optional
-          The user to filter destinations for. If not provided, the current_user is used.
+      :param user: The user to filter destinations for. If not provided, the current_user is used.
+      :type user: User, optional
 
-      Returns
-      -------
-      sqlalchemy.sql.elements.BinaryExpression
-          A filter criterion for the ``id_destination`` column of the ``Destination`` table.
+      :returns: A filter criterion for the ``id_destination`` column of the ``Destination`` table.
+      :rtype: sqlalchemy.sql.elements.BinaryExpression
 
 
 
@@ -258,21 +205,14 @@ Module Contents
 
       Check if a user has the permissions to do an action on this destination.
 
-      Parameters
-      ----------
-      user : User, optional
-          The user to check the permission for. If not provided, the current_user is used.
-      action_code : str
-          The action to check the permission for. Possible values are 'C', 'R', 'U', 'V', 'E', 'D'.
+      :param user: The user to check the permission for. If not provided, the current_user is used.
+      :type user: User, optional
+      :param action_code: The action to check the permission for. Possible values are 'C', 'R', 'U', 'V', 'E', 'D'.
+      :type action_code: str
 
-      Returns
-      -------
-      bool
-          True if the user has the right to do the action on this destination, False otherwise.
+      :returns: True if the user has the right to do the action on this destination, False otherwise.
+      :rtype: bool
 
-
-
-   .. py:method:: __repr__()
 
 
 .. py:class:: BibThemes
@@ -280,38 +220,28 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_themes'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_theme
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: name_theme
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: fr_label_theme
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: eng_label_theme
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: desc_theme
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: order_theme
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
 .. py:class:: EntityField
@@ -319,47 +249,37 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_entity_field'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_entity
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: entity
 
 
    .. py:attribute:: id_field
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: field
 
 
    .. py:attribute:: desc_field
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_theme
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: theme
 
 
    .. py:attribute:: order_field
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: Entity
@@ -367,56 +287,51 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_entities'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_entity
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_destination
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: destination
 
 
    .. py:attribute:: code
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: label
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: order
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: validity_column
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: destination_table_schema
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: destination_table_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_unique_column
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_uuid_column
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_parent
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: parent
@@ -435,6 +350,7 @@ Module Contents
 
 
    .. py:attribute:: id_object
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: object
@@ -443,7 +359,26 @@ Module Contents
    .. py:method:: get_destination_table()
 
 
-   .. py:method:: __repr__()
+   .. py:method:: get_ancestors() -> List[Entity]
+
+      Ancestors of the entity, closest first.
+
+      :returns: The parent, grand-parent, etc. of the entity (e.g. ``[visit, site]`` for an
+                observation). Empty for a root entity.
+      :rtype: list of Entity
+
+
+
+   .. py:method:: is_descendant_of(other: Entity) -> bool
+
+      Tell whether the entity is a descendant of another one.
+
+      :param other: The potential ancestor.
+      :type other: Entity
+
+      :returns: True if ``other`` is the parent, grand-parent, etc. of the entity.
+      :rtype: bool
+
 
 
 .. py:class:: InstancePermissionMixin
@@ -456,22 +391,6 @@ Module Contents
 .. py:class:: TImports
 
    Bases: :py:obj:`InstancePermissionMixin`, :py:obj:`geonature.utils.env.db.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_imports'
-
-
-
-   .. py:attribute:: __table_args__
 
 
    .. py:attribute:: AVAILABLE_ENCODINGS
@@ -488,90 +407,117 @@ Module Contents
 
 
    .. py:attribute:: id_import
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_destination
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: destination
 
 
    .. py:attribute:: format_source_file
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: srid
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: separator
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: detected_separator
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: encoding
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: detected_encoding
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: full_file_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: date_create_import
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: date_update_import
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: date_end_import
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: source_count
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: erroneous_rows
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: statistics
+      :type:  sqlalchemy.orm.Mapped[Any]
 
 
    .. py:attribute:: date_min_data
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: date_max_data
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: uuid_autogenerated
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: altitude_autogenerated
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: authors
 
 
    .. py:attribute:: loaded
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: processed
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: source_file
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: columns
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: fieldmapping
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: contentmapping
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: observermapping
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: task_id
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: errors
@@ -592,10 +538,6 @@ Module Contents
    .. py:property:: has_closed_af
 
       Check if one AF of the import has been closed.
-      Returns
-      -------
-
-
 
 
    .. py:method:: raise_on_closed_af()
@@ -617,22 +559,6 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_import_datasets'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_import
 
 
@@ -650,74 +576,74 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_fields'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_field
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_destination
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: destination
 
 
    .. py:attribute:: name_field
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: source_field
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: dest_field
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: fr_label
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: eng_label
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: type_field
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: type_field_params
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: mandatory
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: autogenerated
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: mnemonique
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: nomenclature_type
 
 
    .. py:attribute:: display
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: multi
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: optional_conditions
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: mandatory_conditions
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: entities
@@ -729,9 +655,6 @@ Module Contents
    .. py:property:: dest_column
 
 
-   .. py:method:: __repr__()
-
-
 .. py:data:: cor_role_mapping
 
 .. py:class:: MappingTemplate
@@ -739,47 +662,34 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_mappings'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_destination
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: destination
 
 
    .. py:attribute:: label
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: type
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: active
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: public
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:property:: cruved
-
-
-   .. py:attribute:: __mapper_args__
 
 
    .. py:attribute:: owners
@@ -797,20 +707,16 @@ Module Contents
 
    Convert optional conditions into a JSON schema.
 
-   Parameters
-   ----------
-   name_field : str
-       The name of the field.
-   optional_conditions : Iterable[str]
-       The optional conditions.
+   :param name_field: The name of the field.
+   :type name_field: str
+   :param optional_conditions: The optional conditions.
+   :type optional_conditions: Iterable[str]
 
-   Returns
-   -------
-   dict
-       The JSON schema.
+   :returns: The JSON schema.
+   :rtype: dict
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The JSON schema is created to ensure that if any of the optional conditions is not provided,
    the name_field is required.
 
@@ -819,19 +725,15 @@ Module Contents
 
    Get all BibFields associated with a given entity.
 
-   Parameters
-   ----------
-   entity : Entity
-       The entity to get the fields for.
-   columns : Optional[List[str]], optional
-       The columns to retrieve. If None, all columns are retrieved.
-   optional_where_clause : Optional[Any], optional
-       An optional where clause to apply to the query.
+   :param entity: The entity to get the fields for.
+   :type entity: Entity
+   :param columns: The columns to retrieve. If None, all columns are retrieved.
+   :type columns: Optional[List[str]], optional
+   :param optional_where_clause: An optional where clause to apply to the query.
+   :type optional_where_clause: Optional[Any], optional
 
-   Returns
-   -------
-   List[BibFields]
-       The BibFields associated with the given entity.
+   :returns: The BibFields associated with the given entity.
+   :rtype: List[BibFields]
 
 
 .. py:class:: FieldMapping
@@ -839,29 +741,12 @@ Module Contents
    Bases: :py:obj:`MappingTemplate`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_fieldmappings'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: values
-
-
-   .. py:attribute:: __mapper_args__
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:method:: validate_values(field_mapping_json, destination=None)
@@ -870,15 +755,10 @@ Module Contents
 
       Validate the field mapping values returned by the client form.
 
-      Parameters
-      ----------
-      field_mapping_json : dict
-          The field mapping values.
+      :param field_mapping_json: The field mapping values.
+      :type field_mapping_json: dict
 
-      Raises
-      ------
-      ValueError
-          If the field mapping values are invalid.
+      :raises ValueError: If the field mapping values are invalid.
 
 
 
@@ -887,29 +767,12 @@ Module Contents
    Bases: :py:obj:`MappingTemplate`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_contentmappings'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: values
-
-
-   .. py:attribute:: __mapper_args__
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:method:: validate_values(values, destination=None)
@@ -922,29 +785,12 @@ Module Contents
    Bases: :py:obj:`MappingTemplate`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_observermappings'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: values
-
-
-   .. py:attribute:: __mapper_args__
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:method:: validate_values(values, destination=None)

@@ -22,47 +22,39 @@ Module Contents
 
 .. py:class:: VmCorTaxonPhenology
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'vm_cor_taxon_phenology'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: cd_ref
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: doy_min
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: doy_max
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_nomenclature_life_stage
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: extreme_altitude_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: calculated_altitude_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: extreme_altitude_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: calculated_altitude_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_life_stage
@@ -70,95 +62,79 @@ Module Contents
 
 .. py:class:: VmValidProfiles
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'vm_valid_profiles'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: cd_ref
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: valid_distribution
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: altitude_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: altitude_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: first_valid_data
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: last_valid_data
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: count_valid_data
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: active_life_stage
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
 .. py:class:: VConsistencyData
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'v_consistancy_data'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: synthese
 
 
    .. py:attribute:: id_sinp
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: cd_ref
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: valid_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: valid_distribution
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: valid_phenology
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: valid_altitude
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: valid_status
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:method:: score()
@@ -169,148 +145,126 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'v_synthese_for_profiles'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: synthese
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nom_cite
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: cd_ref
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nom_valide
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_rang
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: date_min
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: date_max
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: the_geom_local
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: the_geom_4326
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: altitude_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: altitude_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_life_stage
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_life_stage
 
 
    .. py:attribute:: id_nomenclature_valid_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_valid_status
 
 
    .. py:attribute:: spatial_precision
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: temporal_precision_days
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: active_life_stage
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: distance
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
 .. py:class:: TParameters
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_parameters'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_parameter
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: desc
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: value
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: CorTaxonParameters
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_taxons_parameters'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: spatial_precision
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: temporal_precision_days
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: active_life_stage
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 

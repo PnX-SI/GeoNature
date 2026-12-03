@@ -49,7 +49,9 @@ Module Contents
    :query str code_area_type: Type area code (ref_geo.bib_areas_types.type_code)
    :query int id_area: Id of area (ref_geo.l_areas.id_area)
    :query int cd_nom: taxon code (taxonomie.taxref.cd_nom)
+
    Those three parameters can be multiples
+
    :returns: Array<dict<VColorAreaTaxon>>
 
 
@@ -63,7 +65,7 @@ Module Contents
 
    :query str search_name: the search name (use sql ilike statement and puts "%" for spaces)
    :query str regne: filter with kingdom
-   :query str group2_inpn : filter with INPN group 2
+   :query str group2_inpn: filter with INPN group 2
 
 
 .. py:function:: get_taxon_tree()

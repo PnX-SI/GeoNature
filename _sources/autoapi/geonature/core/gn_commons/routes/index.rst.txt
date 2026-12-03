@@ -22,13 +22,13 @@ Functions
    geonature.core.gn_commons.routes.get_module
    geonature.core.gn_commons.routes.get_parameters_list
    geonature.core.gn_commons.routes.get_one_parameter
-   geonature.core.gn_commons.routes._get_additional_fields
    geonature.core.gn_commons.routes.get_additional_fields
    geonature.core.gn_commons.routes.get_t_mobile_apps
    geonature.core.gn_commons.routes.api_get_id_table_location
    geonature.core.gn_commons.routes.list_places
    geonature.core.gn_commons.routes.add_place
    geonature.core.gn_commons.routes.delete_place
+   geonature.core.gn_commons.routes.send_mail_to_user
 
 
 Module Contents
@@ -59,8 +59,6 @@ Module Contents
 
 .. py:function:: get_one_parameter(param_name, id_org=None)
 
-.. py:function:: _get_additional_fields(id_dataset=None, module_code=None, object_code=None)
-
 .. py:function:: get_additional_fields()
 
 .. py:function:: get_t_mobile_apps()
@@ -80,4 +78,6 @@ Module Contents
 .. py:function:: add_place()
 
 .. py:function:: delete_place(id_place)
+
+.. py:function:: send_mail_to_user(id_user: int)
 

@@ -64,12 +64,12 @@ Module Contents
 
    class for building synthese query and manage join
 
-   Attributes:
-       query: SQLA select object
-       filters: dict of query string filters
-       model: a SQLA model
-       _already_joined_table: (private) a list of already joined table. Auto build with 'add_join' method
-       query_joins = SQLA Join object
+   :ivar query: SQLA select object
+   :ivar filters: dict of query string filters
+   :ivar model: a SQLA model
+   :ivar _already_joined_table: (private) a list of already joined table. Auto build with 'add_join' method
+   :ivar query_joins = SQLA Join object:
+
 
 
    .. py:attribute:: query
@@ -82,11 +82,6 @@ Module Contents
 
 
    .. py:attribute:: model
-
-
-   .. py:attribute:: _already_joined_table
-      :value: []
-
 
 
    .. py:attribute:: query_joins
@@ -130,11 +125,13 @@ Module Contents
    .. py:method:: filter_taxonomy()
 
       Filters the query with taxonomic attributes
-      Parameters:
-          - q (SQLAchemyQuery): an SQLAchemy query
-          - filters (dict): a dict of filter
-      Returns:
-          -Tuple: the SQLAlchemy query and the filter dictionnary
+      :param - q: an SQLAchemy query
+      :type - q: SQLAchemyQuery
+      :param - filters: a dict of filter
+      :type - filters: dict
+
+      :returns: the SQLAlchemy query and the filter dictionnary
+      :rtype: -Tuple
 
 
 
@@ -156,29 +153,32 @@ Module Contents
 
       Apply CRUVED, taxonomy and other filters.
 
-      Parameters
-      ----------
-      user: str
-          User filtered by CRUVED.
+      :param user: User filtered by CRUVED.
+      :type user: str
 
-      Returns
-      -------
-      sqlalchemy.orm.query.Query.filter
-          Combined filter to apply.
+      :returns: Combined filter to apply.
+      :rtype: sqlalchemy.orm.query.Query.filter
 
 
 
-   .. py:method:: build_bdc_status_filters(protection_status_value, red_list_filters)
+   .. py:method:: build_bdc_status_filters(protection_status_filters, red_list_filters)
 
       Create subquery for bdc_status filters
 
       Objectif : filtrer les données ayant :
         - les statuts du type demandé par l'utilisateur
-        - les status s'appliquent bien sur la zone géographique de la donnée (c-a-d le département)
+        - les statuts s'appliquent bien sur la zone géographique de la donnée (c-a-d le département)
 
-      Idée de façon à limiter le nombre de sous requêtes (le nombre de status demandé ne dégrade pas les performances),
-          la liste des status selectionnés par l'utilisateur s'appliquant à l'observation est
-          aggrégée de façon à tester le nombre puis jointer sur le département de la donnée
+      Idée pour limiter le nombre de sous-requêtes (le nombre de statuts demandés ne dégrade pas les performances) :
+          les couples (taxon, zone d'application) sont groupés puis comptés, de sorte que la
+          jointure sur le département de la donnée soit une simple égalité, indexable
+
+      Chaque groupe de filtre (un champ "<id>_protection_status", ou une catégorie de liste
+      rouge) peut être satisfait par plusieurs valeurs (ex: "PN" ou "PD" pour un même champ
+      "Taxons protégés") : les valeurs d'un même groupe sont donc en OR entre elles, tandis que
+      les groupes entre eux sont en AND. Pour cela, chaque ligne de texte trouvée est étiquetée
+      (`group_label`) avec le groupe qu'elle satisfait, et c'est ce label (et non le
+      `cd_type_statut` brut) qui sert à compter les conditions satisfaites.
 
 
 

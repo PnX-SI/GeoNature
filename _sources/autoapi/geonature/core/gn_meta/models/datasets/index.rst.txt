@@ -20,95 +20,99 @@ Module Contents
    Bases: :py:obj:`geonature.core.gn_meta.models.commons.db.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_datasets'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_dataset
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: unique_dataset_id
+      :type:  geonature.core.gn_meta.models.commons.Mapped[Any]
 
 
    .. py:attribute:: id_acquisition_framework
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: acquisition_framework
 
 
    .. py:attribute:: dataset_name
+      :type:  geonature.core.gn_meta.models.commons.Mapped[str]
 
 
    .. py:attribute:: dataset_shortname
+      :type:  geonature.core.gn_meta.models.commons.Mapped[str]
 
 
    .. py:attribute:: dataset_desc
+      :type:  geonature.core.gn_meta.models.commons.Mapped[str]
 
 
    .. py:attribute:: id_nomenclature_data_type
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: keywords
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[str]]
 
 
    .. py:attribute:: marine_domain
+      :type:  geonature.core.gn_meta.models.commons.Mapped[bool]
 
 
    .. py:attribute:: terrestrial_domain
-
-
-   .. py:attribute:: id_nomenclature_dataset_objectif
+      :type:  geonature.core.gn_meta.models.commons.Mapped[bool]
 
 
    .. py:attribute:: bbox_west
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[float]]
 
 
    .. py:attribute:: bbox_east
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[float]]
 
 
    .. py:attribute:: bbox_south
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[float]]
 
 
    .. py:attribute:: bbox_north
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[float]]
 
 
    .. py:attribute:: id_nomenclature_collecting_method
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: id_nomenclature_data_origin
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: id_nomenclature_source_status
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: id_nomenclature_resource_type
+      :type:  geonature.core.gn_meta.models.commons.Mapped[int]
 
 
    .. py:attribute:: meta_create_date
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.datetime.datetime]
 
 
    .. py:attribute:: meta_update_date
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[geonature.core.gn_meta.models.commons.datetime.datetime]]
 
 
    .. py:attribute:: active
+      :type:  geonature.core.gn_meta.models.commons.Mapped[bool]
 
 
    .. py:attribute:: validable
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[bool]]
 
 
    .. py:attribute:: id_digitizer
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[int]]
 
 
    .. py:attribute:: digitizer
@@ -118,18 +122,17 @@ Module Contents
 
 
    .. py:attribute:: id_taxa_list
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[int]]
 
 
    .. py:attribute:: modules
 
 
    .. py:attribute:: additional_data
+      :type:  geonature.core.gn_meta.models.commons.Mapped[geonature.core.gn_meta.models.commons.Optional[Any]]
 
 
    .. py:attribute:: nomenclature_data_type
-
-
-   .. py:attribute:: nomenclature_dataset_objectif
 
 
    .. py:attribute:: nomenclature_collecting_method
@@ -142,6 +145,9 @@ Module Contents
 
 
    .. py:attribute:: nomenclature_resource_type
+
+
+   .. py:attribute:: cor_objectifs
 
 
    .. py:attribute:: cor_territories
@@ -168,9 +174,6 @@ Module Contents
 
 
 
-   .. py:method:: __str__()
-
-
    .. py:method:: get_id(uuid_dataset)
       :staticmethod:
 
@@ -181,37 +184,19 @@ Module Contents
 
 
 
-   .. py:method:: _get_read_scope(user=None)
-      :classmethod:
-
-
-
-   .. py:method:: _get_create_scope(module_code, user=None, object_code=None)
-      :classmethod:
-
-
-
    .. py:method:: filter_by_scope(scope, *, query, user=None)
-      :classmethod:
-
 
 
    .. py:method:: filter_by_params(params={}, *, _af_search=True, query=None)
-      :classmethod:
-
 
 
    .. py:method:: filter_by_readable(query, user=None)
-      :classmethod:
-
 
       Return the datasets where the user has autorization via its CRUVED
 
 
 
    .. py:method:: filter_by_creatable(module_code, *, query, user=None, object_code=None)
-      :classmethod:
-
 
       Return all dataset where user have read rights minus those who user to not have
       create rigth
@@ -219,8 +204,6 @@ Module Contents
 
 
    .. py:method:: filter_by_areas(areas, *, query)
-      :classmethod:
-
 
 
    .. py:method:: nb_observations()

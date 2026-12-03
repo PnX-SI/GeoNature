@@ -19,22 +19,19 @@ Module Contents
 
    Concatenates date and time columns to form datetime columns.
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The input DataFrame.
-   datetime_min_col : str
-       The column name for the minimum datetime.
-   datetime_max_col : str
-       The column name for the maximum datetime.
-   date_min_col : str
-       The column name for the minimum date.
-   date_max_col : str, optional
-       The column name for the maximum date.
-   hour_min_col : str, optional
-       The column name for the minimum hour.
-   hour_max_col : str, optional
-       The column name for the maximum hour.
-
+   :param df: The input DataFrame.
+   :type df: pandas.DataFrame
+   :param datetime_min_col: The column name for the minimum datetime.
+   :type datetime_min_col: str
+   :param datetime_max_col: The column name for the maximum datetime.
+   :type datetime_max_col: str
+   :param date_min_col: The column name for the minimum date.
+   :type date_min_col: str
+   :param date_max_col: The column name for the maximum date.
+   :type date_max_col: str, optional
+   :param hour_min_col: The column name for the minimum hour.
+   :type hour_min_col: str, optional
+   :param hour_max_col: The column name for the maximum hour.
+   :type hour_max_col: str, optional
 
 

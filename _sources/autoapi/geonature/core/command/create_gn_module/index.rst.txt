@@ -20,25 +20,19 @@ Module Contents
 
    Command definition to install a GeoNature module
 
-   Parameters
-   ----------
-   x_arg : list
-       additional arguments
-   module_path : str
-       path of the module directory
-   module_code : str
-       code of the module, deprecated in future release
-   build : boolean
-       is the frontend rebuild
-   upgrade_db : boolean
-       migrate the revision associated with the module
+   :param x_arg: additional arguments
+   :type x_arg: list
+   :param module_path: path of the module directory
+   :type module_path: str
+   :param module_code: code of the module, deprecated in future release
+   :type module_code: str
+   :param build: is the frontend rebuild
+   :type build: boolean
+   :param upgrade_db: migrate the revision associated with the module
+   :type upgrade_db: boolean
 
-   Raises
-   ------
-   ClickException
-       No module found with the given module code
-   ClickException
-       No module code was detected in the code
+   :raises ClickException: No module found with the given module code
+   :raises ClickException: No module code was detected in the code
 
 
 .. py:function:: upgrade_modules_db(directory, sql, tag, x_arg, module_codes)

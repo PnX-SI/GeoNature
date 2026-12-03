@@ -42,58 +42,61 @@ Module Contents
    Checks if the provided wkt is inside the area defined
    by id_area.
 
-   Parameters
-   ----------
-   wkt : str
-       geometry to check if inside the area
-   id_area : int
-       id to get the area in ref_geo.l_areas
-   wkt_srid : str
-       srid of the provided wkt
+   :param wkt: geometry to check if inside the area
+   :type wkt: str
+   :param id_area: id to get the area in ref_geo.l_areas
+   :type id_area: int
+   :param wkt_srid: srid of the provided wkt
+   :type wkt_srid: str
 
 
 .. py:function:: check_geometry(df: pandas.DataFrame, file_srid: int, geom_4326_field: geonature.core.imports.models.BibFields, geom_local_field: geonature.core.imports.models.BibFields, wkt_field: geonature.core.imports.models.BibFields = None, latitude_field: geonature.core.imports.models.BibFields = None, longitude_field: geonature.core.imports.models.BibFields = None, codecommune_field: geonature.core.imports.models.BibFields = None, codemaille_field: geonature.core.imports.models.BibFields = None, codedepartement_field: geonature.core.imports.models.BibFields = None, id_area: int = None)
 
    What this check do:
+
    - check there is at least a wkt, a x/y or a code defined for each row. If multiple are defined, we use this priority:
-   `wkt > x/y> code`
+     ``wkt > x/y > code``
      (report NO-GEOM if there are not, or MULTIPLE_GEO_INFO_WARNING if several are defined)
    - set geom_local or geom_4326 or both (depending of file_srid) from wkt or x/y
+
      - check wkt validity
      - check x/y validity
+
    - check wkt & x/y bounding box
+
    What this check does not do (done later in SQL):
+
    - set geom_4326 & geom_local from code
+
      - verify code validity
+
    - set geom_4326 from geom_local, or reciprocally, depending of file_srid
    - set geom_point
    - check geom validity (ST_IsValid)
+
    FIXME: area from code are never checked in bounding box!
 
-   Parameters
-   ----------
-   df : pandas.DataFrame
-       The dataframe to check
-   file_srid : int
-       The srid of the file
-   geom_4326_field : BibFields
-       The column in the dataframe that contains geometries in SRID 4326
-   geom_local_field : BibFields
-       The column in the dataframe that contains geometries in the SRID of the area
-   wkt_field : BibFields, optional
-       The column in the dataframe that contains geometries' WKT
-   latitude_field : BibFields, optional
-       The column in the dataframe that contains latitudes
-   longitude_field : BibFields, optional
-       The column in the dataframe that contains longitudes
-   codecommune_field : BibFields, optional
-       The column in the dataframe that contains commune codes
-   codemaille_field : BibFields, optional
-       The column in the dataframe that contains maille codes
-   codedepartement_field : BibFields, optional
-       The column in the dataframe that contains departement codes
-   id_area : int, optional
-       The id of the area to check if the geometry is inside (Not Implemented)
-
+   :param df: The dataframe to check
+   :type df: pandas.DataFrame
+   :param file_srid: The srid of the file
+   :type file_srid: int
+   :param geom_4326_field: The column in the dataframe that contains geometries in SRID 4326
+   :type geom_4326_field: BibFields
+   :param geom_local_field: The column in the dataframe that contains geometries in the SRID of the area
+   :type geom_local_field: BibFields
+   :param wkt_field: The column in the dataframe that contains geometries' WKT
+   :type wkt_field: BibFields, optional
+   :param latitude_field: The column in the dataframe that contains latitudes
+   :type latitude_field: BibFields, optional
+   :param longitude_field: The column in the dataframe that contains longitudes
+   :type longitude_field: BibFields, optional
+   :param codecommune_field: The column in the dataframe that contains commune codes
+   :type codecommune_field: BibFields, optional
+   :param codemaille_field: The column in the dataframe that contains maille codes
+   :type codemaille_field: BibFields, optional
+   :param codedepartement_field: The column in the dataframe that contains departement codes
+   :type codedepartement_field: BibFields, optional
+   :param id_area: The id of the area to check if the geometry is inside (Not Implemented)
+   :type id_area: int, optional
 
 

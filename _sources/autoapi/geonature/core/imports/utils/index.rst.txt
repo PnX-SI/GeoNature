@@ -31,12 +31,15 @@ Functions
    geonature.core.imports.utils.detect_separator
    geonature.core.imports.utils.preprocess_value
    geonature.core.imports.utils.insert_import_data_in_transient_table
+   geonature.core.imports.utils.analyze_transient_table
    geonature.core.imports.utils.build_fieldmapping
    geonature.core.imports.utils.load_transient_data_in_dataframe
    geonature.core.imports.utils.update_transient_data_from_dataframe
    geonature.core.imports.utils.generate_pdf_from_template
    geonature.core.imports.utils.get_mapping_data
    geonature.core.imports.utils.get_required
+   geonature.core.imports.utils.get_not_nullable_columns
+   geonature.core.imports.utils.get_line_no_batches
    geonature.core.imports.utils.compute_bounding_box
    geonature.core.imports.utils.get_constant_value_from_mapping
 
@@ -83,164 +86,138 @@ Module Contents
 
    Clean an import at a specific step.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to clean.
-   step : ImportStep
-       The step at which to clean the import.
-
+   :param imprt: The import to clean.
+   :type imprt: TImports
+   :param step: The step at which to clean the import.
+   :type step: ImportStep
 
 
 .. py:function:: get_file_size(file_: IO) -> int
 
    Get the size of a file in bytes.
 
-   Parameters
-   ----------
-   file_ : IO
-       The file to get the size of.
+   :param file_: The file to get the size of.
+   :type file_: IO
 
-   Returns
-   -------
-   int
-       The size of the file in bytes.
-
+   :returns: The size of the file in bytes.
+   :rtype: int
 
 
 .. py:function:: detect_encoding(file_: IO) -> str
 
    Detects the encoding of a file.
 
-   Parameters
-   ----------
-   file_ : IO
-       The file to detect the encoding of.
+   :param file_: The file to detect the encoding of.
+   :type file_: IO
 
-   Returns
-   -------
-   str
-       The detected encoding. If no encoding is detected, then "UTF-8" is returned.
-
+   :returns: The detected encoding. If no encoding is detected, then "UTF-8" is returned.
+   :rtype: str
 
 
 .. py:function:: detect_separator(file_: IO, encoding: str) -> Optional[str]
 
    Detects the delimiter used in a CSV file.
 
-   Parameters
-   ----------
-   file_ : IO
-       The file object to detect the delimiter of.
-   encoding : str
-       The encoding of the file.
+   :param file_: The file object to detect the delimiter of.
+   :type file_: IO
+   :param encoding: The encoding of the file.
+   :type encoding: str
 
-   Returns
-   -------
-   Optional[str]
-       The delimiter used in the file, or None if no delimiter is detected.
+   :returns: The delimiter used in the file, or None if no delimiter is detected.
+   :rtype: Optional[str]
 
-   Raises
-   ------
-   BadRequest
-       If the file starts with no column names.
-
+   :raises BadRequest: If the file starts with no column names.
 
 
 .. py:function:: preprocess_value(imprt: geonature.core.imports.models.TImports, dataframe: pandas.DataFrame, field: geonature.core.imports.models.BibFields, source_col: Optional[Union[str, List[str]]], constant_value: Optional[Any]) -> pandas.Series
 
    Preprocesses values in a DataFrame depending if the field contains multiple values (e.g. additional_data) or not.
 
-   Parameters
-   ----------
-   dataframe : pd.DataFrame
-       The DataFrame to preprocess the value of.
-   field : BibFields
-       The field to preprocess.
-   source_col : str
-       The column to preprocess.
+   :param dataframe: The DataFrame to preprocess the value of.
+   :type dataframe: pd.DataFrame
+   :param field: The field to preprocess.
+   :type field: BibFields
+   :param source_col: The column to preprocess.
+   :type source_col: str
 
-   Returns
-   -------
-   pd.Series
-       The preprocessed value.
-
+   :returns: The preprocessed value.
+   :rtype: pd.Series
 
 
 .. py:function:: insert_import_data_in_transient_table(imprt: geonature.core.imports.models.TImports) -> int
 
    Insert the data from the import file into the transient table.
 
-   Parameters
-   ----------
-   imprt : TImports
-       current import
+   :param imprt: current import
+   :type imprt: TImports
 
-   Returns
-   -------
-   int
-       The last line number of the import file that was inserted.
+   :returns: The last line number of the import file that was inserted.
+   :rtype: int
+
+
+.. py:function:: analyze_transient_table(imprt: geonature.core.imports.models.TImports) -> None
+
+   Update the PostgreSQL statistics of the transient table of an import destination.
+
+   :param imprt: The import whose data have just been loaded in the transient table.
+   :type imprt: TImports
+
+   .. rubric:: Notes
+
+   The transient table is emptied at the end of each import, so its statistics often say it
+   is empty (e.g. after an autovacuum) while thousands of rows have just been loaded. The
+   query planner then chooses plans suited to an empty table (nested loops, no index), which
+   makes the checks and the insertion queries (self-joins on the transient table) very slow.
 
 
 .. py:function:: build_fieldmapping(imprt: geonature.core.imports.models.TImports, columns: Iterable[Any]) -> Tuple[Dict[str, Dict[str, Any]], List[str]]
 
    Build a dictionary that maps the source column names to the corresponding field and values.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   columns : Iterable[Any]
-       The columns to map.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param columns: The columns to map.
+   :type columns: Iterable[Any]
 
-   Returns
-   -------
-   tuple
-       A tuple containing a dictionary that maps the source column names to the corresponding field and values,
-       and a list of the used columns.
-
+   :returns: A tuple containing a dictionary that maps the source column names to the corresponding field and values,
+             and a list of the used columns.
+   :rtype: tuple
 
 
 .. py:function:: load_transient_data_in_dataframe(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, source_cols: list, offset: int = None, limit: int = None)
 
    Load data from the transient table into a pandas dataframe.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to load.
-   entity : Entity
-       The entity to load.
-   source_cols : list
-       The columns to load from the transient table.
-   offset : int, optional
-       The number of rows to skip.
-   limit : int, optional
-       The maximum number of rows to load.
+   :param imprt: The import to load.
+   :type imprt: TImports
+   :param entity: The entity to load.
+   :type entity: Entity
+   :param source_cols: The columns to load from the transient table.
+   :type source_cols: list
+   :param offset: The number of rows to skip.
+   :type offset: int, optional
+   :param limit: The maximum number of rows to load.
+   :type limit: int, optional
 
-   Returns
-   -------
-   pandas.DataFrame
-       The dataframe containing the loaded data.
+   :returns: The dataframe containing the loaded data.
+   :rtype: pandas.DataFrame
 
 
 .. py:function:: update_transient_data_from_dataframe(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, updated_cols: Set[str], dataframe: pandas.DataFrame)
 
    Update the transient table with the data from the dataframe.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to update.
-   entity : Entity
-       The entity to update.
-   updated_cols : list
-       The columns to update.
-   df : pandas.DataFrame
-       The dataframe to use for the update.
+   :param imprt: The import to update.
+   :type imprt: TImports
+   :param entity: The entity to update.
+   :type entity: Entity
+   :param updated_cols: The columns to update.
+   :type updated_cols: list
+   :param df: The dataframe to use for the update.
+   :type df: pandas.DataFrame
 
-   Notes
-   -----
+   .. rubric:: Notes
+
    The dataframe must have the columns 'id_import' and 'line_no'.
 
 
@@ -248,67 +225,87 @@ Module Contents
 
    Generate a PDF document from a template.
 
-   Parameters
-   ----------
-   template : str
-       The name of the template file to use.
-   data : Any
-       The data to pass to the template.
+   :param template: The name of the template file to use.
+   :type template: str
+   :param data: The data to pass to the template.
+   :type data: Any
 
-   Returns
-   -------
-   bytes
-       The PDF document as bytes.
+   :returns: The PDF document as bytes.
+   :rtype: bytes
 
 
 .. py:function:: get_mapping_data(import_: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity)
 
    Get the mapping data for a given import and entity.
 
-   Parameters
-   ----------
-   import_ : TImports
-       The import to get the mapping data for.
-   entity : Entity
-       The entity to get the mapping data for.
+   :param import_: The import to get the mapping data for.
+   :type import_: TImports
+   :param entity: The entity to get the mapping data for.
+   :type entity: Entity
 
-   Returns
-   -------
-   fields : dict
-       A dictionary with the all fields associated with an entity (check gn_imports.bib_fields). This dictionary is keyed by the name field and valued by the corresponding BibField object.
-   selected_fields : dict
-       In the same format as fields, but only the fields contained in the mapping.
-   source_cols : list
-       List of fields to load in dataframe, mainly source column of non-nomenclature fields
+   :returns: * **fields** (*dict*) -- A dictionary with the all fields associated with an entity (check gn_imports.bib_fields). This dictionary is keyed by the name field and valued by the corresponding BibField object.
+             * **selected_fields** (*dict*) -- In the same format as fields, but only the fields contained in the mapping.
+             * **source_cols** (*list*) -- List of fields to load in dataframe, mainly source column of non-nomenclature fields
 
 
 .. py:function:: get_required(import_: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity)
+
+.. py:function:: get_not_nullable_columns(table: sqlalchemy.Table) -> Set[str]
+
+   Get the columns of a destination table which must be given a value on insert.
+
+   :param table: The destination table (e.g. ``Entity.get_destination_table()`` or a model
+                 ``__table__``).
+   :type table: sqlalchemy.Table
+
+   :returns: Names of the columns which are NOT NULL and have no default value (nor sequence), and are
+             not part of the primary key. The constraints are read from the database schema since the
+             models may declare a NOT NULL column as nullable.
+   :rtype: set of str
+
+
+.. py:function:: get_line_no_batches(imprt: geonature.core.imports.models.TImports, batch_size: int) -> List[Tuple[int, int]]
+
+   Compute the line number ranges used to insert the transient data by batches.
+
+   :param imprt: The import to insert in its destination.
+   :type imprt: TImports
+   :param batch_size: Number of lines per batch (``IMPORT.INSERT_BATCH_SIZE``).
+   :type batch_size: int
+
+   :returns: ``(min_line_no, max_line_no)`` ranges, to be used as
+             ``min_line_no <= line_no < max_line_no``.
+   :rtype: list of tuple of int
+
+   .. rubric:: Notes
+
+   ``line_no`` is the line number in the imported file: the header is line 1, so data lines
+   go from 2 to ``source_count + 1``. Ranges must therefore cover ``[0, source_count + 2)``,
+   otherwise the last line(s) of the file are never inserted (e.g. when ``source_count`` is a
+   multiple of ``batch_size``, or a multiple minus one).
+
 
 .. py:function:: compute_bounding_box(imprt: geonature.core.imports.models.TImports, geom_entity_code: str, geom_4326_field_name__transient: str, geom_4326_field_name__destination: str, *, child_entity_code: str = None, transient_where_clause=None, destination_where_clause=None)
 
    Compute the bounding box of an entity with a geometry in the given import, based on its
    entities tree (e.g. Station -> Habitat; Site -> Visite -> Observation).
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to get the bounding box of.
-   geom_entity_code : str
-       The code of the entity that contains the geometry.
-   geom_4326_field_name : str
-       The name of the column in the geom entity table that contains the geometry.
-   child_entity_code : str, optional
-       The code of the last child entity (of the geom entity) to consider when computing the bounding box. If not given,
-       bounding-box will be computed only on the geom entity.
-   transient_where_clause : sqlalchemy.sql.elements.BooleanClauseList, optional
-       A where clause to apply to the query when computing the bounding box of a processed import.
-   destination_where_clause : sqlalchemy.sql.elements.BooleanClauseList, optional
-       A where clause to apply to the query when computing the bounding box of a finished import.
+   :param imprt: The import to get the bounding box of.
+   :type imprt: TImports
+   :param geom_entity_code: The code of the entity that contains the geometry.
+   :type geom_entity_code: str
+   :param geom_4326_field_name: The name of the column in the geom entity table that contains the geometry.
+   :type geom_4326_field_name: str
+   :param child_entity_code: The code of the last child entity (of the geom entity) to consider when computing the bounding box. If not given,
+                             bounding-box will be computed only on the geom entity.
+   :type child_entity_code: str, optional
+   :param transient_where_clause: A where clause to apply to the query when computing the bounding box of a processed import.
+   :type transient_where_clause: sqlalchemy.sql.elements.BooleanClauseList, optional
+   :param destination_where_clause: A where clause to apply to the query when computing the bounding box of a finished import.
+   :type destination_where_clause: sqlalchemy.sql.elements.BooleanClauseList, optional
 
-   Returns
-   -------
-   valid_bbox : dict
-       The bounding box of all entities in the given import, in GeoJSON format.
+   :returns: **valid_bbox** -- The bounding box of all entities in the given import, in GeoJSON format.
+   :rtype: dict
 
 
 .. py:function:: get_constant_value_from_mapping(mapping: Optional[dict], default_value: Any) -> Any

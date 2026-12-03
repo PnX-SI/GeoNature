@@ -25,7 +25,7 @@ Module Contents
 
 .. py:data:: observer_info_routes
 
-.. py:function:: observer_stats(scope, observer)
+.. py:function:: observer_stats(scope)
 
    Return stats for a specific taxon
 

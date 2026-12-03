@@ -24,7 +24,7 @@ Prérequis
 
 - Ressources minimum serveur :
 
-  - Un serveur Debian 11, 12 ou 13, architecture 64-bits
+  - Un serveur Debian 12 ou 13, architecture 64-bits
   - 4 Go RAM (6 Go conseillé)
   - 20 Go d’espace disque
 
@@ -108,6 +108,7 @@ Commencer la procédure en se connectant au serveur en SSH avec l'utilisateur li
         .. code:: shell
       
           chmod 755 /home/geonatureadmin
+
 * Pour la suite du processus d’installation, on utilisera l'utilisateur non privilégié nouvellement créé. Si besoin d'éxecuter des commandes avec les droits d'administrateur, on les précèdera de ``sudo``.
 
   Il est d'ailleurs possible renforcer la sécurité du serveur en bloquant la connexion SSH au serveur avec ``root``. Voir https://docs.ovh.com/fr/vps/conseils-securisation-vps/ pour plus d'informations sur le sécurisation du serveur.
@@ -126,6 +127,8 @@ Commencer la procédure en se connectant au serveur en SSH avec l'utilisateur li
 .. _installation-standalone:
 
 .. include:: installation-standalone.rst
+
+.. _installation-docker:
 
 .. include:: installation-docker.rst
 

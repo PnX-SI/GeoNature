@@ -18,10 +18,19 @@ Module Contents
 
 .. py:function:: init_rows_validity(imprt: geonature.core.imports.models.TImports, dataset_name_field: str = 'id_dataset')
 
+   Initialize the validity columns of the transient rows of an import.
+
    Validity columns are three-states:
-     - None: the row does not contains data for the given entity
-     - False: the row contains data for the given entity, but data are erroneous
-     - True: the row contains data for the given entity, and data are valid
+
+   - None: the row does not contain data for the given entity
+   - False: the row contains data for the given entity, but data are erroneous
+   - True: the row contains data for the given entity, and data are valid
+
+   :param imprt: The import whose rows are initialized.
+   :type imprt: TImports
+   :param dataset_name_field: Name of the dataset field, ignored to identify entities (it is shared by every
+                              entity), by default "id_dataset".
+   :type dataset_name_field: str, optional
 
 
 .. py:function:: check_orphan_rows(imprt: geonature.core.imports.models.TImports)

@@ -22,6 +22,7 @@ Submodules
    /autoapi/geonature/core/health/index
    /autoapi/geonature/core/imports/index
    /autoapi/geonature/core/notifications/index
+   /autoapi/geonature/core/schemas/index
    /autoapi/geonature/core/sensitivity/index
    /autoapi/geonature/core/taxonomie/index
    /autoapi/geonature/core/users/index

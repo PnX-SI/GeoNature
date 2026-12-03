@@ -4,6 +4,14 @@ geonature.core.imports.checks.sql.extra
 .. py:module:: geonature.core.imports.checks.sql.extra
 
 
+Attributes
+----------
+
+.. autoapisummary::
+
+   geonature.core.imports.checks.sql.extra.FUNCTION_MAX_ARGUMENTS
+
+
 Functions
 ---------
 
@@ -22,6 +30,7 @@ Functions
    geonature.core.imports.checks.sql.extra.check_altitudes
    geonature.core.imports.checks.sql.extra.check_depths
    geonature.core.imports.checks.sql.extra.check_digital_proof_urls
+   geonature.core.imports.checks.sql.extra.concat_columns
    geonature.core.imports.checks.sql.extra.check_entity_data_consistency
    geonature.core.imports.checks.sql.extra.disable_duplicated_rows
    geonature.core.imports.checks.sql.extra.generate_entity_id
@@ -35,102 +44,107 @@ Module Contents
 
    Check the referential integrity of a column in the transient table.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   field : BibFields
-       The field to check.
-   reference_field : BibFields
-       The reference field to check.
-   error_type : str
-       The type of error encountered.
-   reference_table : Optional[sa.Table], optional
-       The reference table to check. If not provided, it will be inferred from the reference_field.
+   Lines whose value is not found in the referential are reported with ``error_type``.
+   NULL values are ignored (required-ness is checked elsewhere).
+
+   If the destination column is an array (multiple-value field, e.g. ``integer[]``), each
+   element of the array is checked: the line is reported (once) if at least one of its
+   elements is not found in the referential. NULL or empty arrays are ignored.
+   For example, with ``check_cd_nom`` on a ``cd_nom`` array, ``{60612, 67111}`` is valid,
+   ``{60612, -1}`` is reported (-1 is not in Taxref) and ``{-1, -2}`` is reported once.
+
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param field: The field to check.
+   :type field: BibFields
+   :param reference_field: The column of the referential the values must match.
+   :type reference_field: sa.Column
+   :param error_type: The type of error encountered.
+   :type error_type: str
+   :param reference_table: The reference table (or join) to check. If not provided, it will be inferred from the
+                           reference_field.
+   :type reference_table: Optional[sa.Table], optional
 
 
 .. py:function:: check_cd_nom(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, field: geonature.core.imports.models.BibFields, list_id: Optional[int] = None) -> None
 
    Check the existence of a cd_nom in the Taxref referential.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   field : BibFields
-       The field to check.
-   list_id : Optional[int], optional
-       The list to filter on, by default None.
-
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param field: The field to check.
+   :type field: BibFields
+   :param list_id: The list to filter on, by default None.
+   :type list_id: Optional[int], optional
 
 
 .. py:function:: check_cd_hab(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, field: geonature.core.imports.models.BibFields) -> None
 
    Check the existence of a cd_hab in the Habref referential.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   field : BibFields
-       The field to check.
-
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param field: The field to check.
+   :type field: BibFields
 
 
 .. py:function:: generate_altitudes(imprt: geonature.core.imports.models.TImports, geom_local_field: geonature.core.imports.models.BibFields, alt_min_field: geonature.core.imports.models.BibFields, alt_max_field: geonature.core.imports.models.BibFields) -> None
 
    Generate the altitudes based on geomatries, and given altitues in an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to generate altitudes for.
-   geom_local_field : BibFields
-       The field representing the geometry in the destination import's transient table.
-   alt_min_field : BibFields
-       The field representing the minimum altitude in the destination import's transient table.
-   alt_max_field : BibFields
-       The field representing the maximum altitude in the destination import's transient table.
-
+   :param imprt: The import to generate altitudes for.
+   :type imprt: TImports
+   :param geom_local_field: The field representing the geometry in the destination import's transient table.
+   :type geom_local_field: BibFields
+   :param alt_min_field: The field representing the minimum altitude in the destination import's transient table.
+   :type alt_min_field: BibFields
+   :param alt_max_field: The field representing the maximum altitude in the destination import's transient table.
+   :type alt_max_field: BibFields
 
 
 .. py:function:: check_duplicate_uuid(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, uuid_field: geonature.core.imports.models.BibFields)
 
    Check if there is already a record with the same uuid in the transient table. Include an error in the report for each entry with a uuid dupplicated.
 
-   Parameters
-   ----------
-   imprt : Import
-       The import to check.
-   entity : Entity
-       The entity to check.
-   uuid_field : BibFields
-       The field to check.
+   :param imprt: The import to check.
+   :type imprt: Import
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param uuid_field: The field to check.
+   :type uuid_field: BibFields
 
 
-.. py:function:: check_existing_uuid(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, uuid_field: geonature.core.imports.models.BibFields, id_dataset_field: geonature.core.imports.models.BibFields = None, skip=False)
+.. py:function:: check_existing_uuid(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, uuid_field: geonature.core.imports.models.BibFields, id_dataset_field: geonature.core.imports.models.BibFields = None, skip=False, from_source=False)
 
    Check if there is already a record with the same uuid in the destination table.
-   Include an error in the report for each existing uuid in the destination table.
-   Parameters
-   ----------
-   imprt : Import
-       The import to check.
-   entity : Entity
-       The entity to check.
-   uuid_field : BibFields
-       The field to check
-   id_dataset_field : BibFields
-       if defnied, the uuid existence is checked for the given dataset. Otherwise, it is checked globally
 
-   skip: Boolean
-       Raise SKIP_EXISTING_UUID instead of EXISTING_UUID and set row validity to None (do not import)
+   Include an error in the report for each existing uuid in the destination table.
+
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param uuid_field: The field to check.
+   :type uuid_field: BibFields
+   :param id_dataset_field: If defined, the uuid existence is checked for the given dataset. Otherwise, it is
+                            checked globally. Not supported with ``from_source``.
+   :type id_dataset_field: BibFields, optional
+   :param skip: Raise SKIP_EXISTING_UUID instead of EXISTING_UUID and set row validity to None
+                (do not import), by default False.
+   :type skip: bool, optional
+   :param from_source: Compare the *source* column (raw file value, as text) instead of the destination
+                       column, by default False. This allows the check to be run before the dataframe checks,
+                       while the destination column is not filled yet (e.g. to skip rows that only reference
+                       an existing parent entity before checking their values).
+   :type from_source: bool, optional
+
+   :raises ValueError: If both ``from_source`` and ``id_dataset_field`` are given.
 
 
 .. py:function:: generate_missing_uuid_for_id_origin(imprt: geonature.core.imports.models.TImports, uuid_field: geonature.core.imports.models.BibFields, id_origin_field: geonature.core.imports.models.BibFields)
@@ -141,14 +155,12 @@ Module Contents
    there are a id_origin.
    Ensure rows with same id_origin get the same UUID.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   uuid_field : BibFields
-       The field to check.
-   id_origin_field : BibFields
-       Field used to generate the UUID
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param uuid_field: The field to check.
+   :type uuid_field: BibFields
+   :param id_origin_field: Field used to generate the UUID
+   :type id_origin_field: BibFields
 
 
 .. py:function:: generate_missing_uuid(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, uuid_field: geonature.core.imports.models.BibFields, whereclause: Any = None)
@@ -156,109 +168,108 @@ Module Contents
    Update records in the transient table where the UUID is None
    with a new UUID.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   uuid_field : BibFields
-       The field to check.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param uuid_field: The field to check.
+   :type uuid_field: BibFields
 
 
 .. py:function:: check_duplicate_source_pk(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, field: geonature.core.imports.models.BibFields) -> None
 
    Check for duplicate source primary keys in the transient table of an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   field : BibFields
-       The field to check.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param field: The field to check.
+   :type field: BibFields
 
 
 .. py:function:: check_dates(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, date_min_field: geonature.core.imports.models.BibFields = None, date_max_field: geonature.core.imports.models.BibFields = None) -> None
 
    Check the validity of dates in the transient table of an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : TEntity
-       The entity to check.
-   date_min_field : BibFields, optional
-       The field representing the minimum date.
-   date_max_field : BibFields, optional
-       The field representing the maximum date.
-
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: TEntity
+   :param date_min_field: The field representing the minimum date.
+   :type date_min_field: BibFields, optional
+   :param date_max_field: The field representing the maximum date.
+   :type date_max_field: BibFields, optional
 
 
 .. py:function:: check_altitudes(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, alti_min_field: geonature.core.imports.models.BibFields = None, alti_max_field: geonature.core.imports.models.BibFields = None) -> None
 
    Check the validity of altitudes in the transient table of an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : TEntity
-       The entity to check.
-   alti_min_field : BibFields, optional
-       The field representing the minimum altitude.
-   alti_max_field : BibFields, optional
-       The field representing the maximum altitude.
-
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: TEntity
+   :param alti_min_field: The field representing the minimum altitude.
+   :type alti_min_field: BibFields, optional
+   :param alti_max_field: The field representing the maximum altitude.
+   :type alti_max_field: BibFields, optional
 
 
 .. py:function:: check_depths(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, depth_min_field: geonature.core.imports.models.BibFields = None, depth_max_field: geonature.core.imports.models.BibFields = None) -> None
 
    Check the validity of depths in the transient table of an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : TEntity
-       The entity to check.
-   depth_min_field : BibFields, optional
-       The field representing the minimum depth.
-   depth_max_field : BibFields, optional
-       The field representing the maximum depth.
-
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: TEntity
+   :param depth_min_field: The field representing the minimum depth.
+   :type depth_min_field: BibFields, optional
+   :param depth_max_field: The field representing the maximum depth.
+   :type depth_max_field: BibFields, optional
 
 
 .. py:function:: check_digital_proof_urls(imprt, entity, digital_proof_field)
 
    Checks for valid URLs in a given column of a transient table.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : TEntity
-       The entity to check.
-   digital_proof_field : TField
-       The field containing the URLs to check.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: TEntity
+   :param digital_proof_field: The field containing the URLs to check.
+   :type digital_proof_field: TField
+
+
+.. py:data:: FUNCTION_MAX_ARGUMENTS
+   :value: 100
+
+
+.. py:function:: concat_columns(columns)
+
+   Build the concatenation of columns, whatever their number.
+
+   :param columns: The columns to concatenate.
+   :type columns: list of sqlalchemy.Column
+
+   :returns: ``concat(...)`` of the columns. Since PostgreSQL functions accept at most 100 arguments,
+             more columns are concatenated by groups (``concat(concat(...), concat(...))``).
+   :rtype: sqlalchemy.sql.elements.ColumnElement
 
 
 .. py:function:: check_entity_data_consistency(imprt, entity, fields, grouping_field)
 
    Checks for rows with the same uuid, but different contents,
    in the same entity. Used mainely for parent entities.
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   fields : BibFields
-       The fields to check.
-   grouping_field : BibFields
-       The field to group identical rows.
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param fields: The fields to check.
+   :type fields: BibFields
+   :param grouping_field: The field to group identical rows.
+   :type grouping_field: BibFields
 
 
 .. py:function:: disable_duplicated_rows(imprt, entity, fields, grouping_field)
@@ -271,23 +282,19 @@ Module Contents
 
    Generate the id for each new valid entity
 
-   Parameters
-   ----------
-   imprt : TImports
-       _description_
-   entity : Entity
-       entity
+   :param imprt: _description_
+   :type imprt: TImports
+   :param entity: entity
+   :type entity: Entity
 
 
 .. py:function:: set_parent_id_from_line_no(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, parent_line_no_field_name: str, parent_id_field_name: str) -> None
 
    Set the parent id of each entity in the transient table using the line_no of the corresponding parent.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import object containing the destination.
-   entity : Entity
-       entity
+   :param imprt: The import object containing the destination.
+   :type imprt: TImports
+   :param entity: entity
+   :type entity: Entity
 
 

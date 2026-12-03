@@ -25,62 +25,60 @@ Module Contents
    Bases: :py:obj:`geonature.utils.env.DB.Model`
 
 
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_additional_fields'
-
-
-
-   .. py:attribute:: __table_args__
-
-
    .. py:attribute:: id_field
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: field_name
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: field_label
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: required
+      :type:  sqlalchemy.orm.Mapped[bool]
 
 
    .. py:attribute:: description
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: quantitative
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: unity
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: field_values
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: code_nomenclature_type
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: additional_attributes
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: id_widget
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_list
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: exportable
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: field_order
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: type_widget
@@ -90,12 +88,15 @@ Module Contents
 
 
    .. py:attribute:: multiselect
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: api
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: default_value
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: modules
@@ -105,8 +106,5 @@ Module Contents
 
 
    .. py:attribute:: datasets
-
-
-   .. py:method:: __str__()
 
 

@@ -14,7 +14,6 @@ Attributes
    geonature.core.gn_synthese.models.cor_observer_synthese
    geonature.core.gn_synthese.models.corAreaSynthese
    geonature.core.gn_synthese.models.source_subquery
-   geonature.core.gn_synthese.models.request_nb_obs_synthese
 
 
 Classes
@@ -57,47 +56,39 @@ Module Contents
 
 .. py:class:: TSources
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_sources'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_source
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: name_source
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: desc_source
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: entity_source_pk_field
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: url_source
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: module
@@ -110,45 +101,22 @@ Module Contents
 
 .. py:class:: CorObserverSynthese
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_observer_synthese'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
 .. py:data:: corAreaSynthese
 
-.. py:class:: SyntheseLogEntryQuery(entities, session=None)
+.. py:class:: SyntheseLogEntryQuery
 
    Bases: :py:obj:`flask_sqlalchemy.query.Query`
-
-
-   SQLAlchemy :class:`~sqlalchemy.orm.query.Query` subclass with some extra methods
-   useful for querying in a web application.
-
-   This is the default query class for :attr:`.Model.query`.
-
-   .. versionchanged:: 3.0
-       Renamed to ``Query`` from ``BaseQuery``.
 
 
    .. py:attribute:: sortable_columns
@@ -168,33 +136,19 @@ Module Contents
 
       Filter on date only with operator among "<,>,=<,>="
 
-      Parameters
-      ----------
-      filters_with_operator : dict
-          params filters from url only
+      :param filters_with_operator: params filters from url only
+      :type filters_with_operator: dict
 
-      Returns
-      -------
-      Query
-
+      :rtype: Query
 
 
 
    .. py:method:: sort(columns: List[str])
 
 
-.. py:class:: SyntheseQuery(entities, session=None)
+.. py:class:: SyntheseQuery
 
    Bases: :py:obj:`utils_flask_sqla_geo.mixins.GeoFeatureCollectionMixin`, :py:obj:`flask_sqlalchemy.query.Query`
-
-
-   SQLAlchemy :class:`~sqlalchemy.orm.query.Query` subclass with some extra methods
-   useful for querying in a web application.
-
-   This is the default query class for :attr:`.Model.query`.
-
-   .. versionchanged:: 3.0
-       Renamed to ``Query`` from ``BaseQuery``.
 
 
    .. py:method:: join_nomenclatures()
@@ -208,57 +162,23 @@ Module Contents
 
 .. py:class:: CorAreaSynthese
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_area_synthese'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_area
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
 .. py:class:: Synthese
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'synthese'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: query_class
-
-      Query class used by :attr:`query`. Defaults to :attr:`.SQLAlchemy.Query`, which
-      defaults to :class:`.Query`.
-
 
 
    .. py:attribute:: nomenclature_fields
@@ -267,177 +187,218 @@ Module Contents
 
 
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: unique_id_sinp
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: unique_id_sinp_grp
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: id_source
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: source
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_import
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: module
 
 
    .. py:attribute:: entity_source_pk_value
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_dataset
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: dataset
 
 
+   .. py:attribute:: id_individual
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
+
+
+   .. py:attribute:: individual
+
+
    .. py:attribute:: grp_method
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_nomenclature_geo_object_nature
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_geo_object_nature
 
 
    .. py:attribute:: id_nomenclature_grp_typ
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_grp_typ
 
 
    .. py:attribute:: id_nomenclature_obs_technique
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_obs_technique
 
 
    .. py:attribute:: id_nomenclature_bio_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_bio_status
 
 
    .. py:attribute:: id_nomenclature_bio_condition
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_bio_condition
 
 
    .. py:attribute:: id_nomenclature_naturalness
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_naturalness
 
 
    .. py:attribute:: id_nomenclature_valid_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_valid_status
 
 
    .. py:attribute:: id_nomenclature_exist_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_exist_proof
 
 
    .. py:attribute:: id_nomenclature_diffusion_level
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_diffusion_level
 
 
    .. py:attribute:: id_nomenclature_life_stage
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_life_stage
 
 
    .. py:attribute:: id_nomenclature_sex
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_sex
 
 
    .. py:attribute:: id_nomenclature_obj_count
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_obj_count
 
 
    .. py:attribute:: id_nomenclature_type_count
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_type_count
 
 
    .. py:attribute:: id_nomenclature_sensitivity
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_sensitivity
 
 
    .. py:attribute:: id_nomenclature_observation_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_observation_status
 
 
    .. py:attribute:: id_nomenclature_blurring
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_blurring
 
 
    .. py:attribute:: id_nomenclature_source_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_source_status
 
 
    .. py:attribute:: id_nomenclature_info_geo_type
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_info_geo_type
 
 
    .. py:attribute:: id_nomenclature_behaviour
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_behaviour
 
 
    .. py:attribute:: id_nomenclature_biogeo_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_biogeo_status
 
 
    .. py:attribute:: id_nomenclature_determination_method
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: nomenclature_determination_method
 
 
    .. py:attribute:: reference_biblio
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: count_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: count_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: taxref
@@ -447,105 +408,138 @@ Module Contents
 
 
    .. py:attribute:: cd_hab
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: habitat
 
 
    .. py:attribute:: nom_cite
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: meta_v_taxref
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: sample_number_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: digital_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: non_digital_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: altitude_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: altitude_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: depth_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: depth_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: place_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: the_geom_4326
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: the_geom_4326_geojson
 
 
    .. py:attribute:: the_geom_point
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: the_geom_local
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: the_geom_authorized
 
 
    .. py:attribute:: precision
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_area_attachment
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: date_min
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime]
 
 
    .. py:attribute:: date_max
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime]
 
 
    .. py:attribute:: validator
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: validation_comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: observers
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: determiner
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_digitiser
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: digitiser
 
 
+   .. py:attribute:: id_digitizer
+
+
    .. py:attribute:: comment_context
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: comment_description
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: additional_data
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: meta_validation_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: last_action
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: areas
@@ -566,133 +560,87 @@ Module Contents
    .. py:attribute:: cor_observers
 
 
-   .. py:method:: _has_scope_grant(scope) -> bool
-
-
-   .. py:method:: _has_permissions_grant(permissions) -> bool
-
-
    .. py:method:: has_instance_permission(permissions) -> bool
 
 
    .. py:method:: join_nomenclatures(**kwargs)
-      :classmethod:
-
 
 
    .. py:method:: lateraljoin_last_validation(**kwargs)
-      :classmethod:
-
 
 
    .. py:method:: filter_by_scope(scope, user=None, **kwargs)
-      :classmethod:
-
 
 
 .. py:class:: DefaultsNomenclaturesValue
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'defaults_nomenclatures_value'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: mnemonique_type
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_organism
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: regne
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: group2_inpn
+      :type:  sqlalchemy.orm.Mapped[str]
 
 
    .. py:attribute:: id_nomenclature
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
 .. py:class:: BibReportsTypes
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'bib_reports_types'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_type
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: type
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: TReport
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_reports'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_report
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_type
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: content
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: creation_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: deleted
+      :type:  sqlalchemy.orm.Mapped[Optional[bool]]
 
 
    .. py:attribute:: synthese
@@ -706,260 +654,327 @@ Module Contents
 
 .. py:class:: VSyntheseForWebApp
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'v_synthese_for_web_app'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: unique_id_sinp
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: unique_id_sinp_grp
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: id_source
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_import
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_module
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: entity_source_pk_value
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_dataset
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: dataset_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_acquisition_framework
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: count_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: count_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: cd_ref
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: nom_cite
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: nom_valide
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: nom_vern
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: lb_nom
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: meta_v_taxref
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_statut
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_rang
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: regne
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: phylum
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: classe
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: ordre
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: famille
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: sous_famille
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: group1_inpn
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: group2_inpn
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: group3_inpn
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: sample_number_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: digital_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: non_digital_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: altitude_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: altitude_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: depth_min
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: depth_max
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: place_name
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: precision
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: the_geom_4326
+      :type:  sqlalchemy.orm.Mapped[Optional[Any]]
 
 
    .. py:attribute:: date_min
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: date_max
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: validator
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: validation_comment
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: observers
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: determiner
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_digitiser
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: comment_context
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: comment_description
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: meta_validation_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_create_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: meta_update_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: last_action
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_nomenclature_geo_object_nature
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_info_geo_type
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_grp_typ
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: grp_method
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_nomenclature_obs_technique
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_bio_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_bio_condition
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_naturalness
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_exist_proof
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_valid_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_diffusion_level
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_life_stage
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_sex
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_obj_count
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_type_count
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_sensitivity
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_observation_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_blurring
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_source_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_determination_method
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_behaviour
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: id_nomenclature_biogeo_status
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: reference_biblio
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: name_source
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: url_source
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: st_asgeojson
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
+
+
+   .. py:attribute:: id_individual
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: areas
@@ -986,105 +1001,69 @@ Module Contents
 
 .. py:class:: VColorAreaTaxon
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'v_color_taxon_area'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: cd_nom
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_area
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: nb_obs
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
    .. py:attribute:: last_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:attribute:: color
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
 .. py:class:: SyntheseLogEntry
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    Log synthese table, populated with Delete Triggers on gn_synthes.synthese
-   Parameters
-   ----------
-   DB:
-       Flask SQLAlchemy controller
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_log_synthese'
-
-
-
-   .. py:attribute:: __table_args__
+   :param DB: Flask SQLAlchemy controller
 
 
    .. py:attribute:: query_class
 
-      Query class used by :attr:`query`. Defaults to :attr:`.SQLAlchemy.Query`, which
-      defaults to :class:`.Query`.
-
-
 
    .. py:attribute:: id_synthese
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: last_action
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: meta_last_action_date
+      :type:  sqlalchemy.orm.Mapped[Optional[datetime.datetime]]
 
 
    .. py:method:: filter_by_params(params, **kwargs)
-      :classmethod:
-
 
 
    .. py:method:: filter_by_datetime(col, dt: str = None, **kwargs)
-      :classmethod:
-
 
       Filter on date only with operator among "<,>,=<,>="
 
-      Parameters
-      ----------
-      filters_with_operator : dict
-          params filters from url only
+      :param filters_with_operator: params filters from url only
+      :type filters_with_operator: dict
 
-      Returns
-      -------
-      Query
-
+      :rtype: Query
 
 
 
    .. py:method:: sort(columns: List[str], *, query)
-      :classmethod:
-
 
 
 .. py:data:: source_subquery
-
-.. py:data:: request_nb_obs_synthese
 

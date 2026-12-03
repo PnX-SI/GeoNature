@@ -22,69 +22,57 @@ Module Contents
 
    Set the_geom_point as the centroid of the geometry in the transient table of an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to update.
-   entity : Entity
-       The entity to update.
-   geom_4326_field : BibFields
-       Field containing the geometry in the transient table.
-   geom_point_field : BibFields
-       Field to store the centroid of the geometry in the transient table.
+   :param imprt: The import to update.
+   :type imprt: TImports
+   :param entity: The entity to update.
+   :type entity: Entity
+   :param geom_4326_field: Field containing the geometry in the transient table.
+   :type geom_4326_field: BibFields
+   :param geom_point_field: Field to store the centroid of the geometry in the transient table.
+   :type geom_point_field: BibFields
 
-   Returns
-   -------
-   None
+   :rtype: None
 
 
 .. py:function:: convert_geom_columns(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, geom_4326_field: geonature.core.imports.models.BibFields, geom_local_field: geonature.core.imports.models.BibFields) -> None
 
    Convert the geometry from the file SRID to the local SRID in the transient table of an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to update.
-   entity : Entity
-       The entity to update.
-   geom_4326_field : BibFields
-       Field representing the geometry in the transient table in SRID 4326.
-   geom_local_field : BibFields
-       Field representing the geometry in the transient table in the local SRID.
+   :param imprt: The import to update.
+   :type imprt: TImports
+   :param entity: The entity to update.
+   :type entity: Entity
+   :param geom_4326_field: Field representing the geometry in the transient table in SRID 4326.
+   :type geom_4326_field: BibFields
+   :param geom_local_field: Field representing the geometry in the transient table in the local SRID.
+   :type geom_local_field: BibFields
 
 
 .. py:function:: check_is_valid_geometry(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, wkt_field: geonature.core.imports.models.BibFields, geom_field: geonature.core.imports.models.BibFields) -> None
 
    Check if the geometry is valid in the transient table of an import.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   wkt_field : BibFields
-       Field containing the source WKT of the geometry.
-   geom_field : BibFields
-       Field containing the geometry from the WKT in `wkt_field` to be validated.
-
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param wkt_field: Field containing the source WKT of the geometry.
+   :type wkt_field: BibFields
+   :param geom_field: Field containing the geometry from the WKT in `wkt_field` to be validated.
+   :type geom_field: BibFields
 
 
 .. py:function:: check_geometry_outside(imprt: geonature.core.imports.models.TImports, entity: geonature.core.imports.models.Entity, geom_local_field: geonature.core.imports.models.BibFields, id_area: int) -> None
 
    For an import, check if one or more geometries in the transient table are outside a defined area.
 
-   Parameters
-   ----------
-   imprt : TImports
-       The import to check.
-   entity : Entity
-       The entity to check.
-   geom_local_field : BibFields
-       Field containing the geometry in the local SRID of the area.
-   id_area : int
-       The id of the area to check if the geometry is inside.
-
+   :param imprt: The import to check.
+   :type imprt: TImports
+   :param entity: The entity to check.
+   :type entity: Entity
+   :param geom_local_field: Field containing the geometry in the local SRID of the area.
+   :type geom_local_field: BibFields
+   :param id_area: The id of the area to check if the geometry is inside.
+   :type id_area: int
 
 

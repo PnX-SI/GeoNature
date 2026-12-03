@@ -12,7 +12,6 @@ Classes
    geonature.core.users.models.VUserslistForallMenu
    geonature.core.users.models.CorRole
    geonature.core.users.models.TApplications
-   geonature.core.users.models.UserRigth
 
 
 Module Contents
@@ -20,65 +19,40 @@ Module Contents
 
 .. py:class:: VUserslistForallMenu
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'v_userslist_forall_menu'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_role
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: nom_role
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: prenom_role
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: nom_complet
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_menu
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
 .. py:class:: CorRole(id_group, id_role)
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 'cor_roles'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_role_groupe
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: id_role_utilisateur
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: role
@@ -86,71 +60,22 @@ Module Contents
 
 .. py:class:: TApplications
 
-   Bases: :py:obj:`geonature.utils.env.DB.Model`
-
-
-   The base class of the :attr:`.SQLAlchemy.Model` declarative model class.
-
-   To define models, subclass :attr:`db.Model <.SQLAlchemy.Model>`, not this. To
-   customize ``db.Model``, subclass this and pass it as ``model_class`` to
-   :class:`.SQLAlchemy`. To customize ``db.Model`` at the metaclass level, pass an
-   already created declarative model class as ``model_class``.
-
-
-   .. py:attribute:: __tablename__
-      :value: 't_applications'
-
-
-
-   .. py:attribute:: __table_args__
+   Bases: :py:obj:`geonature.utils.env.db.Model`
 
 
    .. py:attribute:: id_application
+      :type:  sqlalchemy.orm.Mapped[int]
 
 
    .. py:attribute:: nom_application
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: desc_application
+      :type:  sqlalchemy.orm.Mapped[Optional[str]]
 
 
    .. py:attribute:: id_parent
-
-
-.. py:class:: UserRigth(id_role=None, id_organisme=None, code_action=None, value_filter=None, module_code=None, nom_role=None, prenom_role=None)
-
-   .. py:attribute:: id_role
-      :value: None
-
-
-
-   .. py:attribute:: id_organisme
-      :value: None
-
-
-
-   .. py:attribute:: value_filter
-      :value: None
-
-
-
-   .. py:attribute:: code_action
-      :value: None
-
-
-
-   .. py:attribute:: module_code
-      :value: None
-
-
-
-   .. py:attribute:: nom_role
-      :value: None
-
-
-
-   .. py:attribute:: prenom_role
-      :value: None
-
+      :type:  sqlalchemy.orm.Mapped[Optional[int]]
 
 
