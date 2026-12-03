@@ -6,8 +6,11 @@ CREATE TABLE gn_imports.bib_destinations (
     code character varying(64),
     label character varying(128),
     table_name character varying(64),
-    active boolean DEFAULT true
+    active boolean DEFAULT true,
+    allow_nomenclature_no_value boolean DEFAULT false NOT NULL
 );
+
+COMMENT ON COLUMN gn_imports.bib_destinations.allow_nomenclature_no_value IS 'Allow the empty value of single-valued nomenclature fields to be mapped to ''no value'' (empty cells are left empty) during the content mapping step';
 
 CREATE SEQUENCE gn_imports.bib_destinations_id_destination_seq
     AS integer

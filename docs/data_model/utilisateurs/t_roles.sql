@@ -13,7 +13,7 @@ CREATE TABLE utilisateurs.t_roles (
     email character varying(250),
     id_organisme integer,
     remarques text,
-    active boolean DEFAULT true,
+    active boolean DEFAULT true NOT NULL,
     champs_addi jsonb,
     date_insert timestamp without time zone,
     date_update timestamp without time zone,

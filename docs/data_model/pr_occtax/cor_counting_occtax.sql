@@ -11,6 +11,7 @@ CREATE TABLE pr_occtax.cor_counting_occtax (
     count_min integer,
     count_max integer,
     additional_fields jsonb,
+    id_individual integer,
     CONSTRAINT check_cor_counting_occtax_count_max CHECK (((count_max >= count_min) AND (count_max >= 0))),
     CONSTRAINT check_cor_counting_occtax_count_min CHECK ((count_min >= 0))
 );
@@ -71,6 +72,8 @@ CREATE TRIGGER tri_insert_synthese_cor_counting_occtax AFTER INSERT ON pr_occtax
 CREATE TRIGGER tri_log_changes_cor_counting_occtax AFTER INSERT OR DELETE OR UPDATE ON pr_occtax.cor_counting_occtax FOR EACH ROW EXECUTE FUNCTION gn_commons.fct_trg_log_changes();
 
 CREATE TRIGGER tri_update_synthese_cor_counting_occtax AFTER UPDATE ON pr_occtax.cor_counting_occtax FOR EACH ROW EXECUTE FUNCTION pr_occtax.fct_tri_synthese_update_counting();
+
+ALTER TABLE ONLY pr_occtax.cor_counting_occtax
 
 ALTER TABLE ONLY pr_occtax.cor_counting_occtax
     ADD CONSTRAINT fk_cor_counting_occtax_life_stage FOREIGN KEY (id_nomenclature_life_stage) REFERENCES ref_nomenclatures.t_nomenclatures(id_nomenclature) ON UPDATE CASCADE;

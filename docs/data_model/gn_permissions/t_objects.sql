@@ -3,7 +3,8 @@
 CREATE TABLE gn_permissions.t_objects (
     id_object integer NOT NULL,
     code_object character varying(50) NOT NULL,
-    description_object text
+    description_object text,
+    support_additional_fields boolean DEFAULT false
 );
 
 CREATE SEQUENCE gn_permissions.t_objects_id_object_seq

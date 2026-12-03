@@ -10,7 +10,8 @@ CREATE TABLE gn_monitoring.t_individuals (
     comment text,
     id_digitiser integer NOT NULL,
     meta_create_date timestamp without time zone DEFAULT now(),
-    meta_update_date timestamp without time zone DEFAULT now()
+    meta_update_date timestamp without time zone DEFAULT now(),
+    additional_data jsonb
 );
 
 CREATE SEQUENCE gn_monitoring.t_individuals_id_individual_seq
