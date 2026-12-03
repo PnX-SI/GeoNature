@@ -178,7 +178,7 @@ AS $function$DECLARE
         SELECT INTO occurrence * FROM pr_occtax.t_occurrences_occtax occ WHERE occ.id_occurrence_occtax = NEW.id_occurrence_occtax;
         -- Récupération du relevé
         SELECT INTO releve * FROM pr_occtax.t_releves_occtax rel WHERE occurrence.id_releve_occtax = rel.id_releve_occtax;
-        
+
         -- Update dans la synthese
         UPDATE gn_synthese.synthese
         SET
@@ -191,7 +191,8 @@ AS $function$DECLARE
         count_max = NEW.count_max,
         last_action = 'U',
         --CHAMPS ADDITIONNELS OCCTAX
-        additional_data = COALESCE(releve.additional_fields, '{}'::jsonb) || COALESCE(occurrence.additional_fields, '{}'::jsonb) || COALESCE(NEW.additional_fields, '{}'::jsonb)
+        additional_data = COALESCE(releve.additional_fields, '{}'::jsonb) || COALESCE(occurrence.additional_fields, '{}'::jsonb) || COALESCE(NEW.additional_fields, '{}'::jsonb),
+        id_individual = NEW.id_individual
         WHERE unique_id_sinp = NEW.unique_id_sinp_occtax;
         IF(NEW.unique_id_sinp_occtax <> OLD.unique_id_sinp_occtax) THEN
             RAISE EXCEPTION 'ATTENTION : %', 'Le champ "unique_id_sinp_occtax" est généré par GeoNature et ne doit pas être changé.'
@@ -451,7 +452,8 @@ AS $function$  DECLARE
             comment_context,
             comment_description,
             last_action,
-            additional_data
+            additional_data,
+            id_individual
             )
             VALUES(
                 new_count.unique_id_sinp_occtax,
@@ -507,7 +509,8 @@ AS $function$  DECLARE
                 releve.comment,
                 occurrence.comment,
                 'I',
-                COALESCE(releve.additional_fields, '{}'::jsonb) || COALESCE(occurrence.additional_fields, '{}'::jsonb) || COALESCE(new_count.additional_fields, '{}'::jsonb)
+                COALESCE(releve.additional_fields, '{}'::jsonb) || COALESCE(occurrence.additional_fields, '{}'::jsonb) || COALESCE(new_count.additional_fields, '{}'::jsonb),
+                new_count.id_individual
             );
 
                 RETURN myobservers.observers_id ;

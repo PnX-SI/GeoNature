@@ -19,6 +19,7 @@ CREATE TABLE gn_commons.t_modules (
     meta_create_date timestamp without time zone DEFAULT now(),
     meta_update_date timestamp without time zone DEFAULT now(),
     ng_module character varying(500),
+    support_additional_fields boolean DEFAULT false,
     CONSTRAINT check_urls_not_null CHECK (((module_path IS NOT NULL) OR (module_external_url IS NOT NULL)))
 );
 

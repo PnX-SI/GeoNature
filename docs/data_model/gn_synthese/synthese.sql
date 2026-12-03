@@ -65,6 +65,7 @@ CREATE TABLE gn_synthese.synthese (
     meta_update_date timestamp without time zone DEFAULT now(),
     last_action character(1),
     id_import integer,
+    id_individual integer,
     CONSTRAINT check_synthese_altitude_max CHECK ((altitude_max >= altitude_min)),
     CONSTRAINT check_synthese_count_max CHECK ((count_max >= count_min)),
     CONSTRAINT check_synthese_date_max CHECK ((date_max >= date_min)),
@@ -216,6 +217,8 @@ ALTER TABLE ONLY gn_synthese.synthese
 
 ALTER TABLE ONLY gn_synthese.synthese
     ADD CONSTRAINT fk_synthese_id_digitiser FOREIGN KEY (id_digitiser) REFERENCES utilisateurs.t_roles(id_role) ON UPDATE CASCADE;
+
+ALTER TABLE ONLY gn_synthese.synthese
 
 ALTER TABLE ONLY gn_synthese.synthese
     ADD CONSTRAINT fk_synthese_id_module FOREIGN KEY (id_module) REFERENCES gn_commons.t_modules(id_module) ON UPDATE CASCADE;

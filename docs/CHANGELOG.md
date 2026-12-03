@@ -174,9 +174,9 @@
 - Les routes `/users/roles` et `/synthese/observation_count_per_column/<column>` sont supprimées, les routes `/synthese/observer_{stats,medias,overview}` ne prennent plus d'observateur en paramètre et les routes `/meta/acquisition_framework/{open,publish}/<id>` passent en méthode POST. Si vous les utilisez depuis un module externe ou un outil tiers, adaptez vos appels (#4439, #4446, #4448)
 - Les routes des médias nécessitent désormais d'être authentifié (#4427)
 
-## 2.17.6 (2026-11-20)
+## 2.17.6 (2026-11-23)
 
-- [Système] Mise à jour de la version de nginx (par @christophe-ramet)
+- [Sécurité] Mise à jour de nginx en version 1.31.9 dans l'image Docker de GeoNature (#4558 par @christophe-ramet)
 
 ## 2.17.5 (2026-08-04)
 

@@ -58,6 +58,9 @@ CREATE TRIGGER tri_log_changes_delete_t_habitats_occhab AFTER DELETE ON pr_occha
 CREATE TRIGGER tri_log_changes_insert_t_habitats_occhab AFTER INSERT OR UPDATE ON pr_occhab.t_habitats FOR EACH ROW WHEN ((new.id_import IS NULL)) EXECUTE FUNCTION gn_commons.fct_trg_log_changes();
 
 ALTER TABLE ONLY pr_occhab.t_habitats
+    ADD CONSTRAINT fk_t_habitats_cd_hab FOREIGN KEY (cd_hab) REFERENCES ref_habitats.habref(cd_hab) ON UPDATE CASCADE;
+
+ALTER TABLE ONLY pr_occhab.t_habitats
     ADD CONSTRAINT fk_t_habitats_id_nomenclature_abundance FOREIGN KEY (id_nomenclature_abundance) REFERENCES ref_nomenclatures.t_nomenclatures(id_nomenclature) ON UPDATE CASCADE;
 
 ALTER TABLE ONLY pr_occhab.t_habitats

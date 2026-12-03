@@ -4,14 +4,13 @@ CREATE TABLE gn_meta.t_datasets (
     id_dataset integer NOT NULL,
     unique_dataset_id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     id_acquisition_framework integer NOT NULL,
-    dataset_name character varying(255) NOT NULL,
+    dataset_name character varying NOT NULL,
     dataset_shortname character varying(255) NOT NULL,
     dataset_desc text NOT NULL,
     id_nomenclature_data_type integer DEFAULT ref_nomenclatures.get_default_nomenclature_value('DATA_TYP'::character varying) NOT NULL,
     keywords text,
     marine_domain boolean NOT NULL,
     terrestrial_domain boolean NOT NULL,
-    id_nomenclature_dataset_objectif integer DEFAULT ref_nomenclatures.get_default_nomenclature_value('JDD_OBJECTIFS'::character varying) NOT NULL,
     bbox_west real,
     bbox_east real,
     bbox_south real,
@@ -50,8 +49,6 @@ COMMENT ON COLUMN gn_meta.t_datasets.keywords IS 'Correspondance standard SINP =
 COMMENT ON COLUMN gn_meta.t_datasets.marine_domain IS 'Correspondance standard SINP = domaineMarin : Indique si le jeu de données concerne le domaine marin - OBLIGATOIRE';
 
 COMMENT ON COLUMN gn_meta.t_datasets.terrestrial_domain IS 'Correspondance standard SINP = domaineTerrestre : Indique si le jeu de données concerne le domaine terrestre - OBLIGATOIRE';
-
-COMMENT ON COLUMN gn_meta.t_datasets.id_nomenclature_dataset_objectif IS 'Correspondance standard SINP = objectifJdd : Objectif du jeu de données tel que défini par la nomenclature ObjectifJeuDonneesValue - OBLIGATOIRE';
 
 COMMENT ON COLUMN gn_meta.t_datasets.bbox_west IS 'Correspondance standard SINP = empriseGeographique::borneOuest : Point le plus à l''ouest de la zone géographique délimitant le jeu de données - FACULTATIF';
 
@@ -92,9 +89,6 @@ ALTER TABLE gn_meta.t_datasets
     ADD CONSTRAINT check_t_datasets_data_type CHECK (ref_nomenclatures.check_nomenclature_type_by_mnemonique(id_nomenclature_data_type, 'DATA_TYP'::character varying)) NOT VALID;
 
 ALTER TABLE gn_meta.t_datasets
-    ADD CONSTRAINT check_t_datasets_objectif CHECK (ref_nomenclatures.check_nomenclature_type_by_mnemonique(id_nomenclature_dataset_objectif, 'JDD_OBJECTIFS'::character varying)) NOT VALID;
-
-ALTER TABLE gn_meta.t_datasets
     ADD CONSTRAINT check_t_datasets_resource_type CHECK (ref_nomenclatures.check_nomenclature_type_by_mnemonique(id_nomenclature_resource_type, 'RESOURCE_TYP'::character varying)) NOT VALID;
 
 ALTER TABLE gn_meta.t_datasets
@@ -107,6 +101,8 @@ ALTER TABLE ONLY gn_meta.t_datasets
     ADD CONSTRAINT unique_dataset_uuid UNIQUE (unique_dataset_id);
 
 CREATE INDEX i_t_datasets_id_acquisition_framework ON gn_meta.t_datasets USING btree (id_acquisition_framework);
+
+CREATE TRIGGER add_new_entry_in_cor_dataset_objectif AFTER INSERT ON gn_meta.t_datasets FOR EACH ROW EXECUTE FUNCTION gn_meta.fct_trg_add_new_entry_in_cor_dataset_objectif();
 
 CREATE TRIGGER tri_meta_dates_change_t_datasets BEFORE INSERT OR UPDATE ON gn_meta.t_datasets FOR EACH ROW EXECUTE FUNCTION public.fct_trg_meta_dates_change();
 
@@ -121,9 +117,6 @@ ALTER TABLE ONLY gn_meta.t_datasets
 
 ALTER TABLE ONLY gn_meta.t_datasets
     ADD CONSTRAINT fk_t_datasets_id_digitizer FOREIGN KEY (id_digitizer) REFERENCES utilisateurs.t_roles(id_role) ON UPDATE CASCADE;
-
-ALTER TABLE ONLY gn_meta.t_datasets
-    ADD CONSTRAINT fk_t_datasets_objectif FOREIGN KEY (id_nomenclature_dataset_objectif) REFERENCES ref_nomenclatures.t_nomenclatures(id_nomenclature) ON UPDATE CASCADE;
 
 ALTER TABLE ONLY gn_meta.t_datasets
     ADD CONSTRAINT fk_t_datasets_resource_type FOREIGN KEY (id_nomenclature_resource_type) REFERENCES ref_nomenclatures.t_nomenclatures(id_nomenclature) ON UPDATE CASCADE;

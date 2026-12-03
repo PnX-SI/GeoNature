@@ -70,6 +70,7 @@ CREATE VIEW gn_synthese.v_synthese_for_web_app AS
     t.group1_inpn,
     t.group2_inpn,
     t.group3_inpn,
+    s.id_individual,
     s.id_import,
     t.id_statut,
     t.id_rang,

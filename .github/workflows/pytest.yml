@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        debian-version: [ "12", "13" ]
+        debian-version: ["12", "13"]
         include:
           - debian-version: "12"
             python-version: "3.11"
