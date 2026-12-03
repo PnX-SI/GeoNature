@@ -14,7 +14,6 @@ from flask_marshmallow import Marshmallow
 from flask_mail import Mail
 from flask_migrate import Migrate
 
-
 # Must be at top of this file. I don't know why (?)
 MAIL = Mail()
 
@@ -23,6 +22,13 @@ MAIL = Mail()
 BACKEND_DIR = Path(__file__).absolute().parent.parent.parent
 ROOT_DIR = BACKEND_DIR.parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
+
+# Directory where instance admins may drop custom Python modules (e.g. custom
+# authentication providers) that must survive `geonature update`/migrations.
+# Made importable under the `geonature.plugins` namespace (see
+# geonature/plugins/__init__.py), not via sys.path, so it never shadows real
+# installed packages.
+CUSTOM_PYTHON_DIR = ROOT_DIR / "custom" / "python"
 
 try:
     GEONATURE_VERSION = version("geonature")

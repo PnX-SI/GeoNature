@@ -41,7 +41,14 @@ export class DynamicFormWrapperComponent {
   _serializeValue(value: any): any {
     if (this.formDef.type_widget === 'nomenclature') {
       // Using the nomenclature's label instead of the ID allows us to avoid modifying the content mapping step.
-      return typeof value === 'string' ? value : value?.label_default;
+      const toLabel = (item) => (typeof item === 'string' ? item : item?.label_default);
+      if (Array.isArray(value)) {
+        // multiple nomenclatures (e.g. "multiple": true): array of labels, each one being
+        // mapped during the content mapping step
+        const labels = value.map(toLabel).filter((label) => label != null);
+        return labels.length ? labels : undefined;
+      }
+      return toLabel(value);
     } else if (this.formDef.type_widget === 'taxonomy') {
       return value?.cd_nom;
     } else if (this.formDef.type_widget === 'date') {

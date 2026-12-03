@@ -16,12 +16,22 @@ from geonature.utils.utilstoml import load_and_validate_toml
 from geonature.utils.env import db, CONFIG_FILE
 from geonature.core.gn_commons.models import TModules
 
-from sqlalchemy import exists, select
+from sqlalchemy import select, text
+from sqlalchemy.exc import ProgrammingError
+from psycopg2.errors import UndefinedTable
 
 
 def iter_modules_dist():
     for module_code_entry in set(entry_points(group="gn_module", name="code")):
         yield module_code_entry.dist
+
+
+def iter_modules_config():
+    for dist in iter_modules_dist():
+        module_code = dist.entry_points["code"].load()
+        module_config_path = get_module_config_path(module_code)
+        if module_config_path:
+            yield (str(module_config_path))
 
 
 def get_module_config_path(module_code):
@@ -88,7 +98,6 @@ def get_script_from_config(directory: str, x_arg: []) -> ScriptDirectory:
 def get_all_current_alembic_heads(directory: str, x_arg: []) -> set:
     script = get_script_from_config(directory, x_arg)
 
-    db = current_app.extensions["sqlalchemy"].db
     migration_context = MigrationContext.configure(db.session.connection())
     current_heads = migration_context.get_current_heads()
     # get_current_heads does not return implicit revision through dependencies,
@@ -169,44 +178,58 @@ def exists_in_t_modules(module_code: str):
     module_code : str
         The code of the module (for ex. : SYNTHESE, OCCHAB, etc...)
     """
-    return db.session.execute(
-        exists(TModules).where(TModules.module_code == module_code).select()
-    ).scalar()
+    try:
+        return db.session.scalar(
+            text(
+                "SELECT 1 WHERE EXISTS(SELECT m.module_code FROM gn_commons.t_modules m WHERE m.module_code = :module_code);"
+            ),
+            {"module_code": module_code},
+        )
+    except ProgrammingError as e:
+        db.session.rollback()
+        psycopg2_error = e.orig
+        if isinstance(psycopg2_error, UndefinedTable):
+            return False
+        else:
+            raise e
 
 
 def is_module_installed(
     python_module_name: str,
     migrations_dir: str = None,
     alembic_branch_name: str = None,
-    check_if_all_revisions_have_been_applied: bool = True,
+    check_if_all_revisions_have_been_applied: bool = False,
 ):
     """Is a GeoNature module installed.
 
-    We consider a module is installed if and only if:
-    - The Python package is installed
-        and (
-            `check_if_all_revisions_have_been_applied` == true
-            and
-             (
-                all its Alembic migrations are stamped
-                or
-                there is no Alembic migration at all for the module
+    We consider a module is installed if and only if::
+
+        The Python package is installed
+            and (
+                `check_if_all_revisions_have_been_applied` == true
+                and
+                 (
+                    all its Alembic migrations are stamped
+                    or
+                    there is no Alembic migration at all for the module
+                )
             )
-        )
-        and the module is registered in the database
+            and the module is registered in the database
 
     Parameters
     ----------
     python_module_name : str
         The name of the python module.
-        Can be found in the root file "setup.py" of the module repository.
+        Can be found in the root file "pyproject.toml" of the module repository
+        (under the "[project.entry-points.gn_module]" table).
         Examples:
-            - "gn_module_occhab"
-            - "occtax"
-            - "gn_module_validation"
-            - "gn_module_dashboard"
-            - "gn_module_export"
-            - "gn_module_monitoring"
+
+        - "gn_module_occhab"
+        - "occtax"
+        - "gn_module_validation"
+        - "gn_module_dashboard"
+        - "gn_module_export"
+        - "gn_module_monitoring"
     migrations_dir : str
         The name of the directory containing the migrations files for the branch.
         Value of `None` defaults to "migrations".

@@ -104,31 +104,6 @@ def get_bbox():
     return "", 204
 
 
-@statistics_routes.route("/observation_count_per_column/<column>", methods=["GET"])
-@login_required
-def observation_count_per_column(column):
-    """
-    Get observations count group by a given column
-
-    This function was used to count observations per dataset,
-    but this usage have been replaced by
-    TDatasets.synthese_records_count.
-    Remove this function as it is very inefficient?
-    """
-    if column not in inspect(Synthese).column_attrs:
-        raise BadRequest(f"No column name {column} in Synthese")
-    synthese_column = getattr(Synthese, column)
-    stmt = (
-        select(
-            func.count(Synthese.id_synthese).label("count"),
-            synthese_column.label(column),
-        )
-        .select_from(Synthese)
-        .group_by(synthese_column)
-    )
-    return jsonify(DB.session.execute(stmt).fetchall())
-
-
 @statistics_routes.route("/general_stats", methods=["GET"])
 @permissions_required("R", module_code="SYNTHESE")
 @json_resp
@@ -164,7 +139,9 @@ def general_stats(permissions):
         synthese_query = SyntheseQuery(Synthese, query, {})
         synthese_query.filter_query_with_permissions(g.current_user, permissions)
         synthese_query.build_query()
-        results[key] = db.session.scalar(select(func.count("*")).select_from(synthese_query.query))
+        results[key] = db.session.scalar(
+            select(func.count("*")).select_from(synthese_query.query.subquery())
+        )
     data = {
         "nb_data": results["nb_obs"],
         "nb_species": results["nb_distinct_species"],

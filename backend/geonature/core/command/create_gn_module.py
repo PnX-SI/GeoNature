@@ -1,5 +1,6 @@
 import importlib
 import os
+import shutil
 import site
 import subprocess
 import sys
@@ -10,6 +11,7 @@ import click
 import geonature.utils.config
 from click import ClickException
 from geonature.core.command.main import main
+from geonature.core.command.completion import regenerate_completion_file
 from geonature.utils.command import (
     build_frontend,
     create_frontend_module_config,
@@ -18,6 +20,37 @@ from geonature.utils.command import (
 from geonature.utils.config import config
 from geonature.utils.env import ROOT_DIR
 from geonature.utils.module import get_dist_from_code, iter_modules_dist, module_db_upgrade
+
+
+def _find_uv():
+    """
+    Path of the `uv` executable, or None.
+
+    `pip install --user uv` (see install/01_install_backend.sh) puts uv in the user base bin
+    directory (~/.local/bin), which is often not in PATH (non-login shells, or Debian's
+    ~/.profile run before that directory existed), so look there too.
+    """
+    return shutil.which("uv") or shutil.which("uv", path=os.path.join(site.getuserbase(), "bin"))
+
+
+def _pip_install_args():
+    """
+    Command prefix installing packages into the Python environment running GeoNature:
+    `uv pip install` when uv is available, `python -m pip install` otherwise.
+    """
+    uv = _find_uv()
+    if uv is None:
+        return [sys.executable, "-m", "pip", "install"]
+    args = [uv, "pip", "install"]
+    if sys.prefix == sys.base_prefix:
+        # No virtual environment active (e.g. CI installing with `uv pip install --system`):
+        # target the current/system Python interpreter instead.
+        args.append("--system")
+    else:
+        # Target the venv running this command even when it was not activated
+        # (e.g. `backend/venv/bin/geonature` called by its full path).
+        args += ["--python", sys.executable]
+    return args
 
 
 @main.command()
@@ -53,7 +86,7 @@ def install_gn_module(x_arg, module_path, module_code, build, upgrade_db):
         No module code was detected in the code
     """
     click.echo("Installation du backend…")
-    subprocess.run(f"pip install -e '{module_path}'", shell=True, check=True)
+    subprocess.run(_pip_install_args() + ["-e", str(module_path)], check=True)
 
     # refresh list of entry points
     importlib.reload(site)
@@ -111,6 +144,8 @@ def install_gn_module(x_arg, module_path, module_code, build, upgrade_db):
             click.echo(
                 "Le module est déjà déclaré en base. " "Installation de la base de données ignorée."
             )
+
+    regenerate_completion_file()
 
 
 @main.command()

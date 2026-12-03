@@ -7,18 +7,13 @@
   *ngIf="header"
   class="modal-header padding-md-all"
 >
-  <h5
-    *ngIf="!alertOpen"
-    class="my-3 ml-3"
-  >
-    {{ 'Synthese.ModalTitle' | translate }}
+  <h5 class="my-3 ml-3">
+    <ng-container *ngIf="!alertOpen; else alertTitle">
+      {{ 'Synthese.ModalTitle' | translate }}
+    </ng-container>
+    <ng-template #alertTitle>Signalement</ng-template>
   </h5>
-  <h5
-    *ngIf="alertOpen"
-    class="my-3 ml-3"
-  >
-    Signalement
-  </h5>
+
   <button
     type="button"
     class="close"
@@ -49,11 +44,19 @@
 </mat-card>
 
 <mat-card
-  class="modal-body"
+  class="modal-body info-obs-card"
   *ngIf="!alertOpen"
 >
-  <div class="d-flex w-100 justify-content-between">
-    <h4 class="mr-auto gn-color">
+  <div
+    *ngIf="criteriaService.isCriteriaDisplay() && criteriaInfos"
+    class="criteria-border"
+    [style.background-color]="criteriaInfos.color"
+    [ngbTooltip]="criteriaService.buildCriteriaTxt(criteriaInfos)"
+    placement="right"
+    [attr.aria-label]="criteriaInfos.label"
+  ></div>
+  <div class="d-flex w-100 justify-content-between align-items-center info-obs-header">
+    <div class="d-flex align-items-center flex-wrap info-obs-header-titles">
       <a
         class="no-link-style"
         ngbTooltip="{{ 'Synthese.GnRecord' | translate }}"
@@ -62,10 +65,12 @@
         target="_blank"
         *ngIf="selectedObsTaxonDetail && config.FRONTEND['ENABLE_PROFILES']; else notLink"
       >
-        <span *ngIf="selectedObsTaxonDetail?.nom_vern">
-          {{ selectedObsTaxonDetail?.nom_vern }} -
-        </span>
-        {{ selectedObsTaxonDetail?.nom_valide }}
+        <h4 class="gn-color m-0">
+          <span *ngIf="selectedObsTaxonDetail?.nom_vern">
+            {{ selectedObsTaxonDetail?.nom_vern }} -
+          </span>
+          {{ selectedObsTaxonDetail?.nom_valide }}
+        </h4>
       </a>
       <ng-template #notLink>
         <div
@@ -79,7 +84,13 @@
           {{ selectedObsTaxonDetail?.nom_valide }}
         </div>
       </ng-template>
-    </h4>
+      <h5
+        *ngIf="selectedObs?.id_individual"
+        class="individual-name m-0"
+      >
+        {{ selectedObs?.individual?.individual_name }}
+      </h5>
+    </div>
     <div>
       <mat-toolbar class="action-tbar">
         <button
@@ -94,11 +105,11 @@
           <mat-icon>edit</mat-icon>
         </button>
         <button
-          *ngIf="config.FRONTEND.DISPLAY_EMAIL_INFO_OBS && email"
+          *ngIf="displayMailForm$ | async"
           mat-mini-fab
           ngbTooltip="{{ 'Synthese.Actions.Mailto' | translate }}"
           placement="bottom"
-          (click)="sendMail()"
+          (click)="openMailForm()"
         >
           <mat-icon>mail</mat-icon>
         </button>
@@ -159,13 +170,13 @@
         {{ selectedObs?.observers }}
       </span>
       <br />
-      <span *ngIf="selectedObs?.date_min != selectedObs?.date_max; else elseBlock">
+      <span *ngIf="selectedObs?.date_min_fr != selectedObs?.date_max_fr; else elseBlock">
         <b>{{ 'Date' | translate }} :</b>
-        <span>{{ selectedObs?.date_min }} -> {{ selectedObs?.date_max }}</span>
+        <span>{{ selectedObs?.date_min_fr }} -> {{ selectedObs?.date_max_fr }}</span>
       </span>
       <ng-template #elseBlock>
         <b>{{ 'Date' | translate }} :</b>
-        <span data-qa="synthese-info-obs-date">{{ selectedObs?.date_min }}</span>
+        <span data-qa="synthese-info-obs-date">{{ selectedObs?.date_min_fr }}</span>
       </ng-template>
       <br />
       <span *ngIf="selectedObs?.altitude_min || selectedObs?.altitude_max">
@@ -354,10 +365,16 @@
             <td>Identifiant unique SINP</td>
             <td>{{ selectedObs?.unique_id_sinp }}</td>
           </tr>
-          <tr>
-            <td>Champs additionnels</td>
-            <td>{{ selectedObs?.additional_data | json }}</td>
+          <tr class="bg-info font-weight-bold">
+            <td>Champs additionnels :</td>
+            <td></td>
           </tr>
+          <ng-container *additionalFields="let field of selectedObs?.additional_data">
+            <tr>
+              <td>{{ field.label | titlecase }}</td>
+              <td>{{ field.value }}</td>
+            </tr>
+          </ng-container>
         </table>
       </ng-container>
       <!-- </mat-tab> -->

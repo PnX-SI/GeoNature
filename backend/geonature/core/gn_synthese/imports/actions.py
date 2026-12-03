@@ -3,7 +3,6 @@ from math import ceil
 
 import sqlalchemy as sa
 from apptax.taxonomie.models import Taxref
-from bokeh.embed.standalone import StandaloneEmbedJson
 from flask import current_app
 from geonature.core.gn_commons.models import TModules
 from geonature.core.gn_synthese.models import (
@@ -52,6 +51,7 @@ from geonature.core.imports.utils import (
     load_transient_data_in_dataframe,
     update_transient_data_from_dataframe,
     get_constant_value_from_mapping,
+    get_line_no_batches,
 )
 from geonature.utils.env import db
 from geonature.utils.sentry import start_sentry_child
@@ -59,7 +59,6 @@ from sqlalchemy import distinct, func, select
 from sqlalchemy.dialects.postgresql import JSONB
 
 from .geo import set_geom_columns_from_area_codes
-from .plot import taxon_distribution_plot
 from geonature.core.gn_meta.models import TDatasets
 
 
@@ -399,10 +398,9 @@ class SyntheseImportActions(ImportActions):
             "last_action",
         ]
         batch_size = current_app.config["IMPORT"]["INSERT_BATCH_SIZE"]
-        batch_count = ceil(imprt.source_count / batch_size)
-        for batch in range(batch_count):
-            min_line_no = batch * batch_size
-            max_line_no = (batch + 1) * batch_size
+        batches = get_line_no_batches(imprt, batch_size)
+        batch_count = len(batches)
+        for batch, (min_line_no, max_line_no) in enumerate(batches):
             insert_stmt = sa.insert(Synthese).from_select(
                 names=names,
                 select=select_stmt.where(
@@ -435,7 +433,9 @@ class SyntheseImportActions(ImportActions):
         }
 
     @staticmethod
-    def report_plot(imprt: TImports) -> StandaloneEmbedJson:
+    def report_plot(imprt: TImports):
+        from .plot import taxon_distribution_plot
+
         return taxon_distribution_plot(imprt)
 
     @staticmethod

@@ -14,6 +14,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
 import { Taxon } from '@geonature_common/form/taxonomy/taxonomy.component';
 import { HttpParams } from '@angular/common/http';
+import { SyntheseCriteriaService } from '@geonature/syntheseModule/services/criteria.service';
+import { SendMailFormComponent } from '@geonature/components/send-mail/send-mail-form-component';
+import { MatDialog } from '@angular/material/dialog';
+import { BehaviorSubject } from 'rxjs';
 
 export interface ObservedTaxon extends Taxon {
   nom_cite?: string;
@@ -47,9 +51,11 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
   public selectCdNomenclature;
   public formatedAreas = [];
   public isLoading = false;
-  public email;
-  public mailto: string;
+  public observersWithMail = null;
+  public mailContent: string;
+  public mailSubject: string;
   public moduleInfos: any;
+  public displayMailForm$ = new BehaviorSubject<boolean>(false);
 
   public profile: any;
   public phenology: any[];
@@ -99,6 +105,8 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
   // default tab
   private defaultTab: string = 'details';
 
+  public criteriaInfos;
+
   constructor(
     private _gnDataService: DataFormService,
     private _dataService: SyntheseDataService,
@@ -111,7 +119,9 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
     public config: ConfigService,
     private _router: Router,
     private _route: ActivatedRoute,
-    private _location: Location
+    private _location: Location,
+    public criteriaService: SyntheseCriteriaService,
+    private dialog: MatDialog
   ) {}
 
   ngOnInit() {
@@ -121,6 +131,7 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
         this.moduleInfos = { id: module.id_module, code: module.module_code };
         this.activateAlert = this.config.SYNTHESE.ALERT_MODULES.includes(this.moduleInfos?.code);
         this.activatePin = this.config.SYNTHESE.PIN_MODULES.includes(this.moduleInfos?.code);
+        this.updateMailFormDisplay();
       }
     });
   }
@@ -172,10 +183,11 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
         this.selectedGeom = data;
         this.selectedObs['municipalities'] = [];
         this.selectedObs['other_areas'] = [];
+        // TODO: use pipe inside template to translate date to FR/EN/CZ ...
         const date_min = new Date(this.selectedObs.date_min);
-        this.selectedObs.date_min = date_min.toLocaleDateString('fr-FR');
+        this.selectedObs.date_min_fr = date_min.toLocaleDateString('fr-FR');
         const date_max = new Date(this.selectedObs.date_max);
-        this.selectedObs.date_max = date_max.toLocaleDateString('fr-FR');
+        this.selectedObs.date_max_fr = date_max.toLocaleDateString('fr-FR');
         for (let actor of this.selectedObs.dataset.cor_dataset_actor) {
           if (actor.role) actor.display_name = actor.role.nom_complet;
           else if (actor.organism) actor.display_name = actor.organism.nom_organisme;
@@ -218,14 +230,13 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
 
           // Process mail if possible
           if (this.selectedObs.cor_observers) {
-            this.email = this.selectedObs.cor_observers
-              .map((el) => el.email)
-              .filter((v) => v)
-              .join();
-            this.mailto = this.formatMailContent(this.email);
-          } else {
-            this.email = null;
-            this.mailto = null;
+            this.observersWithMail = this.selectedObs.cor_observers.filter((el) => el.has_mail);
+            if (this.observersWithMail.length > 0) {
+              let mailData = this.formatMailData();
+              this.mailContent = mailData.body;
+              this.mailSubject = mailData.subject;
+            }
+            this.updateMailFormDisplay();
           }
 
           this._gnDataService.getProfile(taxInfo.cd_ref).subscribe((profile) => {
@@ -237,6 +248,8 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
         this.filterTabs();
         this.selectedTab = this.selectedTab ? this.selectedTab : this.defaultTab;
         this.selectTab(this.selectedTab);
+
+        this.extractCriteriaInfos();
       });
 
     this._gnDataService.getProfileConsistancyData(this.idSynthese).subscribe((dataChecks) => {
@@ -244,12 +257,33 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
     });
   }
 
-  sendMail() {
-    window.location.href = `${this.mailto}`;
+  private extractCriteriaInfos() {
+    if (this.useFrom == 'synthese' && this.criteriaService.isCriteriaDisplay()) {
+      this.criteriaInfos = this.criteriaService.getCriteriaStyle(this.selectedObs);
+    }
   }
 
-  formatMailContent(email) {
-    let mailto = String('mailto:' + email);
+  openMailForm() {
+    this.dialog.open(SendMailFormComponent, {
+      width: '50vw',
+      maxWidth: '90vw',
+      data: {
+        selectedObs: this.selectedObs,
+        selectedObsTaxonDetail: this.selectedObsTaxonDetail,
+        useFrom: this.useFrom,
+        observers: this.observersWithMail || [],
+        mailContent: this.mailContent,
+        mailSubject: this.mailSubject,
+      },
+    });
+  }
+
+  formatMailData() {
+    const mailData = {
+      subject: '',
+      body: '',
+    };
+
     if (this.mailCustomSubject || this.mailCustomBody) {
       // Mise en forme des données
       const d = { ...this.selectedObsTaxonDetail, ...this.selectedObs };
@@ -288,25 +322,25 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
         });
       }
       d['medias'] = contentMedias;
-      // Construction du mail
+
       if (this.mailCustomSubject !== undefined) {
         try {
-          mailto += `?subject=${new Function('d', 'return ' + '`' + this.mailCustomSubject + '`')(
-            d
-          )}`;
-        } catch (error) {}
+          mailData.subject = new Function('d', 'return ' + '`' + this.mailCustomSubject + '`')(d);
+        } catch (error) {
+          mailData.subject = '';
+        }
       }
+
       if (this.mailCustomBody !== undefined) {
         try {
-          mailto += `&body=${new Function('d', 'return ' + '`' + this.mailCustomBody + '`')(d)}`;
-        } catch (error) {}
+          mailData.body = new Function('d', 'return ' + '`' + this.mailCustomBody + '`')(d);
+        } catch (error) {
+          mailData.body = '';
+        }
       }
-
-      mailto = encodeURI(mailto);
-      mailto = mailto.replace(/,/g, '%2c');
     }
 
-    return mailto;
+    return mailData;
   }
 
   loadValidationHistory(uuid) {
@@ -451,5 +485,12 @@ export class SyntheseInfoObsComponent implements OnInit, OnChanges {
    */
   setUrlForTab(tabPath: string) {
     this._location.replaceState(`/${this.useFrom}/occurrence/${this.idSynthese}/${tabPath}`);
+  }
+
+  private updateMailFormDisplay() {
+    const shouldDisplay =
+      this.config.SYNTHESE.ENABLE_USER_MAIL_FORM?.includes(this.moduleInfos?.code?.toUpperCase()) &&
+      this.observersWithMail.length > 0;
+    this.displayMailForm$.next(shouldDisplay);
   }
 }

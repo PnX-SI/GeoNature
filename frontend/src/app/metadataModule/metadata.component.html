@@ -8,22 +8,21 @@
     </div>
 
     <div class="card-body">
-      <div class="row ml-4 mb-4">
+      <div class="actions-bar">
         <button
           *ngIf="_cruvedStore.cruved?.METADATA?.cruved.C !== 0"
           [routerLink]="config.METADATA?.ROUTE_ADD_AF ?? '/metadata/af'"
-          class="uppercase mr-1"
+          class="uppercase add-button"
           mat-raised-button
           color="primary"
           data-qa="pnx-metadata-add-af"
         >
           {{ 'MetaData.Actions.AddAF' | translate }}
-          &nbsp;
         </button>
         <button
           *ngIf="_cruvedStore.cruved?.METADATA?.cruved.C !== 0"
           routerLink="/metadata/dataset"
-          class="uppercase"
+          class="uppercase add-button"
           mat-raised-button
           color="primary"
           data-qa="pnx-metadata-add-jdd"
@@ -32,38 +31,86 @@
         </button>
       </div>
 
-      <div class="row">
-        <div class="form-group col-sm-7">
+      <div class="search-bar">
+        <mat-form-field
+          appearance="outline"
+          subscriptSizing="dynamic"
+          class="search-field"
+        >
+          <mat-icon matPrefix>search</mat-icon>
           <input
-            class="form-control form-control-sm"
+            matInput
             type="text"
             placeholder="{{ 'Actions.Search' | translate }}"
             [formControl]="rapidSearchControl"
             data-qa="pnx-metadata-search"
           />
-        </div>
-        <div class="col-sm-3">
           <button
-            mat-raised-button
-            color="primary"
-            (click)="openSearchModal(searchModal)"
+            mat-icon-button
+            matSuffix
+            type="button"
+            *ngIf="rapidSearchControl.value"
+            [attr.aria-label]="'MetaData.SearchClear' | translate"
+            (click)="rapidSearchControl.reset('')"
           >
-            {{ 'MetaData.AdvancedSearch' | translate }}
+            <mat-icon>close</mat-icon>
           </button>
-          <button
-            mat-raised-button
-            color="accent"
-            class="ml-2"
-            matTooltip="{{ 'MetaData.Actions.ResetSearch' | translate }}"
-            (click)="refreshFilters()"
-            data-qa="pnx-metadata-refresh"
-          >
-            <mat-icon style="vertical-align: middle">refresh</mat-icon>
-          </button>
-        </div>
+        </mat-form-field>
+
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          class="filters-toggle"
+          [attr.aria-expanded]="filtersOpen"
+          (click)="toggleFilters()"
+          data-qa="pnx-metadata-filters-toggle"
+        >
+          <mat-icon>tune</mat-icon>
+          {{ 'MetaData.SearchFilters' | translate }}
+        </button>
+        <button
+          mat-mini-fab
+          color="accent"
+          type="button"
+          [attr.aria-label]="'MetaData.Actions.ResetSearch' | translate"
+          matTooltip="{{ 'MetaData.Actions.ResetSearch' | translate }}"
+          (click)="refreshFilters()"
+          data-qa="pnx-metadata-refresh"
+        >
+          <mat-icon style="vertical-align: middle">refresh</mat-icon>
+        </button>
       </div>
 
-      <div>{{ 'MetaData.AFAndDatasetsList' | translate }}</div>
+      <pnx-metadata-filters
+        *ngIf="filtersOpen"
+        (applied)="onFiltersApplied()"
+        (closed)="toggleFilters()"
+      ></pnx-metadata-filters>
+
+      <mat-chip-set
+        *ngIf="metadataService.filterPills.length"
+        class="filter-pills"
+        [attr.aria-label]="'MetaData.SearchFilters' | translate"
+      >
+        <mat-chip-option [selected]="true">
+          {{ (isAfFilters() ? 'AcquisitionFramework' : 'Dataset') | translate }}
+        </mat-chip-option>
+        <mat-chip
+          *ngFor="let pill of metadataService.filterPills"
+          (removed)="removeFilter(pill)"
+          [attr.data-qa]="'pnx-metadata-pill-' + pill.key"
+        >
+          {{ pill.label }}
+          <button
+            matChipRemove
+            [attr.aria-label]="'MetaData.SearchClear' | translate"
+          >
+            <mat-icon>cancel</mat-icon>
+          </button>
+        </mat-chip>
+      </mat-chip-set>
+
       <br />
 
       <ng-container
@@ -193,7 +240,7 @@
                     <td>{{ 'MetaData.DatasetName' | translate }}</td>
                     <td>{{ 'MetaData.CreationDate' | translate }}</td>
                     <td>{{ 'MetaData.Stakeholders' | translate }}</td>
-                    <td>{{ 'MetaData.DataAmount' | translate }}</td>
+                    <td>{{ 'MetaData.CountObservations' | translate }}</td>
                     <td>{{ 'Actions.Plural' | translate }}</td>
                   </tr>
                 </thead>
@@ -311,29 +358,10 @@
 
     <label>Acteur (personne)</label>
 
-    <ng-select
-      [items]="roles"
-      [formControl]="metadataService.form.get('person')"
-      bindLabel="nom_complet"
+    <pnx-observers
+      [parentFormControl]="metadataService.form.get('person')"
       bindValue="id_role"
-      [multiple]="false"
-      [virtualScroll]="true"
-    >
-      <ng-template
-        ng-option-tmp
-        let-item="item"
-        let-index="index"
-        let-search="searchTerm"
-      >
-        <div
-          [matTooltip]="item.nom_complet"
-          matTooltipPosition="after"
-          [attr.data-qa]="item.id_role"
-        >
-          <span class="pre-wrap">{{ item.nom_complet }}</span>
-        </div>
-      </ng-template>
-    </ng-select>
+    ></pnx-observers>
 
     <div *ngIf="displayMetaAreaFilters() && metadataService.formBuilded">
       <div *ngFor="let area of areaFilters; let i = index">

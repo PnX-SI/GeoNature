@@ -13,6 +13,7 @@ import { ModuleService } from '@geonature/services/module.service';
 import { ConfigService } from '@geonature/services/config.service';
 import { TranslateService } from '@ngx-translate/core';
 import { ActionService } from '@geonature/services/action.service';
+import { OcctaxConfigService } from '../services/occtax-config.service';
 
 const NOMENCLATURES = [
   'TECHNIQUE_OBS',
@@ -50,7 +51,6 @@ export class OcctaxMapInfoComponent implements OnInit, AfterViewInit {
   public releveAddFields: Array<any> = [];
   public occurrenceAddFields: Array<any> = [];
   public countingAddFields: Array<any> = [];
-
 
   get releve() {
     return this.occtaxData.getValue() ? this.occtaxData.getValue().properties : null;
@@ -98,6 +98,7 @@ export class OcctaxMapInfoComponent implements OnInit, AfterViewInit {
     public config: ConfigService,
     private translate: TranslateService,
     private actionService: ActionService,
+    public occtaxConfig: OcctaxConfigService
   ) {}
 
   ngOnInit() {
@@ -131,7 +132,7 @@ export class OcctaxMapInfoComponent implements OnInit, AfterViewInit {
       )
       .subscribe((geojson) => {
         this.geojson = geojson;
-        this._ms.loadGeometryReleve(geojson, false);
+        this._ms.loadGeometryOnMap(geojson, false);
       });
     this.cardHeight = this._commonService.calcCardContentHeight(50);
     if (this._ms.map) {
@@ -166,7 +167,7 @@ export class OcctaxMapInfoComponent implements OnInit, AfterViewInit {
               additionalFields.forEach((field) => {
                 const map = {
                   OCCTAX_RELEVE: this.releveAddFields,
-                  OCCTAX_OCCURENCE: this.occurrenceAddFields,
+                  OCCTAX_OCCURRENCE: this.occurrenceAddFields,
                   OCCTAX_DENOMBREMENT: this.countingAddFields,
                 };
                 if (field.type_widget != 'html') {
@@ -187,7 +188,7 @@ export class OcctaxMapInfoComponent implements OnInit, AfterViewInit {
               additionalFields.forEach((field) => {
                 const map = {
                   OCCTAX_RELEVE: this.releveAddFields,
-                  OCCTAX_OCCURENCE: this.occurrenceAddFields,
+                  OCCTAX_OCCURRENCE: this.occurrenceAddFields,
                   OCCTAX_DENOMBREMENT: this.countingAddFields,
                 };
                 field.objects.forEach((object) => {
@@ -271,7 +272,6 @@ export class OcctaxMapInfoComponent implements OnInit, AfterViewInit {
       this.translate
     );
   }
-
 
   isActionAllowed(action: 'U' | 'D'): boolean {
     return this.actionService.isActionAllowed(this.userReleveCruved, this.afOpened, action);

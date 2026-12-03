@@ -37,9 +37,9 @@ then
     exit 1
 fi
 
-if [ "$OS_VERSION" != "11" ] && [ "$OS_VERSION" != "12" ] && [ "$OS_VERSION" != "13" ]
+if [ "$OS_VERSION" != "12" ] && [ "$OS_VERSION" != "13" ]
 then
-    echo -e "\e[91m\e[1mLe script d'installation n'est prévu que pour Debian 11, 12 ou 13\e[0m" >&2
+    echo -e "\e[91m\e[1mLe script d'installation n'est prévu que pour Debian 12 ou 13\e[0m" >&2
     exit 1
 fi
 
@@ -99,6 +99,9 @@ proxy_https="${proxy_https//\//\\/}"
 sed -i "s/MODE=.*$/MODE=$mode/g" config/settings.ini
 sed -i "s/my_local=.*$/my_local=$my_local/g" config/settings.ini
 sed -i "s/my_url=.*$/my_url=$my_url/g" config/settings.ini
+if grep -q '^url_application_prefix_path=' config/settings.ini; then
+    sed -i "s#^url_application_prefix_path=.*\$#url_application_prefix_path=$url_application_prefix_path#g" config/settings.ini
+fi
 sed -i "s/drop_apps_db=.*$/drop_apps_db=$drop_geonaturedb/g" config/settings.ini
 sed -i "s/db_name=.*$/db_name=$geonaturedb_name/g" config/settings.ini
 sed -i "s/user_pg=.*$/user_pg=$user_pg/g" config/settings.ini
@@ -176,7 +179,9 @@ if [ "$install_usershub_app" = true ]; then
     ./install_app.sh
 
     # Installation of UsersHub database through geonature db as UsersHub does not known all revisions
-    if [ "${mode}" != "dev" ]; then
+    # Not in dev/ci modes: UsersHub (and its alembic revisions) is then already installed in the
+    # GeoNature venv through the `tests` extra, declaring them twice would make `geonature db` fail.
+    if [ "${mode}" != "dev" ] && [ "${mode}" != "ci" ]; then
 	    # Tell GeoNature where to find UsersHub alembic revision files
 	    grep '\[ALEMBIC\]' "${GEONATURE_DIR}/config/geonature_config.toml" > /dev/null || echo -e "\n[ALEMBIC]\nVERSION_LOCATIONS = '${USERSHUB_DIR}/app/migrations/versions/'" >> "${GEONATURE_DIR}/config/geonature_config.toml"
     fi

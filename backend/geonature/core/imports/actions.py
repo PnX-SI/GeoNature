@@ -1,24 +1,40 @@
-from geonature.core.imports.models import BibFields, Entity, TImports
+import typing
 
-from bokeh.embed.standalone import StandaloneEmbedJson
-from geonature.utils.config import config
-from geonature.utils.env import db
-from pypnusershub.db.models import User
-import sqlalchemy as sa
 from sqlalchemy.inspection import inspect
 from werkzeug.exceptions import Conflict
 
-from sqlalchemy import func, select, case
+from sqlalchemy import (
+    Integer,
+    cast,
+    delete,
+    desc,
+    func,
+    insert,
+    join,
+    literal_column,
+    select,
+    case,
+    true,
+    update,
+)
 from sqlalchemy.dialects.postgresql import JSONB
-import typing
+from geonature.utils.config import config
+
+from geonature.utils.env import db
+from geonature.core.imports.models import Entity, TImports
+from pypnusershub.db.models import User
 
 
 class ImportStatisticsLabels(typing.TypedDict):
+    """Label of an import statistic, as displayed in the import report."""
+
     key: str
     value: str
 
 
 class ImportInputUrl(typing.TypedDict):
+    """Link to the page displaying the data imported in a destination."""
+
     url: str
     label: str
 
@@ -158,9 +174,9 @@ class ImportActions:
         be refused !
         """
         entities = db.session.scalars(
-            sa.select(Entity)
+            select(Entity)
             .where(Entity.destination == imprt.destination)
-            .order_by(sa.desc(Entity.order))
+            .order_by(desc(Entity.order))
         ).all()
         for entity in entities:
             parent_table = entity.get_destination_table()
@@ -173,7 +189,7 @@ class ImportActions:
                     # not belonging to this import.
                     # We use is_distinct_from to match rows with NULL id_import.
                     query = (
-                        sa.select(parent_pk, sa.func.array_agg(child_pk))
+                        select(parent_pk, func.array_agg(child_pk))
                         .select_from(parent_table.join(child_table))
                         .where(
                             parent_table.c.id_import == imprt.id_import,
@@ -190,11 +206,11 @@ class ImportActions:
                         description += "</ul>"
                         raise Conflict(description)
             db.session.execute(
-                sa.delete(parent_table).where(parent_table.c.id_import == imprt.id_import)
+                delete(parent_table).where(parent_table.c.id_import == imprt.id_import)
             )
 
     @staticmethod
-    def report_plot(imprt: TImports) -> StandaloneEmbedJson:
+    def report_plot(imprt: TImports):
         """
         Generate the report plot for the given import. The plot must be realized using the Bokeh library.
         Plot must be return as JSON using the Bokeh `json_item` function.
@@ -273,12 +289,12 @@ class ImportActions:
 
         observer_mapping = (
             select(
-                sa.literal_column("observer_jsonb.key").label("observer_string"),
-                sa.cast(sa.literal_column("(observer_jsonb.value->>'id_role')"), sa.Integer).label(
+                literal_column("observer_jsonb.key").label("observer_string"),
+                cast(literal_column("(observer_jsonb.value->>'id_role')"), Integer).label(
                     "id_role"
                 ),
             )
-            .select_from(TImports, observers_jsonb)
+            .select_from(join(TImports, observers_jsonb, true()))
             .where(TImports.id_import == imprt.id_import)
             .cte("observer_mapping")
         )
@@ -302,12 +318,10 @@ class ImportActions:
                 model_observers.c[model_id_column],
                 observer_mapping.c.id_role,
                 case(
-                    [
-                        (
-                            User.nom_complet != "",
-                            User.nom_complet,
-                        ),  # Null is associated to "" since it's a string...
-                    ],
+                    (
+                        User.nom_complet != "",
+                        User.nom_complet,
+                    ),  # Null is associated to "" since it's a string...
                     else_=model_observers.c.observer_string,
                 ).label("observer_display_name"),
             )
@@ -319,10 +333,11 @@ class ImportActions:
             )
             .join(User, User.id_role == observer_mapping.c.id_role, isouter=True)
             .where(model_observers.c[model_id_column] != None)
+            .subquery("matched_observers")
         )
 
         aggregated_observers = db.session.execute(
-            sa.select(
+            select(
                 matched_observers.c[model_id_column],
                 func.string_agg(matched_observers.c.observer_display_name, ", "),
             )
@@ -331,11 +346,12 @@ class ImportActions:
         ).all()
 
         ## Insert into corresponding table
-        insert_stmt = sa.insert(correspondence_model).from_select(
+        insert_stmt = insert(correspondence_model).from_select(
             names=correspondence_model_columns,
-            select=matched_observers.with_only_columns(
-                [getattr(matched_observers.c, col) for col in correspondence_model_columns]
+            select=select(
+                *[getattr(matched_observers.c, col) for col in correspondence_model_columns]
             )
+            .select_from(matched_observers)
             .where(matched_observers.c.id_role != None)
             .distinct(),
         )
@@ -345,7 +361,7 @@ class ImportActions:
 
         for model_id, observers_text in aggregated_observers:
             db.session.execute(
-                sa.update(model)
+                update(model)
                 .where(gettattr_(model, model_id_column) == model_id)
                 .values({model_user_column: observers_text})
             )

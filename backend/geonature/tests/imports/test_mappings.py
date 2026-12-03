@@ -118,9 +118,7 @@ def mappings(import_destination, users):
     return mappings
 
 
-@pytest.mark.usefixtures(
-    "client_class", "temporary_transaction", "default_import_destination", "module_code"
-)
+@pytest.mark.usefixtures("client_class", "default_import_destination", "module_code")
 class TestMappings:
     def test_list_mappings(self, users, mappings):
         set_logged_user(self.client, users["noright_user"])
@@ -345,6 +343,34 @@ class TestMappings:
         assert r.json["values"] == contentmapping
         mapping = db.session.get(MappingTemplate, r.json["id"])
         assert mapping.owners == [users["user"]]
+
+    @pytest.mark.parametrize("allow_no_value", [True, False], ids=["allowed", "not_allowed"])
+    def test_add_content_mapping_empty_value_to_no_value(
+        self, users, mappings, import_destination, allow_no_value
+    ):
+        """
+        The empty value (and only it) may be mapped to null ("no value"), when the destination
+        allows it.
+        """
+        with db.session.begin_nested():
+            import_destination.allow_nomenclature_no_value = allow_no_value
+        url = url_for(
+            "import.add_mapping",
+            mappingtype="content",
+            label="test content mapping no value",
+        )
+        set_logged_user(self.client, users["user"])
+
+        r = self.client.post(url, json={"NAT_OBJ_GEO": {"ne sais pas": None}})
+        assert r.status_code == BadRequest.code, r.json
+
+        contentmapping = {"NAT_OBJ_GEO": {"": None, "ne sais pas": "NSP"}}
+        r = self.client.post(url, json=contentmapping)
+        if allow_no_value:
+            assert r.status_code == 200, r.json
+            assert r.json["values"] == contentmapping
+        else:
+            assert r.status_code == BadRequest.code, r.json
 
     def test_update_mapping_label(self, users, mappings):
         mapping = mappings["associate"]

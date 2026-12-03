@@ -3,7 +3,7 @@ Global GeoNature settings definitions and default values.
 Never edit this file, but you can override some settings in you own config/default_config.toml file.
 """
 
-import os
+import os, random, colorsys
 import warnings
 
 from warnings import warn
@@ -125,19 +125,6 @@ class AlembicConfig(Schema):
     VERSION_LOCATIONS = fields.String()
 
 
-class AdditionalFields(Schema):
-    IMPLEMENTED_MODULES = fields.List(fields.String(), load_default=["OCCTAX", "METADATA"])
-    IMPLEMENTED_OBJECTS = fields.List(
-        fields.String(),
-        load_default=[
-            "OCCTAX_RELEVE",
-            "OCCTAX_OCCURENCE",
-            "OCCTAX_DENOMBREMENT",
-            "METADATA_CADRE_ACQUISITION",
-        ],
-    )
-
-
 class HomeConfig(Schema):
     TITLE = fields.String(load_default="Bienvenue dans GeoNature")
     INTRODUCTION = fields.String(
@@ -157,7 +144,7 @@ class MetadataConfig(Schema):
     EXTENDED_AF_PUBLISH_ROUTE_NAME = fields.String(load_default="")
     CLOSED_MODAL_LABEL = fields.String(load_default="Fermer un cadre d'acquisition")
     CLOSED_MODAL_CONTENT = fields.String(
-        load_default="""La fermeture du cadre d'acquisition entraînera l'inactivation de tous les jeux de données associés."""
+        load_default="""La fermeture du cadre d'acquisition entraînera la désactivation de tous les jeux de données associés."""
     )
     CD_NOMENCLATURE_ROLE_TYPE_DS = fields.List(fields.Str(), load_default=[])
     CD_NOMENCLATURE_ROLE_TYPE_AF = fields.List(fields.Str(), load_default=[])
@@ -230,6 +217,7 @@ class GnPySchemaConf(Schema):
     CELERY = fields.Nested(CeleryConfig, load_default=CeleryConfig().load({}))
     METADATA = fields.Nested(MetadataConfig, load_default=MetadataConfig().load({}))
     ADMIN_APPLICATION_LOGIN = fields.String()
+    AUTH_TOKEN_HEADER = fields.String(load_default="Authorization")
     ACCOUNT_MANAGEMENT = fields.Nested(AccountManagement, load_default=AccountManagement().load({}))
     BAD_LOGIN_STATUS_CODE = fields.Integer(load_default=401)
     USERSHUB = fields.Nested(UsersHubConfig, load_default=UsersHubConfig().load({}))
@@ -284,7 +272,6 @@ class GnFrontEndConf(Schema):
     ENABLE_PROFILES = fields.Boolean(load_default=True)
 
     # show email on synthese and validation info obs modal
-    DISPLAY_EMAIL_INFO_OBS = fields.Boolean(load_default=True)
     DISPLAY_EMAIL_DISPLAY_INFO = fields.List(fields.String(), load_default=["NOM_VERN"])
 
     DISPLAY_USER_ORGANISM = fields.Boolean(load_default=True)
@@ -313,6 +300,79 @@ class ObserverSheet(Schema):
     ENABLE_TAB_OBSERVATIONS = fields.Boolean(load_default=True)
     ENABLE_TAB_TAXA = fields.Boolean(load_default=True)
     ENABLE_TAB_MEDIA = fields.Boolean(load_default=True)
+
+
+class MapCriteriaValue(Schema):
+    value = fields.Raw(required=True)
+    label = fields.String()
+    description = fields.String()
+    color = fields.String()
+
+
+class MapCriteria(Schema):
+    label = fields.String(required=True)
+    type = fields.String(required=True, validate=OneOf(["nomenclatures", "classes", "dates"]))
+    field = fields.String(required=True)
+    mnemonic = fields.String()
+    activate = fields.Boolean(load_default=True)
+    default = fields.Boolean(load_default=False)
+    values = fields.List(fields.Nested(MapCriteriaValue), required=True)
+
+    @post_load()
+    def add_default_values(self, data, **kwargs):
+        """
+        Complete unknown and several values, plus add default color and label if not set.
+        """
+        has_value_several = False
+        default_item_several = {
+            "value": "*",
+            "label": "",  # Left blank to be replaced by i18n value in frontend
+            "color": "#8c8c8c",  # Grey
+        }
+
+        has_value_unknown = False
+        default_item_unknown = {
+            "value": "?",
+            "label": "",  # Left blank to be replaced by i18n value in frontend
+            "color": "#ec4300",  # Orange
+        }
+
+        for idx, item in enumerate(data["values"]):
+            if item["value"] == "*":
+                has_value_several = True
+                default_item = default_item_several
+            elif item["value"] == "?":
+                has_value_unknown = True
+                default_item = default_item_unknown
+            else:
+                default_item = {
+                    "label": str(item["value"]),
+                    "description": None,
+                    "color": self.get_random_color(idx, len(data["values"])),
+                }
+            data["values"][idx] = {**default_item, **item}
+
+        if has_value_several == False:
+            data["values"].append(default_item_several)
+
+        if has_value_unknown == False:
+            data["values"].append(default_item_unknown)
+
+        return data
+
+    def get_random_color(self, idx, nbr):
+        # Use HLS to obtain human eyes distinct colors.
+        # Distribute (idx) each color proportionally (nbr) around the color wheel between 0 and 360°.
+        # Avoid "orange" color used by "Other values" entry => auto add +40°.
+        step = int((360 - 40) / nbr)
+        start = (step * idx) + 40
+        end = step * (idx + 1) + 40
+        h = random.randrange(start, end) / 360
+        l = random.randrange(40, 60) / 100
+        s = random.randrange(90, 100) / 100
+        r, g, b = colorsys.hls_to_rgb(h, l, s)
+        hex = "#{:02x}{:02x}{:02x}".format(int(r * 255), int(g * 255), int(b * 255))
+        return hex
 
 
 class Synthese(Schema):
@@ -468,6 +528,10 @@ class Synthese(Schema):
     )
     # Activate the blurring of sensitive observations. Otherwise, exclude them
     BLUR_SENSITIVE_OBSERVATIONS = fields.Boolean(load_default=True)
+    # List of display criteria for the Synthese map
+    MAP_CRITERIA_LIST = fields.Dict(
+        keys=fields.String(), values=fields.Nested(MapCriteria), load_default=None
+    )
 
     # --------------------------------------------------------------------
     # SYNTHESE - TAXON_SHEET
@@ -481,6 +545,8 @@ class Synthese(Schema):
     # SYNTHESE - OBSERVER_SHEET
     ENABLE_OBSERVER_SHEETS = fields.Boolean(load_default=True)
     OBSERVER_SHEET = fields.Nested(ObserverSheet, load_default=ObserverSheet().load({}))
+    # --------------------------------------------------------------------
+    ENABLE_USER_MAIL_FORM = fields.List(fields.String(), load_default=["SYNTHESE", "VALIDATION"])
 
     @pre_load
     def warn_deprecated(self, data, **kwargs):
@@ -508,6 +574,7 @@ BASEMAP = [
     {
         "name": "OpenStreetMap",
         "url": "//{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+        "maxNativeZoom": 16,
         "options": {
             "attribution": "<a href='https://www.openstreetmap.org/copyright' target='_blank'>© OpenStreetMap contributors</a>",
         },
@@ -518,6 +585,7 @@ BASEMAP = [
         "options": {
             "attribution": "Map data: © <a href='https://www.openstreetmap.org/copyright' target='_blank'>OpenStreetMap contributors</a>, SRTM | Map style: © <a href='https://opentopomap.org' target='_blank'>OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank'>CC-BY-SA</a>)",
         },
+        "maxNativeZoom": 17,
     },
     {
         "name": "GoogleSatellite",
@@ -526,6 +594,7 @@ BASEMAP = [
             "subdomains": ["mt0", "mt1", "mt2", "mt3"],
             "attribution": "© Google Maps",
         },
+        "maxNativeZoom": 15,
     },
 ]
 
@@ -536,9 +605,6 @@ class MapConfig(Schema):
     ZOOM_LEVEL = fields.Integer(load_default=6)
     ZOOM_LEVEL_RELEVE = fields.Integer(load_default=15)
     GEOLOCATION = fields.Boolean(load_default=False)
-    # zoom appliqué sur la carte lorsque l'on clique sur une liste
-    # ne s'applique qu'aux points
-    ZOOM_ON_CLICK = fields.Integer(load_default=18)
     # Restreindre la recherche OpenStreetMap (sur la carte dans l'encart "Rechercher un lieu")
     # à certains pays. Les pays doivent être au format ISO_3166-1 :
     # https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2 et séparés par une virgule.
@@ -615,8 +681,8 @@ class GnGeneralSchemaConf(Schema):
     MEDIA_URL = fields.String(load_default="/media")
     METADATA = fields.Nested(MetadataConfig, load_default=MetadataConfig().load({}))
     NB_MAX_DATA_SENSITIVITY_REPORT = fields.Integer(load_default=1000000)
-    ADDITIONAL_FIELDS = fields.Nested(AdditionalFields, load_default=AdditionalFields().load({}))
     PUBLIC_ACCESS_USERNAME = fields.String(load_default="")
+    HELP_CONTACT_URL = fields.String(load_default="#")
     TAXHUB = fields.Nested(TaxhubAppConf, load_default=TaxhubAppConf().load({"API_PREFIX": "/api"}))
 
     HOME = fields.Nested(HomeConfig, load_default=HomeConfig().load({}))

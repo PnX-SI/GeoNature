@@ -98,17 +98,17 @@ def groups():
 
 @pytest.fixture()
 def roles(groups):
-    roles = {
-        "r1": User(),
-        "r2": User(),
-        "g1_r1": User(groups=[groups["g1"]]),
-        "g1_r2": User(groups=[groups["g1"]]),
-        "g2_r1": User(groups=[groups["g2"]]),
-        "g2_r2": User(groups=[groups["g2"]]),
-        "g12_r1": User(groups=[groups["g1"], groups["g2"]]),
-        "g12_r2": User(groups=[groups["g1"], groups["g2"]]),
-    }
     with db.session.begin_nested():
+        roles = {
+            "r1": User(),
+            "r2": User(),
+            "g1_r1": User(groups=[groups["g1"]]),
+            "g1_r2": User(groups=[groups["g1"]]),
+            "g2_r1": User(groups=[groups["g2"]]),
+            "g2_r2": User(groups=[groups["g2"]]),
+            "g12_r1": User(groups=[groups["g1"], groups["g2"]]),
+            "g12_r2": User(groups=[groups["g1"], groups["g2"]]),
+        }
         for role in roles.values():
             db.session.add(role)
     return roles
@@ -242,7 +242,7 @@ def g_permissions():
     g._permissions = {}
 
 
-@pytest.mark.usefixtures("temporary_transaction", "g_permissions")
+@pytest.mark.usefixtures("g_permissions")
 class TestPermissions:
     def test_no_right(self, assert_cruved, module_gn, module_a, object_a, g_permissions):
         assert_cruved("r1", "000000")
@@ -366,7 +366,7 @@ class TestPermissions:
         assert_cruved("r1", "100100")
 
 
-@pytest.mark.usefixtures("temporary_transaction", "g_permissions")
+@pytest.mark.usefixtures("g_permissions")
 class TestPermissionsFilters:
     def test_sensitivity_filter(self, roles, permissions, assert_permissions):
         permissions("r1", "1-----")
@@ -510,7 +510,6 @@ class TestPermissionsFilters:
         )
 
 
-@pytest.mark.usefixtures("temporary_transaction")
 class TestPermissionSchema:
     def test_permission_schema(self, roles, actions, module_a):
         gap = db.session.execute(

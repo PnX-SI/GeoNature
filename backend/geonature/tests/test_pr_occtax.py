@@ -1,8 +1,11 @@
+import csv
+from io import StringIO
 from typing import Any
-from geonature.core.gn_commons.models.base import TModules
+from geonature.core.gn_commons.models.base import TModules, BibWidgets
 from geonature.core.gn_commons.models.additional_fields import TAdditionalFields
 from geonature.core.gn_meta.models import TDatasets
 from geonature.core.gn_permissions.models import PermissionAvailable, PermObject
+from pypnnomenclature.models import TNomenclatures
 import pytest
 
 
@@ -12,10 +15,10 @@ from sqlalchemy import func, select
 from click.testing import CliRunner
 
 from geonature.core.gn_synthese.models import Synthese
+from geonature.core.schemas import AdditionalDataWithNomenclatureField
 from geonature.utils.env import db
 from geonature.utils.config import config
 from .utils import set_logged_user
-from .fixtures import *
 
 occtax = pytest.importorskip("occtax")
 pytestmark = pytest.mark.skipif("OCCTAX" in config["DISABLED_MODULES"], reason="OccTax is disabled")
@@ -26,8 +29,8 @@ from occtax.models import (
     TOccurrencesOccurrence,
     CorCountingOccurrence,
 )
-from occtax.schemas import OccurrenceSchema, ReleveSchema
-from occtax.commands import add_submodule_permissions
+from occtax.schemas import OccurrenceSchema, ReleveSchema, CountingSchema
+from occtax.commands import create_duplicated_module
 
 
 @pytest.fixture(scope="session")
@@ -127,7 +130,7 @@ def releve_data(client: Any, datasets: dict[Any, TDatasets]):
 
 
 @pytest.fixture()
-def occurrence_data(client: Any, releve_occtax: Any):
+def occurrence_data(client: Any, releve_occtax: Any, individuals):
     nomenclatures = db.session.scalars(select(DefaultNomenclaturesValue)).all()
     dict_nomenclatures = {n.mnemonique_type: n.id_nomenclature for n in nomenclatures}
     return {
@@ -159,6 +162,7 @@ def occurrence_data(client: Any, releve_occtax: Any):
                 ).scalar_one(),
                 "id_nomenclature_obj_count": dict_nomenclatures["OBJ_DENBR"],
                 "id_nomenclature_type_count": dict_nomenclatures["TYP_DENBR"],
+                "id_individual": individuals[0].id_individual,
                 "count_min": 2,
                 "count_max": 2,
                 "medias": [],
@@ -185,22 +189,135 @@ def additional_field(app, datasets):
     ).scalar_one()
     obj = db.session.execute(select(PermObject).where(PermObject.code_object == "ALL")).scalar_one()
     datasets = list(datasets.values())
-    additional_field = TAdditionalFields(
-        field_name="test",
-        field_label="Un label",
-        required=True,
-        description="une description",
-        quantitative=False,
-        unity="degré C",
-        field_values=["la", "li"],
-        id_widget=1,
-        modules=[module],
-        objects=[obj],
-        datasets=datasets,
-    )
     with db.session.begin_nested():
+        additional_field = TAdditionalFields(
+            field_name="test",
+            field_label="Un label",
+            required=True,
+            description="une description",
+            quantitative=False,
+            unity="degré C",
+            field_values=["la", "li"],
+            id_widget=1,
+            modules=[module],
+            objects=[obj],
+            datasets=datasets,
+        )
         db.session.add(additional_field)
     return additional_field
+
+
+@pytest.fixture(scope="function")
+def additional_field_nomenclature(app, datasets):
+    """
+    Nomenclature-widget additional field on OCCTAX_OCCURRENCE, restricted to
+    datasets["own_dataset"] only, used to check that CSV export replaces the
+    nomenclature id with its label.
+    """
+    module = db.session.execute(
+        select(TModules).where(TModules.module_code == "OCCTAX")
+    ).scalar_one()
+    obj = db.session.execute(
+        select(PermObject).where(PermObject.code_object == "OCCTAX_OCCURRENCE")
+    ).scalar_one()
+    nomenclature_widget = db.session.execute(
+        select(BibWidgets).where(BibWidgets.widget_name == "nomenclature")
+    ).scalar_one()
+    with db.session.begin_nested():
+        additional_field = TAdditionalFields(
+            field_name="occurrence_nomenclature_export_field",
+            field_label="Champ nomenclature export",
+            required=False,
+            id_widget=nomenclature_widget.id_widget,
+            modules=[module],
+            objects=[obj],
+            datasets=[datasets["own_dataset"]],
+        )
+        db.session.add(additional_field)
+    return additional_field
+
+
+@pytest.fixture(scope="function")
+def additional_fields_releve(app, datasets):
+    """
+    Additional fields scoped to module OCCTAX / object OCCTAX_RELEVE, used to
+    test AdditionnalDataDuplicateField on ReleveSchema.
+    """
+    module = db.session.execute(
+        select(TModules).where(TModules.module_code == "OCCTAX")
+    ).scalar_one()
+    obj = db.session.execute(
+        select(PermObject).where(PermObject.code_object == "OCCTAX_RELEVE")
+    ).scalar_one()
+    text_widget = db.session.execute(
+        select(BibWidgets).where(BibWidgets.widget_name == "text")
+    ).scalar_one()
+    nomenclature_widget = db.session.execute(
+        select(BibWidgets).where(BibWidgets.widget_name == "nomenclature")
+    ).scalar_one()
+    datasets = list(datasets.values())
+
+    with db.session.begin_nested():
+        text_field = TAdditionalFields(
+            field_name="releve_text_field",
+            field_label="Champ texte",
+            required=False,
+            id_widget=text_widget.id_widget,
+            modules=[module],
+            objects=[obj],
+            datasets=datasets,
+        )
+        db.session.add(text_field)
+        nomenclature_field = TAdditionalFields(
+            field_name="releve_nomenclature_field",
+            field_label="Champ nomenclature",
+            required=False,
+            id_widget=nomenclature_widget.id_widget,
+            modules=[module],
+            objects=[obj],
+            datasets=datasets,
+        )
+        db.session.add(nomenclature_field)
+    return {"text": text_field, "nomenclature": nomenclature_field}
+
+
+@pytest.fixture(scope="function")
+def additional_fields_occtax_nomenclature(app, datasets):
+    """
+    One nomenclature-widget additional field per OccTax object
+    (releve / occurrence / counting), used to test that
+    insertOrUpdateOneReleve duplicates nomenclature additional fields with a
+    "_label_" prefixed key.
+    """
+    module = db.session.execute(
+        select(TModules).where(TModules.module_code == "OCCTAX")
+    ).scalar_one()
+    nomenclature_widget = db.session.execute(
+        select(BibWidgets).where(BibWidgets.widget_name == "nomenclature")
+    ).scalar_one()
+    datasets = list(datasets.values())
+
+    fields = {}
+    with db.session.begin_nested():
+        for key, code_object, field_name in [
+            ("releve", "OCCTAX_RELEVE", "releve_nomenclature_field"),
+            ("occurrence", "OCCTAX_OCCURRENCE", "occurrence_nomenclature_field"),
+            ("counting", "OCCTAX_DENOMBREMENT", "counting_nomenclature_field"),
+        ]:
+            obj = db.session.execute(
+                select(PermObject).where(PermObject.code_object == code_object)
+            ).scalar_one()
+            fields[key] = TAdditionalFields(
+                field_name=field_name,
+                field_label=field_name,
+                required=False,
+                id_widget=nomenclature_widget.id_widget,
+                modules=[module],
+                objects=[obj],
+                datasets=datasets,
+            )
+            db.session.add(fields[key])
+    return fields
 
 
 @pytest.fixture()
@@ -258,8 +375,25 @@ def unexisting_id_releve():
     ) + 1
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction", "datasets")
+@pytest.mark.usefixtures("client_class", "datasets")
 class TestOcctaxReleve:
+    def test_occtax_schemas_additional_fields_field(self, occtax_module):
+        """
+        ReleveSchema/OccurrenceSchema/CountingSchema.additional_fields must be
+        AdditionnalDataDuplicateField instances scoped to the right object_code,
+        not plain Dict fields.
+        """
+        g.current_module = occtax_module
+        expected = {
+            ReleveSchema: "OCCTAX_RELEVE",
+            OccurrenceSchema: "OCCTAX_OCCURRENCE",
+            CountingSchema: "OCCTAX_DENOMBREMENT",
+        }
+        for schema_cls, object_code in expected.items():
+            field = schema_cls()._declared_fields["additional_fields"]
+            assert isinstance(field, AdditionalDataWithNomenclatureField)
+            assert field.object_code == object_code
+
     def test_get_releve(self, users: dict, releve_occtax: Any):
         set_logged_user(self.client, users["user"])
 
@@ -297,9 +431,102 @@ class TestOcctaxReleve:
         )
         assert response.status_code == 200
 
-    def test_insertOrUpdate_releve(
-        self, users: dict, releve_mobile_data: dict[str, dict[str, Any]]
+    def test_releve_additional_fields_load(
+        self,
+        app: Flask,
+        users: dict,
+        releve_data: dict[str, Any],
+        occtax_module: Any,
+        additional_fields_releve: dict[str, TAdditionalFields],
     ):
+        """
+        ReleveSchema.load() must duplicate nomenclature additional fields with a
+        "_label_" prefixed key holding the nomenclature default label -- this is
+        where additional_fields values get persisted to DB, dump is left untouched
+        -- and leave non-nomenclature additional fields untouched.
+        """
+        g.current_module = occtax_module
+        text_field = additional_fields_releve["text"]
+        nomenclature_field = additional_fields_releve["nomenclature"]
+        nomenclature = db.session.execute(select(TNomenclatures).limit(1)).scalar_one()
+
+        data = releve_data["properties"]
+        data["geom_4326"] = releve_data["geometry"]
+        data["observers"] = [users["user"].id_role]
+        data["additional_fields"] = {
+            text_field.field_name: "some value",
+            nomenclature_field.field_name: nomenclature.id_nomenclature,
+        }
+
+        releve = ReleveSchema().load(data)
+
+        assert releve.additional_fields[text_field.field_name] == "some value"
+        assert (
+            releve.additional_fields[nomenclature_field.field_name] == nomenclature.id_nomenclature
+        )
+        assert (
+            releve.additional_fields["_label_" + nomenclature_field.field_name]
+            == nomenclature.label_default
+        )
+        assert "_label_" + text_field.field_name not in releve.additional_fields
+
+    def test_releve_additional_fields_load_unknown_nomenclature(
+        self,
+        app: Flask,
+        users: dict,
+        releve_data: dict[str, Any],
+        occtax_module: Any,
+        additional_fields_releve: dict[str, TAdditionalFields],
+    ):
+        """
+        When the posted value does not match any existing nomenclature, no
+        "_label_" key should be added.
+        """
+        g.current_module = occtax_module
+        nomenclature_field = additional_fields_releve["nomenclature"]
+        unexisting_id_nomenclature = (
+            db.session.execute(select(func.max(TNomenclatures.id_nomenclature))).scalar() or 0
+        ) + 1
+
+        data = releve_data["properties"]
+        data["geom_4326"] = releve_data["geometry"]
+        data["observers"] = [users["user"].id_role]
+        data["additional_fields"] = {
+            nomenclature_field.field_name: unexisting_id_nomenclature,
+        }
+
+        releve = ReleveSchema().load(data)
+
+        assert releve.additional_fields[nomenclature_field.field_name] == (
+            unexisting_id_nomenclature
+        )
+        assert "_label_" + nomenclature_field.field_name not in releve.additional_fields
+
+    def test_insertOrUpdate_releve(
+        self,
+        users: dict,
+        releve_mobile_data: dict[str, dict[str, Any]],
+        additional_fields_occtax_nomenclature: dict[str, TAdditionalFields],
+    ):
+        """
+        insertOrUpdateOneReleve must duplicate nomenclature additional fields
+        (on the releve, its occurrences and their countings) with a
+        "_label_" prefixed key holding the nomenclature default label.
+        """
+        releve_field = additional_fields_occtax_nomenclature["releve"]
+        occurrence_field = additional_fields_occtax_nomenclature["occurrence"]
+        counting_field = additional_fields_occtax_nomenclature["counting"]
+        nomenclature = db.session.execute(select(TNomenclatures).limit(1)).scalar_one()
+
+        releve_mobile_data["properties"]["additional_fields"] = {
+            releve_field.field_name: nomenclature.id_nomenclature,
+        }
+        occ = releve_mobile_data["properties"]["t_occurrences_occtax"][0]
+        occ["additional_fields"] = {occurrence_field.field_name: nomenclature.id_nomenclature}
+        occ["cor_counting_occtax"][0]["additional_fields"] = {
+            counting_field.field_name: nomenclature.id_nomenclature
+        }
+
         set_logged_user(self.client, users["stranger_user"])
         response = self.client.post(
             url_for("pr_occtax.insertOrUpdateOneReleve"), json=releve_mobile_data
@@ -313,6 +540,30 @@ class TestOcctaxReleve:
         assert response.status_code == 200
         result = db.get_or_404(TRelevesOccurrence, response.json["id"])
         assert result
+
+        assert result.additional_fields[releve_field.field_name] == nomenclature.id_nomenclature
+        assert (
+            result.additional_fields["_label_" + releve_field.field_name]
+            == nomenclature.label_default
+        )
+        occurrence_result = result.t_occurrences_occtax[0]
+        assert (
+            occurrence_result.additional_fields[occurrence_field.field_name]
+            == nomenclature.id_nomenclature
+        )
+        assert (
+            occurrence_result.additional_fields["_label_" + occurrence_field.field_name]
+            == nomenclature.label_default
+        )
+        counting_result = occurrence_result.cor_counting_occtax[0]
+        assert (
+            counting_result.additional_fields[counting_field.field_name]
+            == nomenclature.id_nomenclature
+        )
+        assert (
+            counting_result.additional_fields["_label_" + counting_field.field_name]
+            == nomenclature.label_default
+        )
 
         # Passage en Update
         releve_mobile_data["properties"]["altitude_min"] = 200
@@ -331,6 +582,67 @@ class TestOcctaxReleve:
         assert response.status_code == 200
         result = db.get_or_404(TRelevesOccurrence, response.json["id"])
         assert result.altitude_min == 200
+
+    def test_insertOrUpdate_releve_cannot_hijack_releve(
+        self,
+        users: dict,
+        datasets: dict[Any, TDatasets],
+        releve_mobile_data: dict[str, dict[str, Any]],
+    ):
+        """
+        Permissions must be checked against the stored releve: forging
+        id_digitiser / observers / id_dataset in the payload must not allow
+        to update someone else's releve.
+        """
+        set_logged_user(self.client, users["user"])
+        response = self.client.post(
+            url_for("pr_occtax.insertOrUpdateOneReleve"), json=releve_mobile_data
+        )
+        assert response.status_code == 200
+        id_releve = response.json["id"]
+
+        stranger = users["stranger_user"]
+        releve_mobile_data["properties"].update(
+            {
+                "id_releve_occtax": id_releve,
+                "id_digitiser": stranger.id_role,
+                "observers": [stranger.id_role],
+                "id_dataset": datasets["stranger_dataset"].id_dataset,
+                "altitude_min": 1,
+                "t_occurrences_occtax": [],
+            }
+        )
+        set_logged_user(self.client, stranger)
+        response = self.client.post(
+            url_for("pr_occtax.insertOrUpdateOneReleve"), json=releve_mobile_data
+        )
+        assert response.status_code == Forbidden.code
+
+        releve = db.session.get(TRelevesOccurrence, id_releve)
+        db.session.refresh(releve)
+        assert releve.altitude_min == 1000
+        assert releve.id_digitiser == users["user"].id_role
+        assert len(releve.t_occurrences_occtax) == 1
+
+    def test_insertOrUpdate_releve_cannot_move_to_forbidden_dataset(
+        self,
+        users: dict,
+        datasets: dict[Any, TDatasets],
+        releve_mobile_data: dict[str, dict[str, Any]],
+    ):
+        set_logged_user(self.client, users["user"])
+        response = self.client.post(
+            url_for("pr_occtax.insertOrUpdateOneReleve"), json=releve_mobile_data
+        )
+        assert response.status_code == 200
+
+        releve_mobile_data["properties"]["id_releve_occtax"] = response.json["id"]
+        releve_mobile_data["properties"]["id_digitiser"] = users["user"].id_role
+        releve_mobile_data["properties"]["id_dataset"] = datasets["stranger_dataset"].id_dataset
+        response = self.client.post(
+            url_for("pr_occtax.insertOrUpdateOneReleve"), json=releve_mobile_data
+        )
+        assert response.status_code == Forbidden.code
 
     def test_update_releve(self, users: dict, releve_occtax: Any, releve_data: dict[str, Any]):
         # FIX ME: CHECK CONTENT
@@ -380,6 +692,35 @@ class TestOcctaxReleve:
         releve_data["properties"]["date_min"] = None
         response = self.client.post(url_for("pr_occtax.createReleve"), json=releve_data)
         assert response.status_code == BadRequest.code
+
+    def test_post_releve_additional_fields_nomenclature(
+        self,
+        users: dict,
+        releve_data: dict[str, Any],
+        additional_fields_releve: dict[str, TAdditionalFields],
+    ):
+        """
+        POST pr_occtax.createReleve must duplicate nomenclature additional
+        fields in its response, adding a "_label_" prefixed key holding the
+        nomenclature default label.
+        """
+        nomenclature_field = additional_fields_releve["nomenclature"]
+        nomenclature = db.session.execute(select(TNomenclatures).limit(1)).scalar_one()
+
+        set_logged_user(self.client, users["user"])
+        releve_data["properties"]["additional_fields"] = {
+            nomenclature_field.field_name: nomenclature.id_nomenclature,
+        }
+
+        response = self.client.post(url_for("pr_occtax.createReleve"), json=releve_data)
+
+        assert response.status_code == 200
+        additional_fields = response.json["properties"]["additional_fields"]
+        assert additional_fields[nomenclature_field.field_name] == nomenclature.id_nomenclature
+        assert (
+            additional_fields["_label_" + nomenclature_field.field_name]
+            == nomenclature.label_default
+        )
 
     def test_post_releve_in_module_bis(
         self,
@@ -431,9 +772,9 @@ class TestOcctaxReleve:
             assert response.status_code == Conflict.code
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction", "datasets", "module")
+@pytest.mark.usefixtures("client_class", "datasets", "module", "individuals")
 class TestOcctaxOccurrence:
-    def test_post_occurrence(self, users: dict, occurrence_data: dict[str, Any]):
+    def test_post_occurrence(self, users: dict, occurrence_data: dict[str, Any], individuals):
         set_logged_user(self.client, users["stranger_user"])
         response = self.client.post(
             url_for("pr_occtax.createOccurrence", id_releve=occurrence_data["id_releve_occtax"]),
@@ -469,16 +810,21 @@ class TestOcctaxOccurrence:
             "occurrence_addi_field": "occ",
             "releve_addi_field": "Releve",
         }
+        # test id_individual
+        assert occurrence.cor_counting_occtax[0].id_individual == individuals[0].id_individual
 
-    def test_update_occurrence(self, users: dict, occurrence: Any):
+    def test_update_occurrence(self, users: dict, occurrence: Any, individuals):
         set_logged_user(self.client, users["user"])
-        occ_dict = OccurrenceSchema(exclude=("taxref",)).dump(occurrence)
+        occ_dict = OccurrenceSchema(exclude=("taxref", "cor_counting_occtax.individual")).dump(
+            occurrence
+        )
         # change the cd_nom (occurrence level)
         occ_dict["cd_nom"] = 4516
         occ_dict["nom_cite"] = "Etourneau sansonnet"
         # change counting
         occ_dict["cor_counting_occtax"][0]["count_max"] = 3
         occ_dict["cor_counting_occtax"][1]["count_max"] = 5
+        occ_dict["cor_counting_occtax"][0]["id_individual"] = individuals[1].id_individual
         response = self.client.post(
             url_for("pr_occtax.updateOccurrence", id_occurrence=occurrence.id_occurrence_occtax),
             json=occ_dict,
@@ -490,6 +836,7 @@ class TestOcctaxOccurrence:
         uuid_counting = [
             counting["unique_id_sinp_occtax"] for counting in occ["cor_counting_occtax"]
         ]
+        assert occ["cor_counting_occtax"][0]["id_individual"] == individuals[1].id_individual
         synthese_data = db.session.scalars(
             select(Synthese).where(Synthese.unique_id_sinp.in_(uuid_counting))
         ).all()
@@ -558,7 +905,7 @@ class TestOcctaxOccurrence:
             assert response.status_code == Conflict.code
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction", "datasets", "module")
+@pytest.mark.usefixtures("client_class", "datasets", "module")
 class TestOcctax:
     def test_post_releve_in_module_bis(
         self,
@@ -635,23 +982,31 @@ class TestOcctax:
         assert response.status_code == 204
         assert not count
 
-    def test_command_permission_module(self, module):
+    def test_command_create_duplicated_module(self):
         client_command_line = CliRunner()
-        with db.session.begin_nested():
-            db.session.add(module)
+        module_code = "TEST_DUPLICATED_OCCTAX"
 
-        client_command_line.invoke(add_submodule_permissions, [module.module_code])
+        result = client_command_line.invoke(
+            create_duplicated_module, [module_code, "Test duplicated Occtax"]
+        )
+        assert result.exit_code == 0, result.output
+
+        new_module = db.session.execute(
+            select(TModules).filter_by(module_code=module_code)
+        ).scalar_one()
+        assert new_module.ng_module == "occtax"
+        assert new_module.active_frontend is True
+        assert new_module.active_backend is False
+
         permission_available = (
-            select(PermissionAvailable)
-            .join(TModules)
-            .where(TModules.module_code == module.module_code)
+            select(PermissionAvailable).join(TModules).where(TModules.module_code == module_code)
         )
         permission_available = db.session.scalars(permission_available).all()
 
-        assert len(permission_available) == 5
+        assert len(permission_available) == 7
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 class TestOcctaxGetReleveFilter:
     def test_get_releve_filter_observers_not_present(self, users: dict, releve_occtax: Any):
         query_string = {"observers": [users["admin_user"].id_role]}
@@ -766,10 +1121,20 @@ class TestOcctaxGetReleveFilter:
         users: dict,
         datasets: dict[Any, TDatasets],
         additional_field,
+        additional_field_nomenclature,
         occurrence,
         media_in_export_enabled,
     ):
-        # FIX ME: CHECK CONTENT
+        nomenclature = db.session.execute(select(TNomenclatures).limit(1)).scalar_one()
+        field_name = additional_field_nomenclature.field_name
+        occurrence.additional_fields = {
+            **(occurrence.additional_fields or {}),
+            field_name: nomenclature.id_nomenclature,
+            "_label_" + field_name: nomenclature.label_default,
+        }
+        db.session.add(occurrence)
+        db.session.flush()
+
         set_logged_user(self.client, users["user"])
         response = self.client.get(
             url_for(
@@ -777,6 +1142,16 @@ class TestOcctaxGetReleveFilter:
             ),
         )
         assert response.status_code == 200
+
+        # the additional nomenclature field must be exported with its label,
+        # not the raw id_nomenclature
+        csv_reader = csv.DictReader(StringIO(response.data.decode("utf-8")), delimiter=";")
+        rows = list(csv_reader)
+        assert field_name in csv_reader.fieldnames
+        assert len(rows) >= 1
+        for row in rows:
+            assert row[field_name] == nomenclature.label_default
+            assert row[field_name] != str(nomenclature.id_nomenclature)
 
         response = self.client.get(
             url_for("pr_occtax.export", id_dataset=datasets["own_dataset"].id_dataset),
@@ -818,7 +1193,7 @@ class TestOcctaxGetReleveFilter:
         assert response.status_code == 200
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 @pytest.mark.parametrize(
     "wrong_value",
     (

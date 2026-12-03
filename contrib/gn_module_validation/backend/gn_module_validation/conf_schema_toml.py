@@ -4,7 +4,6 @@ Spécification du schéma toml des paramètres de configurations
 
 from marshmallow import Schema, fields
 
-
 COLUMN_LIST = [
     {"column_name": "taxref.nom_vern_or_lb_nom", "column_label": "Taxon", "min_width": 250},
     {"column_name": "date_min", "column_label": "Date obs.", "min_width": 100},
@@ -76,6 +75,6 @@ class GnModuleSchemaConf(Schema):
     MAIL_BODY = fields.String(load_default=MAIL_BODY)
     MAIL_SUBJECT = fields.String(load_default=MAIL_SUBJECT)
     COLUMN_LIST = fields.List(fields.Nested(ColumnSchema), load_default=COLUMN_LIST)
-    AUTO_VALIDATION_CRONTAB = fields.String(load_default="* 1 * * *")
+    AUTO_VALIDATION_CRONTAB = fields.String(load_default="0 * * * *")
     AUTO_VALIDATION_ENABLED = fields.Boolean(load_default=False)
     AUTO_VALIDATION_SQL_FUNCTION = fields.String(load_default="fct_auto_validation")

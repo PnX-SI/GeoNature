@@ -17,6 +17,12 @@ PG_USER_PASSWD ?= gn_passwd
 
 GEONATURE_APP_NAME ?= 'DEV'
 
+# Default venv path: config/settings.ini's venv_path, falling back to backend/venv.
+# geonature.local.env (included above) or `make VENV_PATH=...` still take priority.
+VENV_PATH ?= $(shell grep -E '^venv_path=' config/settings.ini 2>/dev/null | cut -d= -f2)
+VENV_PATH := $(or $(VENV_PATH),backend/venv)
+export VENV_PATH
+
 WITH_SAMPLE_DATA ?= false
 
 MODULE_DASHBOARD_TAG ?= 1.5.0
@@ -48,7 +54,7 @@ default: help
 help:
 	@echo "Available targets:"
 	@echo "  init_config_toml       - Initialize GeoNature configuration"
-	@echo "  init_setting_init      - Initialize GeoNature settings"
+	@echo "  init_settings_ini      - Initialize GeoNature settings (config/settings.ini)"
 	@echo "  activate_drop_db       - Activate the drop_db options in settings.ini"
 	@echo "  deactivate_drop_db     - Deactivate the drop_db options in settings.ini"
 	@echo "  update_settings        - Update settings and config files"
@@ -56,22 +62,35 @@ help:
 	@echo "  install_backend        - Install backend components"
 	@echo "  install_frontend       - Install frontend components"
 	@echo "  install_db             - Create and set up the database"
-	@echo "  install_contrib        - Install GeoNature modules"
-	@echo "  install_extra          - Install extra GeoNature modules"
-	@echo "  reset_install          - Reset installation"
+	@echo "  install_contrib        - Install core GeoNature modules (occtax, occhab, validation)"
+	@echo "  install_extra          - Install extra GeoNature modules (monitoring, export, dashboard)"
+	@echo "  install_modules        - Install core and extra GeoNature modules"
+	@echo "  reset_install          - Reset installation (backend, database and modules)"
 	@echo "  back                   - Start backend"
 	@echo "  front                  - Start frontend"
 	@echo "  celery                 - Start celery worker"
+	@echo "  celery_debug           - Start celery worker with auto-restart on Python file changes"
 	@echo "  db_status              - Show database status"
 	@echo "  autoupgrade            - Upgrade the database"
+	@echo "  completion             - Generate the GeoNature command completion file"
 	@echo "  test_frontend          - Run frontend tests"
 	@echo "  test_backend           - Run backend tests"
 	@echo "  lint_frontend          - Lint frontend code"
 	@echo "  lint_backend           - Lint backend code"
 	@echo "  compile_requirements   - Compile requirements"
-	@echo "  supergrant             - Apply a supergrant to a user by its `nom_role`. By default, the supergrant is applied to the group `Grp_admin`. Check `SUPERGRANT_NOM_ROLE` and `SUPERGRANT_ISGROUP` to override the user and if it is a group or not."
-	@echo "  benchmark              - Run benchmark"
+	@echo "  supergrant             - Apply a supergrant to a user by its nom_role. By default, applied to the group Grp_admin."
+	@echo "                           Set SUPERGRANT_NOM_ROLE and SUPERGRANT_ISGROUP to override the role and whether it is a group."
+	@echo "  setup-env              - Set up the dev environment (uv sync + editable modules)"
 	@echo "  docker_db              - Start populated database with docker (use it for dev and test only!)"
+	@echo "  docker                 - Build backend and frontend docker images"
+	@echo "  docker-dev             - Build backend and frontend dev docker images"
+	@echo "  docker-backend         - Build backend docker image"
+	@echo "  docker-backend-dev     - Build backend dev docker image"
+	@echo "  docker-frontend        - Build frontend docker image"
+	@echo "  docker-frontend-nginx  - Build frontend nginx docker image"
+	@echo "  docker-frontend-source - Build frontend source docker image"
+	@echo "  docker-frontend-dev    - Build frontend dev docker image"
+	@echo "  docker-list-images     - List the docker image names that will be built"
 
 ##############################
 #### CONFIGURATION FILES ####
@@ -124,41 +143,41 @@ install_db:
 	cd install/ && ./03_create_db.sh
 
 install_contrib:
-	source backend/venv/bin/activate && geonature install-gn-module contrib/occtax --build false --upgrade-db=${UPGRADE_DB_EXTRA}
-	if [ "${WITH_SAMPLE_DATA}" = true ]; then source backend/venv/bin/activate && geonature db upgrade occtax-samples@head;fi
-	source backend/venv/bin/activate && geonature install-gn-module contrib/gn_module_occhab --build false --upgrade-db=${UPGRADE_DB_EXTRA}
-	source backend/venv/bin/activate && geonature install-gn-module contrib/gn_module_validation  --build false --upgrade-db=${UPGRADE_DB_EXTRA}
+	source $(VENV_PATH)/bin/activate && geonature install-gn-module contrib/occtax --build false --upgrade-db=${UPGRADE_DB_EXTRA}
+	if [ "${WITH_SAMPLE_DATA}" = true ]; then source $(VENV_PATH)/bin/activate && geonature db upgrade occtax-samples@head;fi
+	source $(VENV_PATH)/bin/activate && geonature install-gn-module contrib/gn_module_occhab --build false --upgrade-db=${UPGRADE_DB_EXTRA}
+	source $(VENV_PATH)/bin/activate && geonature install-gn-module contrib/gn_module_validation  --build false --upgrade-db=${UPGRADE_DB_EXTRA}
 
 install_extra:
 	cd ${MODULE_MONITORING_DIRECTORY} && git checkout ${MODULE_MONITORING_TAG}
 	cd ${MODULE_EXPORT_DIRECTORY} && git checkout ${MODULE_EXPORT_TAG}
 	cd ${MODULE_DASHBOARD_DIRECTORY} && git checkout ${MODULE_DASHBOARD_TAG}
-	source backend/venv/bin/activate && geonature install-gn-module "${MODULE_MONITORING_DIRECTORY}" --upgrade-db=${UPGRADE_DB_EXTRA}  --build=false
-	source backend/venv/bin/activate && geonature install-gn-module "${MODULE_EXPORT_DIRECTORY}" --upgrade-db=${UPGRADE_DB_EXTRA}  --build=false
-	source backend/venv/bin/activate && geonature install-gn-module "${MODULE_DASHBOARD_DIRECTORY}" --upgrade-db=${UPGRADE_DB_EXTRA}  --build=false
+	source $(VENV_PATH)/bin/activate && geonature install-gn-module "${MODULE_MONITORING_DIRECTORY}" --upgrade-db=${UPGRADE_DB_EXTRA}  --build=false
+	source $(VENV_PATH)/bin/activate && geonature install-gn-module "${MODULE_EXPORT_DIRECTORY}" --upgrade-db=${UPGRADE_DB_EXTRA}  --build=false
+	source $(VENV_PATH)/bin/activate && geonature install-gn-module "${MODULE_DASHBOARD_DIRECTORY}" --upgrade-db=${UPGRADE_DB_EXTRA}  --build=false
 
 install_modules: install_contrib install_extra
 
 reset_install: install_backend install_db install_modules
 
 ##############################
-##### DEPLOYMENT ###########
+##### DEPLOYMENT #############
 ##############################
 
 back:
-	source backend/venv/bin/activate && geonature dev-back --port ${PORT_GN_BACKEND}
+	source $(VENV_PATH)/bin/activate && geonature dev-back --port ${PORT_GN_BACKEND}
 
 front:
 	. ${NVM_DIR}/nvm.sh; cd frontend; nvm use; npm run start -- --port ${PORT_GN_FRONTEND}
 
 celery:
-	source backend/venv/bin/activate && celery -A geonature.celery_app:app worker -c ${NB_CONCURRENT_WORKER_CELERY}
+	source $(VENV_PATH)/bin/activate && celery -A geonature.celery_app:app worker -c ${NB_CONCURRENT_WORKER_CELERY}
 
 celery_debug:
-	source backend/venv/bin/activate && watchmedo auto-restart --directory=../ --pattern='*.py' --recursive -- celery -A geonature.celery_app:app worker --loglevel=INFO
+	source $(VENV_PATH)/bin/activate && watchmedo auto-restart --directory=../ --pattern='*.py' --recursive -- celery -A geonature.celery_app:app worker --loglevel=INFO
 
 db_status:
-	source backend/venv/bin/activate && geonature db status
+	source $(VENV_PATH)/bin/activate && geonature db status
 
 docker_db:
 	docker run -d \
@@ -167,30 +186,102 @@ docker_db:
     ghcr.io/pnx-si/geonature-db:latest
 
 autoupgrade:
-	source backend/venv/bin/activate && geonature db autoupgrade
+	source $(VENV_PATH)/bin/activate && geonature db autoupgrade
 
 compile_requirements:
-	source backend/venv/bin/activate && cd backend && piptools compile requirements.in
-	source backend/venv/bin/activate && cd backend && piptools compile requirements-dev.in
+	uv lock
+	source $(VENV_PATH)/bin/activate && cd backend && uv pip compile requirements.in -o requirements.txt
 
 test_frontend:
 	. ${NVM_DIR}/nvm.sh; cd frontend; nvm use && npm run cypress:run
 
 test_backend:
-	source backend/venv/bin/activate && pytest
-
-benchmark:
-	source backend/venv/bin/activate && pytest --benchmark-only
+	source $(VENV_PATH)/bin/activate && pytest
 
 lint_frontend:
 	. ${NVM_DIR}/nvm.sh; cd frontend; nvm use; npm run format
 
 lint_backend:
-	source backend/venv/bin/activate && black .
+	source $(VENV_PATH)/bin/activate && black .
 
 supergrant:
-	if [ "${SUPERGRANT_ISGROUP}" = true ]; then source backend/venv/bin/activate && geonature permissions supergrant --group --nom ${SUPERGRANT_NOM_ROLE} --yes; fi
-	if [ "${SUPERGRANT_ISGROUP}" = false ]; then source backend/venv/bin/activate && geonature permissions supergrant --nom ${SUPERGRANT_NOM_ROLE} --yes; fi
+	if [ "${SUPERGRANT_ISGROUP}" = true ]; then source $(VENV_PATH)/bin/activate && geonature permissions supergrant --group --nom ${SUPERGRANT_NOM_ROLE} --yes; fi
+	if [ "${SUPERGRANT_ISGROUP}" = false ]; then source $(VENV_PATH)/bin/activate && geonature permissions supergrant --nom ${SUPERGRANT_NOM_ROLE} --yes; fi
+
+completion:
+	source $(VENV_PATH)/bin/activate && geonature generate-completion
+
+
+##############################
+##### DEVELOPMENT#############
+##############################
+
+setup-env:
+	uv sync --extra tests --extra lint --extra dev
+	uv pip install -e contrib/gn_module_occhab  -e contrib/gn_module_validation -e contrib/occtax
+	uv pip install -e ${MODULE_MONITORING_DIRECTORY} -e ${MODULE_DASHBOARD_DIRECTORY} -e ${MODULE_EXPORT_DIRECTORY}
+
+
+##############################
+##### DOCKER #################
+##############################
+
+GEONATURE_IMAGE_PREFIX ?= geonature-
+TAG ?= $(shell git describe --tags --always --dirty)
+
+GEONATURE_BACKEND_IMAGE ?= $(GEONATURE_IMAGE_PREFIX)backend:$(TAG)
+GEONATURE_BACKEND_DEV_IMAGE ?= $(GEONATURE_BACKEND_IMAGE)-dev
+GEONATURE_FRONTEND_IMAGE ?= $(GEONATURE_IMAGE_PREFIX)frontend:$(TAG)
+GEONATURE_FRONTEND_NGINX_IMAGE ?= $(GEONATURE_FRONTEND_IMAGE)-nginx
+GEONATURE_FRONTEND_SOURCE_IMAGE ?= $(GEONATURE_FRONTEND_IMAGE)-source
+GEONATURE_FRONTEND_DEV_IMAGE ?= $(GEONATURE_FRONTEND_IMAGE)-dev
+
+docker-list-images:
+	@printf "%25s: %s\n" "backend" "${GEONATURE_BACKEND_IMAGE}"
+	@printf "%25s: %s\n" "backend-dev" "${GEONATURE_BACKEND_DEV_IMAGE}"
+	@printf "%25s: %s\n" "frontend" "${GEONATURE_FRONTEND_IMAGE}"
+	@printf "%25s: %s\n" "frontend-nginx" "${GEONATURE_FRONTEND_NGINX_IMAGE}"
+	@printf "%25s: %s\n" "frontend-source" "${GEONATURE_FRONTEND_SOURCE_IMAGE}"
+	@printf "%25s: %s\n" "frontend-dev" "${GEONATURE_FRONTEND_DEV_IMAGE}"
+
+docker-backend:
+	docker build -f backend/Dockerfile \
+		-t ${GEONATURE_BACKEND_IMAGE} \
+		--target=prod \
+		.
+
+docker-backend-dev:
+	docker build -f backend/Dockerfile \
+		-t ${GEONATURE_BACKEND_DEV_IMAGE} \
+		--target=dev \
+		.
+
+docker-frontend:
+	docker build -f frontend/Dockerfile \
+		-t ${GEONATURE_FRONTEND_IMAGE} \
+		--target=prod \
+		.
+
+docker-frontend-nginx:
+	docker build -f frontend/Dockerfile \
+		-t ${GEONATURE_FRONTEND_NGINX_IMAGE} \
+		--target=prod-base \
+		.
+
+docker-frontend-source:
+	docker build -f frontend/Dockerfile \
+		-t ${GEONATURE_FRONTEND_SOURCE_IMAGE} \
+		--target=source \
+		.
+
+docker-frontend-dev:
+	docker build -f frontend/Dockerfile \
+		-t ${GEONATURE_FRONTEND_DEV_IMAGE} \
+		--target=dev \
+		.
+
+docker: docker-backend docker-frontend
+docker-dev: docker-backend-dev docker-frontend-dev
 
 # Add other targets in a Makefile.local file if you wish to extend the make file
 -include Makefile.local

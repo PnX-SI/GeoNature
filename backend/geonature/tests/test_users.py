@@ -1,15 +1,15 @@
 import uuid
 
+from geonature.tests.fixtures import fake_smtp
 from pypnusershub.auth import user_manager
 from pypnusershub.db.models_register import TempUser
 import pytest
 from flask import url_for, current_app
 from sqlalchemy import select
-from pypnusershub.db.models import Application, CorRoleToken, Organisme
+from pypnusershub.db.models import Application, CorRoleToken, Organisme, User
 from unittest.mock import MagicMock
 
 # Apparently: need to import both?
-from geonature.tests.fixtures import acquisition_frameworks, datasets, module
 from geonature.tests.utils import set_logged_user
 from geonature.utils.env import db
 
@@ -32,19 +32,7 @@ def add_mail_to_user(users):
         db.session.add(users["admin_user"])
 
 
-@pytest.fixture
-def fake_smtp(monkeypatch):
-    mock_send = MagicMock(return_value=True)
-
-    monkeypatch.setattr("geonature.utils.utilsmails.send_mail", mock_send)
-    monkeypatch.setattr(
-        "geonature.core.users.register_post_actions.send_mail", mock_send, raising=False
-    )
-
-    return mock_send
-
-
-@pytest.mark.usefixtures("client_class", "temporary_transaction", "add_mail_to_user", "fake_smtp")
+@pytest.mark.usefixtures("client_class", "add_mail_to_user", "fake_smtp")
 class TestUsers:
     example_user_data = {
         "identifiant": "temp_user",
@@ -65,6 +53,35 @@ class TestUsers:
         resp_uuids = [uuid.UUID(json_r["uuid_organisme"]) for json_r in response.get_json()]
         for org in organisms:
             assert org.uuid_organisme in resp_uuids
+
+    def test_get_organismes_name_autocomplete(self, users, organisms):
+        set_logged_user(self.client, users["admin_user"])
+        organism = organisms[0]
+        # contains, case and accent insensitive
+        term = organism.nom_organisme[1:4].upper()
+
+        response = self.client.get(url_for("users.get_organismes"), query_string={"name": term})
+
+        assert response.status_code == 200
+        names = [org["nom_organisme"] for org in response.json]
+        assert organism.nom_organisme in names
+        assert all(term.lower() in name.lower() for name in names)
+
+    def test_get_organismes_name_no_match_and_wildcards(self, users):
+        set_logged_user(self.client, users["admin_user"])
+
+        for term in ("zzzz-no-organism", "%", "_"):
+            response = self.client.get(url_for("users.get_organismes"), query_string={"name": term})
+            assert response.status_code == 200
+            assert all(term in org["nom_organisme"] for org in response.json)
+
+    def test_get_organismes_limit(self, users, organisms):
+        set_logged_user(self.client, users["admin_user"])
+
+        response = self.client.get(url_for("users.get_organismes"), query_string={"limit": 1})
+
+        assert response.status_code == 200
+        assert len(response.json) == 1
 
     @pytest.mark.skip()
     def test_get_organismes_no_right(self, users):
@@ -88,40 +105,6 @@ class TestUsers:
             [getattr(org, order_by_column) for org in organisms], key=str.casefold
         )
         assert actual_names == expected_names
-
-    def test_get_role(self, users):
-        self_user = users["self_user"]
-        set_logged_user(self.client, users["admin_user"])
-
-        response = self.client.get(url_for("users.get_role", id_role=self_user.id_role))
-
-        assert response.status_code == 200
-        assert self_user.id_role == response.json["id_role"]
-
-    def test_get_roles(self, users):
-        noright_user = users["noright_user"]
-        set_logged_user(self.client, users["admin_user"])
-
-        response = self.client.get(url_for("users.get_roles"))
-
-        assert response.status_code == 200
-        assert noright_user.id_role in [j_resp["id_role"] for j_resp in response.json]
-
-    def test_get_roles_group(self):
-        pass
-
-    def test_get_roles_order_by(self, users):
-        set_logged_user(self.client, users["admin_user"])
-
-        response = self.client.get(
-            url_for("users.get_roles"), query_string={"orderby": "identifiant"}
-        )
-
-        assert response.status_code == 200
-        identifiants_resp = [resp["identifiant"] for resp in response.json]
-        assert identifiants_resp.index(users["admin_user"].identifiant) < identifiants_resp.index(
-            users["stranger_user"].identifiant
-        )
 
     def test_get_organismes_jdd_no_auth(self):
         response = self.client.get(url_for("users.get_organismes_jdd"))
@@ -255,6 +238,19 @@ class TestUsers:
 
         assert resp.json["nom_role"] == "New Admin Name"
         assert resp.json["active"] == True
+
+    def test_get_current_user_remarques(self, users):
+        """
+        Test /auth/get_current_user returns remarques, displayed in the "Mon compte" page.
+        """
+        user = users["admin_user"]
+        with db.session.begin_nested():
+            user.remarques = "remarque de test"
+        set_logged_user(self.client, user)
+
+        response = self.client.get(url_for("auth.get_user_data"))
+        assert response.status_code == 200
+        assert response.json["user"]["remarques"] == "remarque de test"
 
     def test_password_new_cases(self, users):
         """
@@ -541,3 +537,43 @@ class TestUsers:
         resp = self.client.put(url, json=payload_mismatch)
         assert resp.status_code == 400
         assert "User id does not match user connected" in resp.json["description"]
+
+    def test_get_safe_user(self, users):
+        """
+        Test GET /role/<id_role> only exposes the public fields of a user
+        """
+        set_logged_user(self.client, users["user"])
+        target = users["admin_user"]
+
+        response = self.client.get(url_for("users.get_safe_user", id_role=target.id_role))
+
+        assert response.status_code == 200
+        assert response.json["id_role"] == target.id_role
+        assert response.json["nom_complet"] == target.nom_complet
+        assert set(response.json) <= {"has_mail", "id_role", "nom_complet", "organisme"}
+        assert "email" not in response.json
+
+    def test_get_safe_user_not_found(self, users):
+        set_logged_user(self.client, users["user"])
+
+        response = self.client.get(url_for("users.get_safe_user", id_role=99999999))
+
+        assert response.status_code == 404
+
+    def test_get_safe_user_group(self, users):
+        """
+        Groups must not be served by this route
+        """
+        set_logged_user(self.client, users["user"])
+        with db.session.begin_nested():
+            group = User(groupe=True, nom_role="SafeUserRouteGroup")
+            db.session.add(group)
+
+        response = self.client.get(url_for("users.get_safe_user", id_role=group.id_role))
+
+        assert response.status_code == 404
+
+    def test_get_safe_user_no_auth(self, users):
+        response = self.client.get(url_for("users.get_safe_user", id_role=users["user"].id_role))
+
+        assert response.status_code == 401

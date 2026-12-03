@@ -1,3 +1,4 @@
+import datetime
 import csv
 import uuid
 from io import StringIO
@@ -10,16 +11,22 @@ import pytest
 from flask import url_for, Flask
 from kombu.asynchronous.http import Response
 
-from geonature.core.gn_meta.models import CorDatasetActor, TAcquisitionFramework, TDatasets
+from geonature.core.gn_meta.models import (
+    CorAcquisitionFrameworkActor,
+    CorDatasetActor,
+    TAcquisitionFramework,
+    TDatasets,
+)
 from geonature.core.gn_meta.repositories import (
     cruved_af_filter,
     cruved_ds_filter,
 )
 from geonature.core.gn_meta.routes import get_af_from_id
-from geonature.core.gn_meta.schemas import DatasetSchema
+from geonature.core.gn_meta.schemas import AcquisitionFrameworkSchema, DatasetSchema
 from geonature.core.gn_synthese.models import Synthese
+from geonature.core.schemas import AdditionalDataWithNomenclatureField
 from geonature.utils.env import db
-from pypnusershub.schemas import UserSchema
+from pypnusershub.schemas import UserSafeSchema
 from ref_geo.models import BibAreasTypes, LAreas
 from sqlalchemy import func, select, exists
 from sqlalchemy.sql.selectable import Select
@@ -28,12 +35,12 @@ from werkzeug.exceptions import (
     BadRequest,
     Conflict,
     Forbidden,
+    MethodNotAllowed,
     NotFound,
     Unauthorized,
     UnsupportedMediaType,
 )
 
-from .fixtures import *
 from .utils import logged_user_headers, set_logged_user
 from ..utils.errors import GeoNatureError
 
@@ -97,13 +104,16 @@ def synthese_corr():
     }
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture(scope="class")
 def additional_fields(app):
     module = db.session.execute(
         select(TModules).where(TModules.module_code == "METADATA")
     ).scalar_one()
-    obj = db.session.execute(
+    obj_af = db.session.execute(
         select(PermObject).where(PermObject.code_object == "METADATA_CADRE_ACQUISITION")
+    ).scalar_one()
+    obj_ds = db.session.execute(
+        select(PermObject).where(PermObject.code_object == "METADATA_JEU_DE_DONNEES")
     ).scalar_one()
 
     # Retrieve widget IDs from database
@@ -122,16 +132,17 @@ def additional_fields(app):
         ("number_field_used", "number"),
         ("text_field_not_used", "text"),
     ]:
-        additional_field = TAdditionalFields(
-            field_name=name,
-            field_label=name,
-            required=True,
-            id_widget=widget_ids[widget_name],
-            modules=[module],
-            objects=[obj],
-        )
-        with db.session.begin_nested():
-            db.session.add(additional_field)
+        for obj in [obj_af, obj_ds]:
+            additional_field = TAdditionalFields(
+                field_name=name,
+                field_label=name,
+                required=True,
+                id_widget=widget_ids[widget_name],
+                modules=[module],
+                objects=[obj],
+            )
+            with db.session.begin_nested():
+                db.session.add(additional_field)
     return None
 
 
@@ -140,6 +151,30 @@ def get_csv_from_response(data):
     with StringIO(csv_data) as f:
         for i, row in enumerate(csv.DictReader(f, delimiter=";")):
             yield i, row
+
+
+@pytest.mark.usefixtures("client_class")
+def test_dataset_schema_additional_data_field():
+    """
+    DatasetSchema.additional_data must be an AdditionnalDataDuplicateField
+    scoped to METADATA / METADATA_JEU_DE_DONNEES, not a plain Dict field.
+    """
+    field = DatasetSchema()._declared_fields["additional_data"]
+    assert isinstance(field, AdditionalDataWithNomenclatureField)
+    assert field.module_code == "METADATA"
+    assert field.object_code == "METADATA_JEU_DE_DONNEES"
+
+
+def test_acquisition_framework_schema_additional_data_field():
+    """
+    AcquisitionFrameworkSchema.additional_data must be an
+    AdditionnalDataDuplicateField scoped to METADATA / METADATA_CADRE_ACQUISITION,
+    not a plain Dict field.
+    """
+    field = AcquisitionFrameworkSchema()._declared_fields["additional_data"]
+    assert isinstance(field, AdditionalDataWithNomenclatureField)
+    assert field.module_code == "METADATA"
+    assert field.object_code == "METADATA_CADRE_ACQUISITION"
 
 
 @pytest.mark.usefixtures("client_class", "temporary_transaction")
@@ -235,7 +270,32 @@ class TestGNMeta:
             response = self.client.get(get_af_url)
             assert response.status_code == 200
 
-        @pytest.mark.skip(reason="Problem with CI")
+        def test_get_acquisition_framework_user_fields(self, users, acquisition_frameworks):
+            af = acquisition_frameworks["own_af"]
+            with db.session.begin_nested():
+                af.cor_af_actor.append(
+                    CorAcquisitionFrameworkActor(
+                        role=users["associate_user"],
+                        nomenclature_actor_role=af.cor_af_actor[0].nomenclature_actor_role,
+                    )
+                )
+
+            set_logged_user(self.client, users["admin_user"])
+            response = self.client.get(
+                url_for(
+                    "gn_meta.get_acquisition_framework",
+                    id_acquisition_framework=af.id_acquisition_framework,
+                )
+            )
+            assert response.status_code == 200
+
+            # Only minimal user information must be exposed
+            expected_keys = {"has_mail", "id_role", "nom_complet"}
+            assert set(response.json["creator"].keys()) == expected_keys
+            roles = [actor["role"] for actor in response.json["cor_af_actor"] if actor.get("role")]
+            assert roles
+            assert all(set(role.keys()) == expected_keys for role in roles)
+
         def test_get_acquisition_framework_add_only(self, users):
             set_logged_user(self.client, users["admin_user"])
             get_af_url = url_for(
@@ -247,7 +307,7 @@ class TestGNMeta:
             assert len(response.json) > 1
             data = response.json["items"]
             assert DatasetSchema(many=True).validate(data)
-            assert UserSchema().validate(data[0]["creator"])
+            assert UserSafeSchema().validate(data[0]["creator"])
             assert all(["cor_af_actor" in af for af in data])
 
         def test_get_acquisition_frameworks_search_af_name(
@@ -282,32 +342,107 @@ class TestGNMeta:
             assert af1.id_acquisition_framework in af_list
             assert af2.id_acquisition_framework not in af_list
 
-        def test_get_acquisition_frameworks_search_af_uuid(self, users, acquisition_frameworks):
+        def test_get_acquisition_frameworks_nested_datasets_criteria(
+            self, users, acquisition_frameworks, datasets
+        ):
+            """Criteria nested under `datasets` apply to the datasets, flat ones to the AF"""
             set_logged_user(self.client, users["admin_user"])
-
+            ds = datasets["belong_af_1"]
             af1 = acquisition_frameworks["af_1"]
+            get_af_url = url_for("gn_meta.get_acquisition_frameworks")
+
+            response = self.client.post(get_af_url, json={"datasets": {"name": ds.dataset_name}})
+            assert response.status_code == 200
+            af_list = [af["id_acquisition_framework"] for af in response.json["items"]]
+            assert af1.id_acquisition_framework in af_list
+
+            # same criteria applied flat target the AF name, which does not match
+            response = self.client.post(get_af_url, json={"name": ds.dataset_name})
+            assert response.status_code == 200
+            af_list = [af["id_acquisition_framework"] for af in response.json["items"]]
+            assert af1.id_acquisition_framework not in af_list
+
+        def test_get_acquisition_frameworks_fulltext_search(self, users, acquisition_frameworks):
+            """Search is accent/case insensitive and matches word prefixes"""
+            set_logged_user(self.client, users["admin_user"])
+            af1 = acquisition_frameworks["af_1"]
+            get_af_url = url_for("gn_meta.get_acquisition_frameworks")
+            word = af1.acquisition_framework_name.split()[0]
+            partial = word[: max(3, len(word) - 1)].upper()
+
+            response = self.client.post(get_af_url, json={"search": partial})
+            assert response.status_code == 200
+            af_list = [af["id_acquisition_framework"] for af in response.json["items"]]
+            assert af1.id_acquisition_framework in af_list
+
+        def test_get_acquisition_frameworks_search_with_criteria(
+            self, users, acquisition_frameworks, datasets
+        ):
+            """The quick search and the criteria are combined: results must match both"""
+            set_logged_user(self.client, users["admin_user"])
+            ds = datasets["belong_af_1"]
+            af1 = acquisition_frameworks["af_1"]
+            get_af_url = url_for("gn_meta.get_acquisition_frameworks")
 
             response = self.client.post(
-                url_for("gn_meta.get_acquisition_frameworks"),
-                json={"search": str(af1.unique_acquisition_framework_id)[:5]},
+                get_af_url,
+                json={
+                    "search": af1.acquisition_framework_name,
+                    "datasets": {"name": ds.dataset_name},
+                },
             )
+            assert response.status_code == 200
+            af_list = [af["id_acquisition_framework"] for af in response.json["items"]]
+            assert af1.id_acquisition_framework in af_list
 
-            assert {af["id_acquisition_framework"] for af in response.json["items"]} == {
-                af1.id_acquisition_framework
-            }
+            response = self.client.post(
+                get_af_url,
+                json={
+                    "search": af1.acquisition_framework_name,
+                    "datasets": {"name": "no dataset has this name"},
+                },
+            )
+            assert response.status_code == 200
+            assert response.json["items"] == []
+
+        def test_get_acquisition_frameworks_search_uuid_prefix(self, users, acquisition_frameworks):
+            set_logged_user(self.client, users["admin_user"])
+            af1 = acquisition_frameworks["af_1"]
+            uuid = str(af1.unique_acquisition_framework_id)
+            get_af_url = url_for("gn_meta.get_acquisition_frameworks")
+            for term in (uuid[:4], uuid[:13].upper()):
+                response = self.client.post(get_af_url, json={"search": term})
+                assert response.status_code == 200
+                af_list = [af["id_acquisition_framework"] for af in response.json["items"]]
+                assert af1.id_acquisition_framework in af_list
+
+        def test_get_acquisition_frameworks_search_creator(self, users, acquisition_frameworks):
+            set_logged_user(self.client, users["admin_user"])
+            af1 = acquisition_frameworks["af_1"]
+            creator = users["self_user"]
+            af1.creator = creator
+            db.session.flush()
+            get_af_url = url_for("gn_meta.get_acquisition_frameworks")
+            # accent/case insensitive, in any order
+            term = f"{creator.prenom_role or ''} {creator.nom_role}".lower()
+            response = self.client.post(get_af_url, json={"search": term})
+            assert response.status_code == 200
+            af_list = [af["id_acquisition_framework"] for af in response.json["items"]]
+            assert af1.id_acquisition_framework in af_list
 
         def test_acquisition_framework_pagination(self, users):
             """Test la pagination de la route acquisition_frameworks"""
             acquisition_frameworks_url = url_for("gn_meta.get_acquisition_frameworks")
             # Créer plusieurs AFs pour tester la pagination
-            for i in range(55):  # Créer 55 AFs pour tester sur plusieurs pages
-                af = TAcquisitionFramework(
-                    acquisition_framework_name=f"Test AF {i}",
-                    acquisition_framework_desc="Test description",
-                    id_digitizer=users["admin_user"].id_role,
-                )
-                db.session.add(af)
-            db.session.commit()
+            with db.session.begin_nested():
+                for i in range(55):  # Créer 55 AFs pour tester sur plusieurs pages
+                    af = TAcquisitionFramework(
+                        acquisition_framework_name=f"Test AF {i}",
+                        acquisition_framework_desc="Test description",
+                        id_digitizer=users["admin_user"].id_role,
+                    )
+                    db.session.add(af)
+
             set_logged_user(self.client, users["admin_user"])
             # Test pagination par défaut (50 éléments par page)
             response = self.client.get(acquisition_frameworks_url)
@@ -348,23 +483,6 @@ class TestGNMeta:
             # Test page inexistante
             response = self.client.get(f"{acquisition_frameworks_url}?page=999")
             assert response.status_code == 404
-
-        def test_get_acquisition_frameworks_search_af_date(self, users, acquisition_frameworks):
-            set_logged_user(self.client, users["admin_user"])
-
-            af1 = acquisition_frameworks["af_1"]
-
-            response = self.client.post(
-                url_for("gn_meta.get_acquisition_frameworks"),
-                json={"search": af1.acquisition_framework_start_date.strftime("%d/%m/%Y")},
-            )
-            assert response.status_code == 200
-
-            expected = {af1.id_acquisition_framework}
-            assert expected.issubset(
-                {af["id_acquisition_framework"] for af in response.json["items"]}
-            )
-            # TODO check another AF with another start_date (and no DS at search date) is not returned
 
     def test_acquisition_frameworks_permissions(self, app, acquisition_frameworks, datasets, users):
         af = acquisition_frameworks["own_af"]
@@ -647,18 +765,43 @@ class TestGNMeta:
             )
         )
         data = response.json
+        data_dict_nb_obs = data["dict_nb_obs"]
 
         assert response.status_code == 200
         assert data["nb_dataset"] == len(af.datasets)
-        assert data["nb_habitats"] == 0
+        assert data_dict_nb_obs["OCCHAB"] == 0
         obs = [s for s in synthese_data.values() if s.dataset.acquisition_framework == af]
-        assert data["nb_observations"] == len(obs)
+        assert data_dict_nb_obs["SYNTHESE"] == len(obs)
         # Count of taxa :
         # Loop all the synthese entries, for each synthese
         # For each entry, take the max between count_min and count_max. And if
         # not provided: count_min and/or count_max is 1. Since one entry in
         # synthese is at least 1 taxon
         assert data["nb_taxons"] == len(set([s.cd_nom for s in obs]))
+
+    def test_get_dataset_stats(self, users, datasets, synthese_data, stations):
+        ds = datasets["own_dataset"]
+        set_logged_user(self.client, users["user"])
+
+        response = self.client.get(
+            url_for(
+                "gn_meta.get_dataset_stats",
+                id_dataset=ds.id_dataset,
+            )
+        )
+        data = response.json
+        data_dict_nb_obs = data["dict_nb_obs"]
+
+        assert response.status_code == 200
+        expected_nb_observations_habitats = 4
+        assert data_dict_nb_obs["OCCHAB"] == expected_nb_observations_habitats
+        obs = [s for s in synthese_data.values() if s.dataset == ds]
+        expected_nb_observations_synthese = len(obs)
+        assert data_dict_nb_obs["SYNTHESE"] == expected_nb_observations_synthese
+        expected_nb_observations = (
+            expected_nb_observations_synthese + expected_nb_observations_habitats
+        )
+        assert data["total_nb_obs"] == expected_nb_observations
 
     def test_dataset_nb_observations_hybrid_property(self, users, datasets, synthese_data):
         ds = datasets["own_dataset"]
@@ -884,7 +1027,7 @@ class TestGNMeta:
         assert response.status_code == 400
         assert response.json["description"].get("active")
 
-    def test_get_dataset(self, users, datasets):
+    def test_get_dataset(self, users, datasets, additional_fields, first_nomenclature):
         ds = datasets["own_dataset"]
 
         response = self.client.get(url_for("gn_meta.get_dataset", id_dataset=ds.id_dataset))
@@ -904,12 +1047,41 @@ class TestGNMeta:
         assert response.status_code == 200
 
         assert DatasetSchema().validate(response.json)
+        assert response.json["additional_data"] == {
+            "select_field_used": "value1",
+            "nomenclature_field_used": first_nomenclature.id_nomenclature,
+            "_label_nomenclature_field_used": first_nomenclature.label_default,
+            "text_field_used": "test",
+            "date_field_used": {"day": 31, "year": 2025, "month": 10},
+            "number_field_used": 1,
+        }
         assert response.json["id_dataset"] == ds.id_dataset
 
-    def test_get_datasets_synthese_records_count(self, users):
+    def test_get_dataset_user_fields(self, users, datasets):
+        ds = datasets["own_dataset"]
+        with db.session.begin_nested():
+            ds.cor_dataset_actor.append(
+                CorDatasetActor(
+                    role=users["associate_user"],
+                    nomenclature_actor_role=ds.cor_dataset_actor[0].nomenclature_actor_role,
+                )
+            )
+
+        set_logged_user(self.client, users["admin_user"])
+        response = self.client.get(url_for("gn_meta.get_dataset", id_dataset=ds.id_dataset))
+        assert response.status_code == 200
+
+        # Only minimal user information must be exposed
+        expected_keys = {"has_mail", "id_role", "nom_complet"}
+        assert set(response.json["creator"].keys()) == expected_keys
+        roles = [actor["role"] for actor in response.json["cor_dataset_actor"] if actor.get("role")]
+        assert roles
+        assert all(set(role.keys()) == expected_keys for role in roles)
+
+    def test_get_datasets_nb_observations_synthese(self, users):
         # FIXME : verify content
         set_logged_user(self.client, users["admin_user"])
-        response = self.client.get(url_for("gn_meta.get_datasets", synthese_records_count=1))
+        response = self.client.get(url_for("gn_meta.get_datasets", nb_observations_synthese=1))
 
         assert response.status_code == 200
 
@@ -1001,32 +1173,6 @@ class TestGNMeta:
         filtered_ds = {ds["id_dataset"] for ds in response.json}
         assert expected_ds.issubset(filtered_ds)
         assert datasets["own_dataset"].id_dataset not in filtered_ds
-
-    def test_get_dataset_search_uuid(self, users, datasets):
-        ds = datasets["own_dataset"]
-        set_logged_user(self.client, users["admin_user"])
-        response = self.client.get(
-            url_for("gn_meta.get_datasets"),
-            json={"search": str(ds.unique_dataset_id)[:5]},
-        )
-
-        expected_ds = {ds.id_dataset}
-        filtered_ds = {dataset["id_dataset"] for dataset in response.json}
-        assert expected_ds == filtered_ds
-
-    def test_get_dataset_search_date(self, users, datasets):
-        ds = datasets["own_dataset"]
-        set_logged_user(self.client, users["admin_user"])
-
-        response = self.client.get(
-            url_for("gn_meta.get_datasets"),
-            json={"search": ds.meta_create_date.strftime("%d/%m/%Y")},
-        )
-
-        expected_ds = {ds.id_dataset}
-        filtered_ds = {dataset["id_dataset"] for dataset in response.json}
-        assert expected_ds.issubset(filtered_ds)
-        # FIXME: add a DS to fixture with an unmatching meta_create_date
 
     def test_get_dataset_search_af_matches(self, users, datasets, acquisition_frameworks):
         dataset = datasets["belong_af_1"]
@@ -1129,7 +1275,7 @@ class TestGNMeta:
 
         assert response.status_code == Forbidden.code
 
-    def test_dataset_pdf_export(self, users, datasets):
+    def test_dataset_pdf_export(self, users, datasets, additional_fields):
         unexisting_id = (
             db.session.scalar(select(func.max(TDatasets.id_dataset)).select_from(TDatasets)) + 1
         )
@@ -1216,6 +1362,34 @@ class TestGNMeta:
         response = self.client.get(url_for("gn_meta.sensi_report"))
         # BadRequest because for now id_dataset query is required
         assert response.status_code == BadRequest.code
+
+    def test_uuid_report_scope(self, users, datasets, synthese_data):
+        set_logged_user(self.client, users["user"])
+
+        # dataset the user cannot read
+        response = self.client.get(
+            url_for("gn_meta.uuid_report"),
+            query_string={"id_dataset": datasets["belong_af_1"].id_dataset},
+        )
+        assert response.status_code == Forbidden.code
+
+        # without filter, observations of unreadable datasets must not be returned
+        response = self.client.get(url_for("gn_meta.uuid_report"))
+        assert response.status_code == 200
+        returned_ids = {
+            int(row["identifiant_gn"]) for _, row in get_csv_from_response(response.data)
+        }
+        assert synthese_data["obs1"].id_synthese in returned_ids
+        assert synthese_data["p1_af1"].id_synthese not in returned_ids
+
+    def test_sensi_report_scope(self, users, datasets):
+        set_logged_user(self.client, users["user"])
+
+        response = self.client.get(
+            url_for("gn_meta.sensi_report"),
+            query_string={"id_dataset": datasets["belong_af_1"].id_dataset},
+        )
+        assert response.status_code == Forbidden.code
 
     def test_get_af_from_id(self, af_list):
         id_af = 1
@@ -1323,7 +1497,7 @@ class TestGNMeta:
         set_logged_user(self.client, users["user"])
 
         af = acquisition_frameworks["own_af"]
-        response = self.client.get(
+        response = self.client.post(
             url_for(
                 "gn_meta.close_acquisition_framework",
                 af_id=af.id_acquisition_framework,
@@ -1336,7 +1510,7 @@ class TestGNMeta:
     ):
         set_logged_user(self.client, users["stranger_user"])
         af = acquisition_frameworks["af_1"]
-        response = self.client.get(
+        response = self.client.post(
             url_for(
                 "gn_meta.close_acquisition_framework",
                 af_id=af.id_acquisition_framework,
@@ -1357,7 +1531,7 @@ class TestGNMeta:
         app.view_functions[route_name] = mocked_extended_close
         set_logged_user(self.client, users["stranger_user"])
         af = acquisition_frameworks["af_1"]
-        response = self.client.get(
+        response = self.client.post(
             url_for(
                 "gn_meta.close_acquisition_framework",
                 af_id=af.id_acquisition_framework,
@@ -1382,7 +1556,7 @@ class TestGNMeta:
         app.view_functions[route_name] = mocked_close
         set_logged_user(self.client, users["stranger_user"])
         af = acquisition_frameworks["af_1"]
-        response = self.client.get(
+        response = self.client.post(
             url_for(
                 "gn_meta.close_acquisition_framework",
                 af_id=af.id_acquisition_framework,
@@ -1391,16 +1565,19 @@ class TestGNMeta:
         assert response.status_code == 500, response.json
         assert af.opened == True
 
-    def test_open_acquisition_framework(self, app, users, acquisition_frameworks):
+    def test_open_acquisition_framework(
+        self, app, users, acquisition_frameworks, datasets, monkeypatch
+    ):
         """
         Test opening an acquisition framework
         """
+        monkeypatch.setitem(app.config["METADATA"], "AF_OPENABLE", True)
         set_logged_user(self.client, users["stranger_user"])
         af = acquisition_frameworks["af_1"]
         af.opened = False
         db.session.commit()
 
-        response = self.client.get(
+        response = self.client.post(
             url_for(
                 "gn_meta.open_acquisition_framework",
                 af_id=af.id_acquisition_framework,
@@ -1411,7 +1588,9 @@ class TestGNMeta:
         af_updated = db.session.get(TAcquisitionFramework, af.id_acquisition_framework)
         assert af_updated.opened is True
 
-    def test_open_acquisition_framework_not_openable(self, app, users, acquisition_frameworks):
+    def test_open_acquisition_framework_not_openable(
+        self, app, users, acquisition_frameworks, monkeypatch
+    ):
         """
         Test opening an acquisition framework when AF_OPENABLE is False
         """
@@ -1419,8 +1598,8 @@ class TestGNMeta:
         af = acquisition_frameworks["af_1"]
         af.opened = False
         db.session.commit()
-        app.config["METADATA"]["AF_OPENABLE"] = False
-        response = self.client.get(
+        monkeypatch.setitem(app.config["METADATA"], "AF_OPENABLE", False)
+        response = self.client.post(
             url_for(
                 "gn_meta.open_acquisition_framework",
                 af_id=af.id_acquisition_framework,
@@ -1428,10 +1607,56 @@ class TestGNMeta:
         )
         assert response.status_code == 500
 
+    def test_close_acquisition_framework_forbidden(
+        self, users, acquisition_frameworks, datasets, synthese_data
+    ):
+        """
+        A user without instance permission on the AF cannot close it
+        """
+        set_logged_user(self.client, users["self_user"])
+        af = acquisition_frameworks["af_1"]
+        response = self.client.post(
+            url_for(
+                "gn_meta.close_acquisition_framework",
+                af_id=af.id_acquisition_framework,
+            )
+        )
+        assert response.status_code == Forbidden.code, response.json
+        assert af.opened == True
+        assert datasets["belong_af_1"].active == True
 
-@pytest.mark.usefixtures(
-    "client_class", "temporary_transaction", "users", "datasets", "acquisition_frameworks"
-)
+    def test_open_acquisition_framework_forbidden(
+        self, app, users, acquisition_frameworks, monkeypatch
+    ):
+        """
+        A user without instance permission on the AF cannot open it
+        """
+        monkeypatch.setitem(app.config["METADATA"], "AF_OPENABLE", True)
+        set_logged_user(self.client, users["self_user"])
+        af = acquisition_frameworks["af_1"]
+        af.opened = False
+        db.session.commit()
+        response = self.client.post(
+            url_for(
+                "gn_meta.open_acquisition_framework",
+                af_id=af.id_acquisition_framework,
+            )
+        )
+        assert response.status_code == Forbidden.code, response.json
+        assert af.opened == False
+
+    def test_close_open_acquisition_framework_get_not_allowed(self, users, acquisition_frameworks):
+        set_logged_user(self.client, users["admin_user"])
+        af = acquisition_frameworks["af_1"]
+        for endpoint in [
+            "gn_meta.close_acquisition_framework",
+            "gn_meta.open_acquisition_framework",
+        ]:
+            response = self.client.get(url_for(endpoint, af_id=af.id_acquisition_framework))
+            assert response.status_code == MethodNotAllowed.code
+
+
+@pytest.mark.usefixtures("client_class", "users", "datasets", "acquisition_frameworks")
 class TestRepository:
     def test_cruved_ds_filter(self, users, datasets):
         with pytest.raises(Unauthorized):
@@ -1471,3 +1696,249 @@ class TestRepository:
         assert not cruved_af_filter(
             acquisition_frameworks["associate_af"], users["stranger_user"], 1
         )
+
+
+@pytest.mark.usefixtures(
+    "client_class", "temporary_transaction", "users", "acquisition_frameworks", "datasets"
+)
+class TestMetadataSearchFilters:
+    """
+    Quick search (`search`) and filters (`name`, `uuid`, `date`, `person`, `organism`), flat when
+    they apply to the acquisition frameworks, nested under `datasets` when they apply to datasets.
+    """
+
+    AF_NAMES = ("af_1", "af_2", "af_3", "own_af", "stranger_af")
+    DS_NAMES = ("belong_af_1", "belong_af_2", "own_dataset", "stranger_dataset")
+
+    @pytest.fixture
+    def actors_and_dates(self, users, acquisition_frameworks, datasets):
+        from pypnnomenclature.models import BibNomenclaturesTypes, TNomenclatures
+
+        role = db.session.execute(
+            select(TNomenclatures)
+            .join(BibNomenclaturesTypes, TNomenclatures.id_type == BibNomenclaturesTypes.id_type)
+            .where(
+                TNomenclatures.mnemonique == "Contact principal",
+                BibNomenclaturesTypes.mnemonique == "ROLE_ACTEUR",
+            )
+        ).scalar_one()
+        with db.session.begin_nested():
+            acquisition_frameworks["af_2"].acquisition_framework_start_date = datetime.date(
+                2001, 2, 3
+            )
+            acquisition_frameworks["af_3"].cor_af_actor.append(
+                CorAcquisitionFrameworkActor(role=users["self_user"], nomenclature_actor_role=role)
+            )
+            datasets["belong_af_1"].cor_dataset_actor.append(
+                CorDatasetActor(role=users["noright_user"], nomenclature_actor_role=role)
+            )
+            db.session.flush()
+
+    def search_afs(self, users, acquisition_frameworks, payload):
+        """names of the tested AFs returned by the AF list route"""
+        set_logged_user(self.client, users["admin_user"])
+        response = self.client.post(url_for("gn_meta.get_acquisition_frameworks"), json=payload)
+        assert response.status_code == 200
+        ids = {af["id_acquisition_framework"] for af in response.json["items"]}
+        return {
+            name
+            for name in self.AF_NAMES
+            if acquisition_frameworks[name].id_acquisition_framework in ids
+        }
+
+    def search_datasets(self, users, datasets, payload):
+        """names of the tested datasets returned by the dataset list route"""
+        set_logged_user(self.client, users["admin_user"])
+        response = self.client.post(url_for("gn_meta.get_datasets"), json=payload)
+        assert response.status_code == 200
+        ids = {ds["id_dataset"] for ds in response.json}
+        return {name for name in self.DS_NAMES if datasets[name].id_dataset in ids}
+
+    # --- filters applying to the acquisition frameworks (flat)
+
+    def test_af_name(self, users, acquisition_frameworks):
+        search = lambda name: self.search_afs(users, acquisition_frameworks, {"name": name})
+        assert search("af_1") == {"af_1"}
+        assert search("AF_") >= {"af_1", "af_2", "af_3"}
+        assert search("no af has this name") == set()
+
+    def test_af_uuid(self, users, acquisition_frameworks):
+        uuid = str(acquisition_frameworks["af_2"].unique_acquisition_framework_id)
+        assert self.search_afs(users, acquisition_frameworks, {"uuid": uuid}) == {"af_2"}
+
+    def test_af_date(self, users, acquisition_frameworks, actors_and_dates):
+        date = {"year": 2001, "month": 2, "day": 3}
+        assert self.search_afs(users, acquisition_frameworks, {"date": date}) == {"af_2"}
+
+    def test_af_date_period(self, users, acquisition_frameworks, actors_and_dates):
+        search = lambda payload: self.search_afs(users, acquisition_frameworks, payload)
+        day = lambda month, day: {"year": 2001, "month": month, "day": day}
+        # bounds are inclusive
+        assert search({"date_min": day(1, 1), "date_max": day(2, 3)}) == {"af_2"}
+        assert search({"date_min": day(2, 3), "date_max": day(12, 31)}) == {"af_2"}
+        assert search({"date_min": day(2, 4), "date_max": day(12, 31)}) == set()
+        # a single bound is an open period
+        assert "af_2" in search({"date_min": day(2, 3)})
+        assert "af_2" not in search({"date_min": day(2, 4)})
+        assert search({"date_max": day(2, 3)}) == {"af_2"}
+
+    def test_af_date_period_invalid(self, users, acquisition_frameworks):
+        set_logged_user(self.client, users["admin_user"])
+        payload = {"date_min": {"year": 2001, "month": 13, "day": 1}}
+        response = self.client.post(url_for("gn_meta.get_acquisition_frameworks"), json=payload)
+        assert response.status_code == 400
+
+    def test_af_person(self, users, acquisition_frameworks, actors_and_dates):
+        person = users["self_user"].id_role
+        assert self.search_afs(users, acquisition_frameworks, {"person": person}) == {"af_3"}
+        # the actor of a dataset is not an actor of its AF
+        person = users["noright_user"].id_role
+        assert self.search_afs(users, acquisition_frameworks, {"person": person}) == set()
+        # the digitizer of an AF is one of its persons
+        person = users["stranger_user"].id_role
+        assert self.search_afs(users, acquisition_frameworks, {"person": person}) == {"stranger_af"}
+
+    def test_af_organism(self, users, acquisition_frameworks):
+        organism = users["user"].organisme.id_organisme
+        found = self.search_afs(users, acquisition_frameworks, {"organism": organism})
+        assert "own_af" in found
+        assert not found & {"af_1", "af_2", "af_3", "stranger_af"}
+
+    # --- filters applying to the datasets (nested)
+
+    def test_ds_name(self, users, acquisition_frameworks, datasets):
+        search = lambda name: self.search_afs(
+            users, acquisition_frameworks, {"datasets": {"name": name}}
+        )
+        assert search("belong_af_1") == {"af_1"}
+        assert search("no dataset has this name") == set()
+
+    def test_ds_uuid(self, users, acquisition_frameworks, datasets):
+        uuid = str(datasets["belong_af_2"].unique_dataset_id)
+        payload = {"datasets": {"uuid": uuid}}
+        assert self.search_afs(users, acquisition_frameworks, payload) == {"af_2"}
+
+    def test_ds_date(self, users, acquisition_frameworks, datasets):
+        """The creation date is set by the database, other datasets may share it"""
+        created = datasets["belong_af_1"].meta_create_date
+        date = {"year": created.year, "month": created.month, "day": created.day}
+        found = self.search_afs(users, acquisition_frameworks, {"datasets": {"date": date}})
+        assert "af_1" in found
+        other = {"year": created.year - 1, "month": created.month, "day": 1}
+        assert (
+            self.search_afs(users, acquisition_frameworks, {"datasets": {"date": other}}) == set()
+        )
+
+    def test_ds_person(self, users, acquisition_frameworks, actors_and_dates):
+        person = users["noright_user"].id_role
+        payload = {"datasets": {"person": person}}
+        assert self.search_afs(users, acquisition_frameworks, payload) == {"af_1"}
+        # the actor of an AF is not an actor of its datasets
+        payload = {"datasets": {"person": users["self_user"].id_role}}
+        assert self.search_afs(users, acquisition_frameworks, payload) == set()
+        # the digitizer of a dataset is one of its persons (belong_af_* are digitized by stranger_user)
+        payload = {"datasets": {"person": users["stranger_user"].id_role}}
+        assert self.search_afs(users, acquisition_frameworks, payload) == {"af_1", "af_2", "af_3"}
+
+    def test_ds_organism(self, users, acquisition_frameworks, datasets):
+        """own_dataset and its siblings have actors of the users' organism, belong_af_* have none"""
+        organism = users["user"].organisme.id_organisme
+        payload = {"datasets": {"organism": organism}}
+        found = self.search_afs(users, acquisition_frameworks, payload)
+        assert not found & {"af_1", "af_2", "af_3"}
+
+    def test_ds_filters_are_combined(self, users, acquisition_frameworks, actors_and_dates):
+        person = users["noright_user"].id_role
+        criteria = {"name": "belong_af_1", "person": person}
+        payload = {"datasets": criteria}
+        assert self.search_afs(users, acquisition_frameworks, payload) == {"af_1"}
+        criteria = {"name": "belong_af_2", "person": person}
+        assert self.search_afs(users, acquisition_frameworks, {"datasets": criteria}) == set()
+
+    # --- quick search
+
+    def test_quick_search_name(self, users, acquisition_frameworks):
+        search = lambda text: self.search_afs(users, acquisition_frameworks, {"search": text})
+        assert "af_1" in search("af_1")
+        # prefix of the last word, insensitive to the case
+        assert "own_af" in search("OWN_a")
+
+    def test_quick_search_dataset_name(self, users, acquisition_frameworks):
+        found = self.search_afs(users, acquisition_frameworks, {"search": "belong_af_2"})
+        assert "af_2" in found
+
+    def test_quick_search_creator_and_organism(self, users, acquisition_frameworks):
+        search = lambda text: self.search_afs(users, acquisition_frameworks, {"search": text})
+        assert "own_af" in search("bobby bob")
+        assert "own_af" in search(users["user"].organisme.nom_organisme)
+
+    def test_quick_search_uuid_with_dashes(self, users, acquisition_frameworks):
+        """Dashes must not split the UUID: here the second group is read as a negative number"""
+        af = acquisition_frameworks["af_1"]
+        af.unique_acquisition_framework_id = uuid.UUID("9409111b-4783-426f-9c57-1083718292a5")
+        db.session.flush()
+        for term in (
+            "9409",
+            "9409111B-4783",
+            "9409111b-4783-426f-9c57",
+            str(af.unique_acquisition_framework_id),
+        ):
+            found = self.search_afs(users, acquisition_frameworks, {"search": term})
+            assert "af_1" in found, term
+
+    def test_quick_search_name_with_dash(self, users, acquisition_frameworks):
+        """ "CA-2020" is read as the words "ca" and "-2020" without care"""
+        acquisition_frameworks["af_1"].acquisition_framework_name = "CA-2020 filtertest"
+        db.session.flush()
+        for term in ("CA", "CA-", "CA-2020", "ca-2020 filter", "2020"):
+            found = self.search_afs(users, acquisition_frameworks, {"search": term})
+            assert "af_1" in found, term
+
+    def test_quick_search_words_are_not_all_prefixes(self, users, acquisition_frameworks):
+        """Only the last word is a prefix: "ca-1" must not match "carto" and a UUID "1..." """
+        acquisition_frameworks["af_1"].acquisition_framework_name = "Carto habitats"
+        db.session.flush()
+        search = lambda text: self.search_afs(users, acquisition_frameworks, {"search": text})
+        assert "af_1" not in search("ca-1")
+        assert "af_1" in search("carto hab")
+
+    def test_quick_search_and_filters_are_combined(self, users, acquisition_frameworks):
+        payload = {"search": "af_", "datasets": {"name": "belong_af_1"}}
+        assert "af_1" in self.search_afs(users, acquisition_frameworks, payload)
+        payload = {"search": "af_2", "datasets": {"name": "belong_af_1"}}
+        assert self.search_afs(users, acquisition_frameworks, payload) == set()
+        payload = {"search": "af_1", "name": "af_2"}
+        assert self.search_afs(users, acquisition_frameworks, payload) == set()
+
+    # --- dataset route (list of the datasets of an AF)
+
+    def test_dataset_route(self, users, datasets, actors_and_dates):
+        search = lambda payload: self.search_datasets(users, datasets, payload)
+        ds = datasets["belong_af_1"]
+        assert search({"name": "belong_af_1"}) == {"belong_af_1"}
+        assert search({"uuid": str(ds.unique_dataset_id)}) == {"belong_af_1"}
+        assert search({"person": users["noright_user"].id_role}) == {"belong_af_1"}
+        # the digitizer of a dataset is one of its persons
+        found = search({"person": users["stranger_user"].id_role})
+        assert found == {"belong_af_1", "belong_af_2", "stranger_dataset"}
+        organism = users["user"].organisme.id_organisme
+        found = search({"organism": organism})
+        assert "own_dataset" in found and not found & {"belong_af_1", "belong_af_2"}
+        created = ds.meta_create_date
+        date = {"year": created.year, "month": created.month, "day": created.day}
+        assert "belong_af_1" in search({"date": date})
+        assert search({"date": {"year": created.year - 1, "month": 1, "day": 1}}) == set()
+        today = {"year": created.year, "month": created.month, "day": created.day}
+        assert "belong_af_1" in search({"date_min": today, "date_max": today})
+        assert search({"date_max": {"year": created.year - 1, "month": 1, "day": 1}}) == set()
+        assert "belong_af_1" in search({"search": "belong_af_1"})
+
+    def test_dataset_route_lists_the_datasets_of_an_af_matching_the_search(
+        self, users, acquisition_frameworks, datasets
+    ):
+        """expanding an AF found by its own name still lists its datasets"""
+        payload = {
+            "search": "af_2",
+            "id_acquisition_frameworks": [acquisition_frameworks["af_2"].id_acquisition_framework],
+        }
+        assert "belong_af_2" in self.search_datasets(users, datasets, payload)

@@ -26,7 +26,7 @@
             >
             <img
                 class="logo"
-                src="{{url_for('static', filename="images/logo_sidebar.jpg")}}"
+                src="{{url_for('static', filename="images/logo_sidebar.png")}}"
                 alt="Logo"
             >
         </div>
@@ -98,40 +98,19 @@
                     </p>
                 </div>
             </div>
-            <div class="etiquette">
-                <div class="etiquette-haut">
-                    <img
-                        class="logo-etiquette"
-                        src="{{url_for('static', filename='images/Habitat_icon.svg')}}"
-                        alt="habitat-icon"
-                    >
-                    <p class="titre-etiquette">Nombre d'habitats</p>
-                </div>
-                <div class="etiquette-bas">
-                    <p class="stat-etiquette">
-                        {% if data.stats: %}
-                        {{ data.stats["nb_habitats"]}}
-                        {% endif %}
-                    </p>
-                </div>
-            </div>
-            <div class="etiquette">
-                <div class="etiquette-haut">
-                    <img
-                        class="logo-etiquette"
-                        src="{{url_for('static', filename='images/Donnee_icon.svg')}}"
-                        alt="donnee-icon"
-                    >
-                    <p class="titre-etiquette">Nombre d'observations</p>
-                </div>
-                <div class="etiquette-bas">
-                    <p class="stat-etiquette">
-                        {% if data.stats: %}
-                        {{ data.stats["nb_observations"]}}
-                        {% endif %}
-                    </p>
-                </div>
-            </div>
+            {% for item, value in data.stats.dict_nb_obs.items() -%}
+                <div class="etiquette">
+                    <div class="etiquette-haut">
+                        <img class="logo-etiquette" src="{{url_for('static', filename='images/Donnee_icon.svg')}}" alt="habitat-icon">
+                        <p class="titre-etiquette">Nombre d'observations {{ item }}</p>
+                        </div>
+                        <div class="etiquette-bas">
+                            <p class="stat-etiquette">
+                            {{ value }}
+                            </p>
+                            </div>
+                            </div>
+            {%- endfor %}
         </div>
 
         <div class="description">
@@ -141,7 +120,7 @@
                     <p class="info-titre">Identification</p>
                     <p class="info-contenu">
                         {% if data['unique_acquisition_framework_id']: %}
-                        Instance SNIP du cadre d'acquisition :
+                        UUID du cadre d'acquisition :
                         {{ data['unique_acquisition_framework_id'] }}
                         {% endif %}
                         <br>
@@ -202,9 +181,9 @@
                     <p class="info-contenu">
                         {% for obj in data.cor_objectifs -%}
                         {% if loop.nextitem: %}
-                        {{ obj['mnemonique'] }},
+                        {{ obj['label_default'] }},<br />
                         {% else %}
-                        {{ obj['mnemonique'] }}
+                        {{ obj['label_default'] }}
                         {% endif %}
                         {%- endfor %}
                     </p>

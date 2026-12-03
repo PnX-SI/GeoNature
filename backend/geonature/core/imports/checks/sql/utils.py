@@ -1,11 +1,12 @@
-from sqlalchemy import func
+from sqlalchemy import and_, func, true
 from sqlalchemy.sql.expression import select, update, insert, literal
+from sqlalchemy.dialects.postgresql import ARRAY, array_agg, aggregate_order_by
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import array_agg, aggregate_order_by
 
 from geonature.utils.env import db
 
 from geonature.core.imports.models import (
+    BibFields,
     ImportUserError,
     ImportUserErrorType,
     TImports,
@@ -13,8 +14,8 @@ from geonature.core.imports.models import (
 from geonature.core.imports.utils import generated_fields
 import pandas as pd
 
-
 __all__ = [
+    "is_array_field",
     "get_duplicates_query",
     "report_erroneous_rows",
     "print_transient_table",
@@ -22,9 +23,33 @@ __all__ = [
 ]
 
 
-def get_duplicates_query(imprt, dest_field, whereclause=sa.true()):
+def is_array_field(transient_table: sa.Table, field: BibFields) -> bool:
+    """
+    Tell whether the destination column of a field in the transient table is an array.
+
+    Parameters
+    ----------
+    transient_table : sqlalchemy.Table
+        The transient table of the import destination.
+    field : BibFields
+        The field to check.
+
+    Returns
+    -------
+    bool
+        True if the field has a destination column in the transient table and this column
+        is a PostgreSQL array (e.g. ``integer[]``), i.e. the field accepts several values.
+    """
+    return (
+        field.dest_field is not None
+        and field.dest_field in transient_table.c
+        and isinstance(transient_table.c[field.dest_field].type, ARRAY)
+    )
+
+
+def get_duplicates_query(imprt, dest_field, whereclause=true()):
     transient_table = imprt.destination.get_transient_table()
-    whereclause = sa.and_(
+    whereclause = and_(
         transient_table.c.id_import == imprt.id_import,
         whereclause,
     )
@@ -40,7 +65,7 @@ def get_duplicates_query(imprt, dest_field, whereclause=sa.true()):
         .alias("partitions")
     )
     duplicates = (
-        select([func.unnest(partitions.c.duplicate_lines).label("lines")])
+        select(func.unnest(partitions.c.duplicate_lines).label("lines"))
         .where(func.array_length(partitions.c.duplicate_lines, 1) > 1)
         .distinct("lines")
         .alias("duplicates")
@@ -80,10 +105,13 @@ def report_erroneous_rows(
         Optional comment to include extra explanation to describe the error in the current import context.
     level_validity_mapping : dict, optional
         Dictionary mapping error levels to validity values:
+
         - If the level is not in the dictionary, the row validity remains unchanged.
         - If the level is present, validity is set according to the associated value:
+
           - `False`: The row is marked as erroneous.
           - `None`: The row is marked as should not be imported.
+
         By default, only the level "ERROR" is mapped to `False`.
 
     Raises
@@ -150,7 +178,7 @@ def report_erroneous_rows(
         )
 
     # Create the final insert statement
-    error_select = select(insert_args.values()).alias("error")
+    error_select = select(*list(insert_args.values())).alias("error")
     stmt = insert(ImportUserError).from_select(
         names=insert_args.keys(),
         select=(select(error_select).where(error_select.c.rows != None)),
@@ -191,7 +219,7 @@ def transient_table_to_dataframe(imprt: TImports, columns=None) -> pd.DataFrame:
     """
     trans_table = imprt.destination.get_transient_table()
     res = db.session.execute(
-        sa.select(*([trans_table.c[col] for col in columns] if columns else [trans_table]))
+        select(*([trans_table.c[col] for col in columns] if columns else [trans_table]))
         .where(imprt.id_import == trans_table.c.id_import)
         .order_by(trans_table.c.line_no)
     ).all()

@@ -4,13 +4,15 @@ import csv
 import json
 from enum import IntEnum
 from datetime import datetime, timedelta
+from math import ceil
 from typing import IO, Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 from flask import current_app, render_template
 from pypnusershub.db.models import User
 import sqlalchemy as sa
 from sqlalchemy import func, select, delete
-from chardet.universaldetector import UniversalDetector
+from chardet.detector import UniversalDetector
+
 from sqlalchemy.sql.expression import select, insert
 import pandas as pd
 import numpy as np
@@ -18,7 +20,6 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from werkzeug.exceptions import BadRequest
 from geonature.utils.env import db
-from weasyprint import HTML
 
 from geonature.utils.sentry import start_sentry_child
 from geonature.core.imports.models import Entity, ImportUserError, BibFields, TImports
@@ -243,6 +244,13 @@ def preprocess_value(
                 else:
                     constant_value = constant_value[0]["nom_complet"]
                 col_name = field.dest_field
+            elif isinstance(constant_value, list) and field.source_field:
+                # Multiple values given as constant (e.g. multiple nomenclatures): kept as is
+                # in a JSON source column, otherwise stored as comma separated values.
+                transient_table = imprt.destination.get_transient_table()
+                source_type = transient_table.c[field.source_field].type
+                if not isinstance(source_type, (JSONB, db.JSON)):
+                    constant_value = ", ".join(str(value) for value in constant_value)
             col_value = pd.Series([constant_value] * len(dataframe))
 
     return col_name, col_value
@@ -323,7 +331,38 @@ def insert_import_data_in_transient_table(imprt: TImports) -> int:
         records = df.to_dict(orient="records")
         db.session.execute(insert(transient_table).values(records))
 
+    analyze_transient_table(imprt)
+
     return 1 + chunk.index[-1]  # +1 because chunk.index start at 0
+
+
+def analyze_transient_table(imprt: TImports) -> None:
+    """
+    Update the PostgreSQL statistics of the transient table of an import destination.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import whose data have just been loaded in the transient table.
+
+    Notes
+    -----
+    The transient table is emptied at the end of each import, so its statistics often say it
+    is empty (e.g. after an autovacuum) while thousands of rows have just been loaded. The
+    query planner then chooses plans suited to an empty table (nested loops, no index), which
+    makes the checks and the insertion queries (self-joins on the transient table) very slow.
+    """
+    transient_table = imprt.destination.get_transient_table()
+    db.session.execute(
+        sa.text(
+            "ANALYZE {}".format(
+                ".".join(
+                    db.engine.dialect.identifier_preparer.quote(name)
+                    for name in (transient_table.schema, transient_table.name)
+                )
+            )
+        )
+    )
 
 
 def build_fieldmapping(
@@ -484,6 +523,8 @@ def generate_pdf_from_template(template: str, data: Any) -> bytes:
     bytes
         The PDF document as bytes.
     """
+    from weasyprint import HTML
+
     template_rendered = render_template(template, data=data)
     html_file = HTML(
         string=template_rendered,
@@ -557,6 +598,66 @@ def get_required(import_: TImports, entity: Entity):
     return required_columns
 
 
+def get_not_nullable_columns(table: sa.Table) -> Set[str]:
+    """
+    Get the columns of a destination table which must be given a value on insert.
+
+    Parameters
+    ----------
+    table : sqlalchemy.Table
+        The destination table (e.g. ``Entity.get_destination_table()`` or a model
+        ``__table__``).
+
+    Returns
+    -------
+    set of str
+        Names of the columns which are NOT NULL and have no default value (nor sequence), and are
+        not part of the primary key. The constraints are read from the database schema since the
+        models may declare a NOT NULL column as nullable.
+    """
+    inspector = sa.inspect(db.session.connection())
+    primary_key = set(
+        inspector.get_pk_constraint(table.name, schema=table.schema)["constrained_columns"]
+    )
+    return {
+        column["name"]
+        for column in inspector.get_columns(table.name, schema=table.schema)
+        if not column["nullable"]
+        and column["default"] is None
+        and not column.get("identity")
+        and column["name"] not in primary_key
+    }
+
+
+def get_line_no_batches(imprt: TImports, batch_size: int) -> List[Tuple[int, int]]:
+    """
+    Compute the line number ranges used to insert the transient data by batches.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import to insert in its destination.
+    batch_size : int
+        Number of lines per batch (``IMPORT.INSERT_BATCH_SIZE``).
+
+    Returns
+    -------
+    list of tuple of int
+        ``(min_line_no, max_line_no)`` ranges, to be used as
+        ``min_line_no <= line_no < max_line_no``.
+
+    Notes
+    -----
+    ``line_no`` is the line number in the imported file: the header is line 1, so data lines
+    go from 2 to ``source_count + 1``. Ranges must therefore cover ``[0, source_count + 2)``,
+    otherwise the last line(s) of the file are never inserted (e.g. when ``source_count`` is a
+    multiple of ``batch_size``, or a multiple minus one).
+    """
+    last_line_no = (imprt.source_count or 0) + 1
+    batch_count = max(1, ceil((last_line_no + 1) / batch_size))
+    return [(batch * batch_size, (batch + 1) * batch_size) for batch in range(batch_count)]
+
+
 def compute_bounding_box(
     imprt: TImports,
     geom_entity_code: str,
@@ -565,7 +666,7 @@ def compute_bounding_box(
     *,
     child_entity_code: str = None,
     transient_where_clause=None,
-    destination_where_clause=None
+    destination_where_clause=None,
 ):
     """
     Compute the bounding box of an entity with a geometry in the given import, based on its
@@ -592,28 +693,6 @@ def compute_bounding_box(
     valid_bbox : dict
         The bounding box of all entities in the given import, in GeoJSON format.
     """
-
-    def get_entities_hierarchy(entity, child_entity) -> Iterable[Entity]:
-        """
-        Get all entities between the parent_entity and the child_entity, in order from parent to child.
-
-        Parameters
-        ----------
-        entity : Entity
-            The current entity.
-        child_entity : Entity
-            The child entity.
-
-        Yields
-        ------
-        Entity
-            The entities between the current and child entity, in order from parent to child.
-        """
-        current = child_entity
-        while current != entity and current:
-            yield current
-            current = current.parent
-
     entity: Entity = db.session.execute(
         sa.select(Entity).filter_by(destination=imprt.destination, code=geom_entity_code)
     ).scalar_one()
@@ -645,20 +724,39 @@ def compute_bounding_box(
     child_entity: Entity = db.session.execute(
         sa.select(Entity).filter_by(destination=imprt.destination, code=child_entity_code)
     ).scalar_one()
+    if not child_entity.is_descendant_of(entity):
+        raise ValueError(
+            f"Entity '{child_entity_code}' is not a descendant of entity '{geom_entity_code}'"
+        )
+    # Entities from the geom entity (excluded) down to the child entity (included),
+    # e.g. [visit, observation] for site -> visit -> observation
+    descendant_entities = [child_entity]
+    for ancestor in child_entity.get_ancestors():
+        if ancestor.id_entity == entity.id_entity:
+            break
+        descendant_entities.append(ancestor)
+    descendant_entities.reverse()
 
     # When the import is finished
     if imprt.date_end_import:
-        entities = list(get_entities_hierarchy(entity, child_entity))
-        entities.reverse()
-
         # Geom entity linked to the current import based on their children (or grand-children, etc.)
-        query = sa.select(destination_table.c[geom_4326_field_name__destination].label("geom"))
+        # Each table is explicitly joined to its parent table: with more than two levels
+        # (e.g. site -> visit -> observation), an implicit join is ambiguous.
+        from_clause = destination_table
+        parent_table = destination_table
         or_where_clause = []
-        for entity in entities:
-            ent_table = entity.get_destination_table()
-            query = query.join(ent_table)
+        for descendant_entity in descendant_entities:
+            ent_table = descendant_entity.get_destination_table()
+            from_clause = from_clause.join(
+                ent_table, sa.sql.util.join_condition(parent_table, ent_table)
+            )
+            parent_table = ent_table
             or_where_clause.append(ent_table.c.id_import == imprt.id_import)
-        query.where(sa.or_(*or_where_clause))
+        query = (
+            sa.select(destination_table.c[geom_4326_field_name__destination].label("geom"))
+            .select_from(from_clause)
+            .where(sa.or_(*or_where_clause))
+        )
 
         # Merge with geom entity with an id_import equal to the current import
         query = sa.union(
@@ -680,8 +778,8 @@ def compute_bounding_box(
         ).where(
             transient_table.c.id_import == imprt.id_import,  # basic !
             sa.and_(  # Check that no parent entity is invalid
-                transient_table.c[entity.validity_column] != False
-                for entity in get_entities_hierarchy(entity, child_entity)
+                transient_table.c[descendant_entity.validity_column] != False
+                for descendant_entity in descendant_entities
             ),
             transient_table.c[entity.validity_column]
             == None,  # Check that parent entity already exists in DB

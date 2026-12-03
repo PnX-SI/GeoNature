@@ -422,6 +422,13 @@ export class DataFormService {
   }
 
   /**
+   * @param id_ds: ID of dataset
+   */
+  getDatasetStats(id_ds) {
+    return this._http.get<any>(`${this.config.API_ENDPOINT}/meta/dataset/${id_ds}/stats`);
+  }
+
+  /**
    * @param id_af: id of acquisition_framework
    */
   getAcquisitionFrameworkBbox(id_af) {
@@ -459,24 +466,6 @@ export class DataFormService {
 
   getOrganism(id_organisme: number) {
     return this._http.get<any>(`${this.config.API_ENDPOINT}/users/organism/${id_organisme}`);
-  }
-
-  getRole(id: number) {
-    return this._http.get<any>(`${this.config.API_ENDPOINT}/users/role/${id}`);
-  }
-
-  getRoles(params?: ParamsDict, orderByName = true) {
-    let queryString: HttpParams = new HttpParams();
-    if (orderByName) {
-      queryString = this.addOrderBy(queryString, 'nom_role');
-    }
-    // eslint-disable-next-line guard-for-in
-    for (let key in params) {
-      if (params[key] !== null) {
-        queryString = queryString.set(key, params[key]);
-      }
-    }
-    return this._http.get<any>(`${this.config.API_ENDPOINT}/users/roles`, { params: queryString });
   }
 
   getDataset(id) {
@@ -621,13 +610,15 @@ export class DataFormService {
   }
 
   publishAf(af_id) {
-    return this._http.get<any>(
-      `${this.config.API_ENDPOINT}/meta/acquisition_framework/publish/${af_id}`
+    return this._http.post<any>(
+      `${this.config.API_ENDPOINT}/meta/acquisition_framework/publish/${af_id}`,
+      {}
     );
   }
   openAf(af_id) {
-    return this._http.get<any>(
-      `${this.config.API_ENDPOINT}/meta/acquisition_framework/open/${af_id}`
+    return this._http.post<any>(
+      `${this.config.API_ENDPOINT}/meta/acquisition_framework/open/${af_id}`,
+      {}
     );
   }
 
@@ -656,14 +647,14 @@ export class DataFormService {
               unity: data.unity,
               code_nomenclature_type: data.code_nomenclature_type,
               type_widget: data.type_widget.widget_name,
-              multi_select: null,
+              multiple: data.multiselect,
               values: data.field_values,
               value: data.default_value,
               id_list: data.id_list,
               objects: data.objects,
               modules: data.modules,
               datasets: data.datasets,
-              key_value: data.type_widget.widget_name === 'nomenclature' ? 'label_default' : null,
+              key_value: data.type_widget.widget_name === 'nomenclature' ? 'id_nomenclature' : null,
               ...data.additional_attributes,
             };
           });

@@ -5,6 +5,12 @@ on:
     branches:
       - master
       - develop
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - docs/**
+      - .github/workflows/sphinx.yml
 
 jobs:
   docs:
@@ -14,7 +20,7 @@ jobs:
     steps:
       - uses: actions/setup-python@v4
         with:
-          python-version: 3.11
+          python-version: "3.12"
       - uses: actions/checkout@master
         with:
           fetch-depth: 0
@@ -29,10 +35,9 @@ jobs:
         id: deployment
         with:
           requirements_path: docs/requirements.txt
-          python_version: 3.11
+          pyproject_extras: ""
+          python_version: "3.12"
           publish: false
-        env:
-          GEONATURE_CONFIG_FILE: config/test_config.toml
 
       - name: Push changes
         if: github.ref == 'refs/heads/master'

@@ -11,7 +11,7 @@ from geonature.core.gn_permissions.models import (
     PermissionAvailable,
 )
 
-from pypnusershub.schemas import UserSchema
+from pypnusershub.schemas import UserSafeSchema
 from ref_geo.schemas import AreaSchema
 from apptax.taxonomie.schemas import TaxrefSchema
 from utils_flask_sqla.schema import SmartRelationshipsMixin
@@ -46,14 +46,14 @@ class PermissionSchema(SmartRelationshipsMixin, ma.SQLAlchemyAutoSchema):
         sqla_session = db.session
         dump_only = ("role", "action", "module", "object")
 
-    role = Nested(UserSchema)
+    role = Nested(UserSafeSchema)
     action = Nested(PermActionSchema)
     module = Nested("ModuleSchema")
     object = Nested(PermObjectSchema)
 
     scope_value = ma.auto_field(validate=validate.Range(min=0, max=3), strict=True)
-    areas_filter = Nested(AreaSchema, many=True)
-    taxons_filter = Nested(TaxrefSchema, many=True)
+    areas_filter = Nested(AreaSchema, many=True, only=("id_area",))
+    taxons_filter = Nested(TaxrefSchema, many=True, only=("cd_nom",))
 
     @validates("areas_filter")
     def validate_areas_filter(self, data, **kwargs):

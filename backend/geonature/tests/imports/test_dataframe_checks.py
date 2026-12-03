@@ -9,7 +9,6 @@ import numpy as np
 from flask import current_app
 
 from geonature.core.gn_commons.models import TModules
-from geonature.tests.fixtures import synthese_data
 from shapely.geometry import Point
 
 from geonature.core.imports.models import TImports, Destination, BibFields
@@ -723,14 +722,162 @@ class TestChecks:
         assert "[3, 'a']" in errors[0]["comment"]
         assert df4["target"].isna().sum() == 1
 
-        # Cas 5: Liste vide (valide)
+        # Cas 5: Liste vide sur un champ obligatoire (valeur manquante)
         df5 = pd.DataFrame({"source": [[], [1, 2], []]})
         errors = list(check_array_int_field(df5, "source", "target", required=True))
+        assert len(errors) == 1
+        assert self._array_errors_by_code(errors) == {ImportCodeError.MISSING_VALUE: {0, 2}}
+        assert df5["target"].tolist()[1] == [1, 2]
+
+        # Cas 5 bis: Liste vide sur un champ non obligatoire (valide)
+        df5b = pd.DataFrame({"source": [[], [1, 2], []]})
+        errors = list(check_array_int_field(df5b, "source", "target", required=False))
         assert len(errors) == 0
-        assert df5["target"].tolist() == [[], [1, 2], []]
+        assert df5b["target"].tolist() == [[], [1, 2], []]
 
         # Cas 6: Liste avec un seul entier (valide)
         df6 = pd.DataFrame({"source": [[1], [2], [3]]})
         errors = list(check_array_int_field(df6, "source", "target", required=True))
         assert len(errors) == 0
         assert df6["target"].tolist() == [[1], [2], [3]]
+
+        # Cas 7: Valeurs lues depuis un fichier (texte) : valeurs séparées par une virgule
+        # ou tableau JSON
+        df7 = pd.DataFrame({"source": ["1, 2", "3", "[4, 5]", "6,a"]})
+        errors = list(check_array_int_field(df7, "source", "target", required=True))
+        assert len(errors) == 1
+        assert "6,a" in errors[0]["comment"]
+        assert df7["target"].tolist()[:3] == [[1, 2], [3], [4, 5]]
+
+        # Cas 8: Tableau de chaînes depuis un fichier
+        df8 = pd.DataFrame({"source": ["dmh, emergent", '["arbre mort"]']})
+        errors = list(check_array_field(df8, "source", "target", required=True))
+        assert len(errors) == 0
+        assert df8["target"].tolist() == [["dmh", "emergent"], ["arbre mort"]]
+
+        # Cas 9: Tableau de chaînes : les nombres sont convertis en chaînes, un texte commençant
+        # par "[" qui n'est pas du JSON valide est lu comme des valeurs séparées par une virgule
+        df9 = pd.DataFrame({"source": [[1, "a"], "[a, b"]})
+        errors = list(check_array_field(df9, "source", "target", required=True))
+        assert len(errors) == 0
+        assert df9["target"].tolist() == [["1", "a"], ["[a", "b"]]
+
+    @staticmethod
+    def _array_errors_by_code(errors):
+        """Map each yielded error code to the set of invalid row indexes."""
+        result = {}
+        for error in errors:
+            result.setdefault(error["error_code"], set()).update(
+                error["invalid_rows"].index.to_list()
+            )
+        return result
+
+    @pytest.mark.parametrize("element_type", [str, int])
+    @pytest.mark.parametrize("empty_value", [",", " , ", "[]"])
+    def test_check_array_field_required_empty_value(self, empty_value, element_type):
+        # A non-empty cell which yields no value is a missing value when the field is required
+        df = pd.DataFrame({"source": ["1, 2", empty_value]})
+        errors = list(
+            check_array_field(df, "source", "target", required=True, element_type=element_type)
+        )
+        errors_by_code = self._array_errors_by_code(errors)
+        assert errors_by_code == {ImportCodeError.MISSING_VALUE: {1}}
+        assert df["target"].tolist()[0] == [element_type(1), element_type(2)]
+
+    def test_check_array_field_required_mixed_values(self):
+        df = pd.DataFrame({"source": ["1, 2", ",", "[]", "a"]})
+        errors = list(check_array_int_field(df, "source", "target", required=True))
+        errors_by_code = self._array_errors_by_code(errors)
+        assert errors_by_code == {
+            ImportCodeError.MISSING_VALUE: {1, 2},
+            ImportCodeError.UNKNOWN_ERROR: {3},
+        }
+        assert df["target"].tolist()[0] == [1, 2]
+
+    @pytest.mark.parametrize("element_type", [str, int])
+    @pytest.mark.parametrize("empty_value", [",", " , ", "[]"])
+    def test_check_array_field_not_required_empty_value(self, empty_value, element_type):
+        # A cell which yields no value is accepted when the field is not required
+        df = pd.DataFrame({"source": ["1, 2", empty_value]})
+        errors = list(
+            check_array_field(df, "source", "target", required=False, element_type=element_type)
+        )
+        assert self._array_errors_by_code(errors) == {}
+        assert df["target"].tolist() == [[element_type(1), element_type(2)], []]
+
+    @staticmethod
+    def _multi_field(mandatory, optional_conditions=None, dest_field="dest_multi"):
+        """Transient BibFields describing a multiple-value (array) field."""
+        return BibFields(
+            name_field="multi",
+            source_field="src_multi",
+            dest_field=dest_field,
+            mandatory=mandatory,
+            multi=True,
+            optional_conditions=optional_conditions,
+        )
+
+    def _parse_multi_field(self, df, field):
+        """Pipeline-like: check_types runs first, with required=False, writing the parsed list."""
+        errors = list(
+            check_array_field(
+                df, field.source_field, field.dest_field, required=False, element_type=int
+            )
+        )
+        assert errors == []
+
+    def test_check_required_values_multi_field_empty_values(self):
+        field = self._multi_field(mandatory=True)
+        df = pd.DataFrame({"src_multi": ["1, 2", ",", "[]", np.nan]})
+        self._parse_multi_field(df, field)
+        errors = check_required_values.__wrapped__(df, {"multi": field})
+        assert_errors(
+            errors,
+            expected=[
+                Error(error_code="MISSING_VALUE", column="multi", invalid_rows=frozenset([1, 2, 3]))
+            ],
+        )
+
+    def test_check_required_values_multi_field_not_mandatory(self):
+        field = self._multi_field(mandatory=False)
+        df = pd.DataFrame({"src_multi": ["1, 2", ",", "[]", np.nan]})
+        self._parse_multi_field(df, field)
+        errors = check_required_values.__wrapped__(df, {"multi": field})
+        assert_errors(errors, expected=[])
+
+    def test_check_required_values_multi_field_dest_column_absent(self):
+        # dest_field not yet in the dataframe (e.g. nomenclature fields at this stage):
+        # only the NaN source cell is a missing value
+        field = self._multi_field(mandatory=True, dest_field="dest_not_in_df")
+        df = pd.DataFrame({"src_multi": ["1, 2", ",", "[]", np.nan]})
+        errors = check_required_values.__wrapped__(df, {"multi": field})
+        assert_errors(
+            errors,
+            expected=[
+                Error(error_code="MISSING_VALUE", column="multi", invalid_rows=frozenset([3]))
+            ],
+        )
+
+    def test_check_required_values_multi_field_optional_conditions(self):
+        field = self._multi_field(mandatory=True, optional_conditions=["other"])
+        other = BibFields(
+            name_field="other",
+            source_field="src_other",
+            dest_field="dest_other",
+            mandatory=False,
+        )
+        df = pd.DataFrame(
+            {
+                "src_multi": ["1, 2", ",", "[]", np.nan],
+                # the optional condition is filled on the "," row only
+                "src_other": [np.nan, "x", np.nan, np.nan],
+            }
+        )
+        self._parse_multi_field(df, field)
+        errors = check_required_values.__wrapped__(df, {"multi": field, "other": other})
+        assert_errors(
+            errors,
+            expected=[
+                Error(error_code="MISSING_VALUE", column="multi", invalid_rows=frozenset([2, 3]))
+            ],
+        )

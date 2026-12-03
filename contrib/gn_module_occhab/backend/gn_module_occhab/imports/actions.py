@@ -24,13 +24,13 @@ import typing
 from geonature.utils.env import db
 from geonature.core.imports.models import Entity, BibFields, TImports
 from geonature.core.imports.actions import ImportActions, ImportStatisticsLabels
-from .plot import distribution_plot
 
 from geonature.core.imports.utils import (
     get_mapping_data,
     load_transient_data_in_dataframe,
     update_transient_data_from_dataframe,
     compute_bounding_box,
+    get_line_no_batches,
 )
 
 from geonature.core.imports.checks.dataframe import (
@@ -66,7 +66,6 @@ from geonature.core.imports.checks.sql.core import (
 from .checks import (
     check_existing_station_permissions,
 )
-from bokeh.embed.standalone import StandaloneEmbedJson
 
 
 def get_occhab_entities() -> typing.Tuple[Entity, Entity]:
@@ -427,7 +426,9 @@ class OcchabImportActions(ImportActions):
         entity_station, _ = get_occhab_entities()
 
         fields, selected_fields, _ = get_mapping_data(imprt, entity_station)
-        init_rows_validity(imprt)
+        # The dataset does not identify a station: a habitat row may repeat it while
+        # referencing an existing station.
+        init_rows_validity(imprt, dataset_name_field="unique_dataset_id")
         task.update_state(state="PROGRESS", meta={"progress": 0.05})
         check_orphan_rows(imprt)
         task.update_state(state="PROGRESS", meta={"progress": 0.1})
@@ -543,11 +544,10 @@ class OcchabImportActions(ImportActions):
             )
             destination_table = entity.get_destination_table()
             batch_size = current_app.config["IMPORT"]["INSERT_BATCH_SIZE"]
-            batch_count = ceil(imprt.source_count / batch_size)
+            batches = get_line_no_batches(imprt, batch_size)
+            batch_count = len(batches)
             row_count = 0
-            for batch in range(batch_count):
-                min_line_no = batch * batch_size
-                max_line_no = (batch + 1) * batch_size
+            for batch, (min_line_no, max_line_no) in enumerate(batches):
                 insert_stmt = sa.insert(destination_table).from_select(
                     names=names,
                     select=select_stmt.filter(
@@ -586,7 +586,9 @@ class OcchabImportActions(ImportActions):
         ) and ImportActions.is_observer_mapping_enabled()
 
     @staticmethod
-    def report_plot(imprt: TImports) -> StandaloneEmbedJson:
+    def report_plot(imprt: TImports):
+        from .plot import distribution_plot
+
         return distribution_plot(imprt)
 
     @staticmethod

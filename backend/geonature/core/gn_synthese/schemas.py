@@ -2,6 +2,7 @@ from geonature.utils.env import db, ma
 from geonature.utils.config import config
 
 from geonature.core.gn_commons.schemas import ModuleSchema, MediaSchema, TValidationSchema
+from geonature.core.gn_monitoring.schema import TIndividualsSchema
 from geonature.core.gn_synthese.models import (
     BibReportsTypes,
     TReport,
@@ -12,7 +13,7 @@ from geonature.core.gn_synthese.models import (
 from geonature.core.gn_synthese.synthese_config import MANDATORY_COLUMNS
 
 from pypn_habref_api.schemas import HabrefSchema
-from pypnusershub.schemas import UserSchema
+from pypnusershub.schemas import UserSafeSchema
 from pypnnomenclature.utils import NomenclaturesConverter
 from ref_geo.schemas import AreaSchema
 from utils_flask_sqla.schema import SmartRelationshipsMixin
@@ -27,9 +28,10 @@ class ReportTypeSchema(ma.SQLAlchemyAutoSchema):
 class ReportSchema(SmartRelationshipsMixin, ma.SQLAlchemyAutoSchema):
     class Meta:
         model = TReport
+        include_fk = True
 
     report_type = ma.Nested(ReportTypeSchema, dump_only=True)
-    user = ma.Nested(UserSchema, dump_only=True)
+    user = ma.Nested(UserSafeSchema, dump_only=True)
 
 
 class SourceSchema(ma.SQLAlchemyAutoSchema):
@@ -60,9 +62,10 @@ class SyntheseSchema(SmartRelationshipsMixin, GeoAlchemyAutoSchema):
     source = ma.Nested(SourceSchema, dump_only=True)
     module = ma.Nested(ModuleSchema, dump_only=True)
     dataset = ma.Nested("DatasetSchema", dump_only=True)
+    individual = ma.Nested(TIndividualsSchema, dump_only=True)
     habitat = ma.Nested(HabrefSchema, dump_only=True)
-    digitiser = ma.Nested(UserSchema, dump_only=True)
-    cor_observers = ma.Nested(UserSchema, many=True, dump_only=True)
+    digitiser = ma.Nested(UserSafeSchema, dump_only=True)
+    cor_observers = ma.Nested(UserSafeSchema, many=True, dump_only=True)
     medias = ma.Nested(MediaSchema, many=True, dump_only=True)
     areas = ma.Nested(AreaSchema, many=True, dump_only=True)
     area_attachment = ma.Nested(AreaSchema, dump_only=True)

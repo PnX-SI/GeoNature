@@ -1,14 +1,14 @@
-import json
 import logging
+import re
 from functools import wraps
 
+from flask_login import login_required
 import requests
 from flask import (
     Blueprint,
-    Response,
     current_app,
     g,
-    render_template,
+    jsonify,
     request,
 )
 from geonature.core.gn_meta.models import CorDatasetActor, TDatasets
@@ -25,11 +25,12 @@ from geonature.utils.env import DB, db
 from pypnusershub.db.models import Application, Organisme, User, UserList
 from pypnusershub.organisms_manager import (
     insert_or_update_organism,
-    delete_organism as delete_organism_db,
 )
+from pypnusershub.schemas import UserSafeSchema
 from pypnusershub.auth import user_manager
 
 from sqlalchemy import and_, select, func
+
 from utils_flask_sqla.response import json_resp
 from werkzeug.exceptions import BadRequest, Forbidden, InternalServerError, NotFound
 from werkzeug.datastructures import MultiDict
@@ -39,17 +40,6 @@ log = logging.getLogger()
 s = requests.Session()
 
 
-user_fields = {
-    "id_role",
-    "identifiant",
-    "nom_role",
-    "prenom_role",
-    "nom_complet",
-    "id_organisme",
-    "groupe",
-    "active",
-    "remarques",
-}
 organism_fields = {
     "id_organisme",
     "uuid_organisme",
@@ -57,9 +47,34 @@ organism_fields = {
 }
 
 
+@routes.route("/role/<int:id_role>", methods=["GET"])
+@login_required
+def get_safe_user(id_role):
+    """
+    Retrieve the public information of a user.
+
+    Only the data exposed by `UserSafeSchema` are returned (id, full name and
+    organism name): no email, groups or any other private field.
+
+    Parameters
+    ----------
+    id_role : int
+        The id_role of the user (utilisateurs.t_roles)
+
+    Returns
+    -------
+    dict
+        The user serialized with `UserSafeSchema`.
+    """
+    user = db.session.get(User, id_role)
+    if user is None or user.groupe:
+        raise NotFound("User not found")
+    return jsonify(UserSafeSchema().dump(user))
+
+
 @routes.route("/menu/<int:id_menu>", methods=["GET"])
 @routes.route("/menu/", methods=["GET"])
-@permissions.login_required
+@login_required
 @json_resp
 def get_roles_by_menu_id(id_menu=None):
     """
@@ -70,14 +85,7 @@ def get_roles_by_menu_id(id_menu=None):
     id_menu : int
         The id of user list (utilisateurs.bib_list)
     nom_complet : str, optional
-        Beginning of complete name of the role
-
-    GET parameters
-    --------------
-
-    :param id_menu: the id of user list (utilisateurs.bib_list)
-    :type id_menu: int
-    :query str nom_complet: beginning of complet name of the role
+        Beginning of complete name of the role (GET parameter)
     """
     query = select(VUserslistForallMenu).distinct(VUserslistForallMenu.nom_complet)
 
@@ -87,12 +95,15 @@ def get_roles_by_menu_id(id_menu=None):
     if nom_complet := request.args.get("nom_complet"):
         query = query.where(VUserslistForallMenu.nom_complet.ilike(f"{nom_complet}%"))
 
-    data = DB.session.scalars(query.order_by(VUserslistForallMenu.nom_complet.asc())).all()
+    query = query.order_by(VUserslistForallMenu.nom_complet.asc())
+    if limit := request.args.get("limit", type=int):
+        query = query.limit(limit)
+    data = DB.session.scalars(query).all()
     return [n.as_dict() for n in data]
 
 
 @routes.route("/menu_from_code/<string:code_liste>", methods=["GET"])
-@permissions.login_required
+@login_required
 @json_resp
 def get_roles_by_menu_code(code_liste):
     """
@@ -124,12 +135,15 @@ def get_roles_by_menu_code(code_liste):
         query = query.where(
             VUserslistForallMenu.nom_complet.ilike("{}%".format(parameters.get("nom_complet")))
         )
-    data = DB.session.scalars(query.order_by(VUserslistForallMenu.nom_complet.asc())).all()
+    query = query.order_by(VUserslistForallMenu.nom_complet.asc())
+    if limit := request.args.get("limit", type=int):
+        query = query.limit(limit)
+    data = DB.session.scalars(query).all()
     return [n.as_dict() for n in data]
 
 
 @routes.route("/listes", methods=["GET"])
-@permissions.login_required
+@login_required
 @json_resp
 def get_listes():
     query = select(UserList)
@@ -137,60 +151,26 @@ def get_listes():
     return [l.as_dict() for l in lists]
 
 
-@routes.route("/role/<int:id_role>", methods=["GET"])
-@permissions.login_required
-@json_resp
-def get_role(id_role):
-    """
-    Get role detail
-
-    Parameters
-    ----------
-    id_role : int
-        the id user
-
-    Returns
-    -------
-    dict
-        A dictionary containing the role detail
-    """
-    user = DB.get_or_404(User, id_role)
-    fields = user_fields.copy()
-    if g.current_user == user:
-        fields.add("email")
-    return user.as_dict(fields=fields)
-
-
-@routes.route("/roles", methods=["GET"])
-@permissions.login_required
-@json_resp
-def get_roles():
-    """
-    Get all roles
-
-    .. :quickref: User;
-    """
-    params = request.args.to_dict()
-    query = select(User)
-    if "group" in params:
-        query = query.where(User.groupe == params["group"])
-    if "orderby" in params:
-        try:
-            order_col = getattr(User.__table__.columns, params.pop("orderby"))
-            query = query.order_by(order_col)
-        except AttributeError:
-            raise BadRequest("the attribute to order on does not exist")
-    return [user.as_dict(fields=user_fields) for user in DB.session.scalars(query).all()]
-
-
 @routes.route("/organisms", methods=["GET"])
-@permissions.login_required
+@login_required
 @json_resp
 def get_organismes():
     """
     Get all organisms
 
     .. :quickref: User;
+
+    Parameters
+    ----------
+    search : str, optional
+        Fuzzy match on the organism name (``word_similarity``), GET parameter.
+    name : str, optional
+        Case and accent insensitive "contains" match on the organism name,
+        meant for autocompletion, GET parameter.
+    orderby : str, optional
+        ``<column>[:asc|:desc]``, GET parameter.
+    limit : int, optional
+        Maximum number of organisms returned, GET parameter.
     """
     params = request.args.to_dict()
 
@@ -201,6 +181,12 @@ def get_organismes():
         search = params.pop("search")
         query = query.where(func.word_similarity(Organisme.nom_organisme, search) > 0.7)
         order_by_cols = [func.word_similarity(Organisme.nom_organisme, search).desc()]
+
+    if name := params.pop("name", None):
+        pattern = "%" + re.sub(r"([\\%_])", r"\\\1", name) + "%"
+        query = query.where(
+            func.unaccent(Organisme.nom_organisme).ilike(func.unaccent(pattern), escape="\\")
+        )
 
     if "orderby" in params:
         order_params = params["orderby"].split(":")
@@ -213,13 +199,15 @@ def get_organismes():
             raise BadRequest("the attribute to order on does not exist")
     if order_by_cols:
         query = query.order_by(*order_by_cols)
+    if limit := request.args.get("limit", type=int):
+        query = query.limit(limit)
     return [
         organism.as_dict(fields=organism_fields) for organism in DB.session.scalars(query).all()
     ]
 
 
 @routes.route("/organisms_dataset_actor", methods=["GET"])
-@permissions.login_required
+@login_required
 @json_resp
 def get_organismes_jdd():
     """
@@ -250,7 +238,7 @@ def get_organismes_jdd():
 
 
 @routes.route("/organism/<int:id_organisme>", methods=["GET"])
-@permissions.login_required
+@login_required
 @json_resp
 def get_organism(id_organisme):
     """
@@ -390,10 +378,11 @@ def login_recovery():
 
     data = request.get_json()
     try:
-        user_manager.create_cor_role_token(data["email"])
+        # only active users can recover their account
         user = db.session.execute(
-            select(User).where(User.email == data["email"]),
+            select(User).where(User.email == data["email"]).where(User.is_active),
         ).scalar_one()
+        user_manager.create_cor_role_token(data["email"])
         send_email_for_recovery(user)
     except Exception as e:
         raise BadRequest(str(e))
@@ -460,6 +449,7 @@ def update_role():
         "pass_plus",
         "pn",
         "uuid_role",
+        "email",  # another route is specific for email
     ]
     for key, value in data.items():
         if key not in black_list_att_update:

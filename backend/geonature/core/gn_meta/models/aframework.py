@@ -1,12 +1,15 @@
+from typing import Any, Optional
+
 import sqlalchemy as sa
 from flask import g
 from geonature.core.gn_permissions.tools import get_scopes_by_action
 from pypnnomenclature.models import TNomenclatures
-from sqlalchemy import ForeignKey, or_, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Unicode, or_, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID as UUIDType
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, Mapped, mapped_column
 from sqlalchemy import func, select, exists
+from utils_flask_sqla.fulltext import fts_document, fts_query, ts_rank
 from utils_flask_sqla.models import qfilter
 from utils_flask_sqla.serializers import serializable
 
@@ -19,39 +22,41 @@ class TAcquisitionFramework(db.Model):
     __tablename__ = "t_acquisition_frameworks"
     __table_args__ = {"schema": "gn_meta"}
 
-    id_acquisition_framework = DB.Column(DB.Integer, primary_key=True)
-    unique_acquisition_framework_id = DB.Column(
+    id_acquisition_framework: Mapped[int] = mapped_column(Integer, primary_key=True)
+    unique_acquisition_framework_id: Mapped[Any] = mapped_column(
         UUIDType(as_uuid=True), default=select(func.uuid_generate_v4())
     )
-    acquisition_framework_name = DB.Column(DB.Unicode(255))
-    acquisition_framework_desc = DB.Column(DB.Unicode)
-    id_nomenclature_territorial_level = DB.Column(
-        DB.Integer,
+    acquisition_framework_name: Mapped[str] = mapped_column(Unicode(255))
+    acquisition_framework_desc: Mapped[str] = mapped_column(Unicode)
+    id_nomenclature_territorial_level: Mapped[Optional[int]] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("NIVEAU_TERRITORIAL"),
     )
-    territory_desc = DB.Column(DB.Unicode)
-    keywords = DB.Column(DB.Unicode)
-    id_nomenclature_financing_type = DB.Column(
-        DB.Integer,
+    territory_desc: Mapped[Optional[str]] = mapped_column(Unicode)
+    keywords: Mapped[Optional[str]] = mapped_column(Unicode)
+    id_nomenclature_financing_type: Mapped[Optional[int]] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("TYPE_FINANCEMENT"),
     )
-    target_description = DB.Column(DB.Unicode)
-    ecologic_or_geologic_target = DB.Column(DB.Unicode)
-    acquisition_framework_parent_id = DB.Column(DB.Integer)
-    is_parent = DB.Column(DB.Boolean)
-    opened = DB.Column(DB.Boolean, default=True)
-    id_digitizer = DB.Column(DB.Integer, ForeignKey(User.id_role))
+    target_description: Mapped[Optional[str]] = mapped_column(Unicode)
+    ecologic_or_geologic_target: Mapped[Optional[str]] = mapped_column(Unicode)
+    acquisition_framework_parent_id: Mapped[Optional[int]] = mapped_column(Integer)
+    is_parent: Mapped[Optional[bool]] = mapped_column(Boolean)
+    opened: Mapped[Optional[bool]] = mapped_column(Boolean, default=True)
+    id_digitizer: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey(User.id_role))
 
-    acquisition_framework_start_date = DB.Column(DB.Date, default=datetime.datetime.utcnow)
-    acquisition_framework_end_date = DB.Column(DB.Date)
+    acquisition_framework_start_date: Mapped[datetime.date] = mapped_column(
+        Date, default=datetime.datetime.utcnow
+    )
+    acquisition_framework_end_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
 
-    additional_data = db.Column(JSONB, nullable=True, server_default="{}")
+    additional_data: Mapped[Optional[Any]] = mapped_column(JSONB, server_default="{}")
 
-    meta_create_date = DB.Column(DB.DateTime)
-    meta_update_date = DB.Column(DB.DateTime)
-    initial_closing_date = DB.Column(DB.DateTime)
+    meta_create_date: Mapped[datetime.datetime] = mapped_column(DateTime)
+    meta_update_date: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime)
+    initial_closing_date: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime)
 
     creator = DB.relationship(User, lazy="joined")  # = digitizer
     nomenclature_territorial_level = DB.relationship(
@@ -168,13 +173,22 @@ class TAcquisitionFramework(db.Model):
 
     @staticmethod
     def get_user_af(user, only_query=False, only_user=False):
-        """get the af(s) where the user is actor (himself or with its organism - only himelsemf id only_use=True) or digitizer
-        param:
-          - user from TRole model
-          - only_query: boolean (return the query not the id_datasets allowed if true)
-          - only_user: boolean: return only the dataset where user himself is actor (not with its organoism)
+        """get the af(s) where the user is actor (himself or with its organism - only himself if only_user=True) or digitizer
 
-        return: a list of id_dataset or a query"""
+        Parameters
+        ----------
+        user : TRole
+            The user
+        only_query : bool
+            Return the query instead of the allowed id_datasets
+        only_user : bool
+            Return only the datasets where the user himself is actor (not with its organism)
+
+        Returns
+        -------
+        list or Query
+            A list of id_dataset or a query
+        """
         query = select(TAcquisitionFramework.id_acquisition_framework).outerjoin(
             CorAcquisitionFrameworkActor,
             CorAcquisitionFrameworkActor.id_acquisition_framework
@@ -255,12 +269,6 @@ class TAcquisitionFramework(db.Model):
 
     @qfilter(query=True)
     def filter_by_params(cls, params={}, *, _ds_search=True, query=None):
-        # XXX frontend retro-compatibility
-        if params.get("selector") == "ds":
-            ds_params = params
-            params = {"datasets": ds_params}
-            if "search" in ds_params:
-                params["search"] = ds_params.pop("search")
         ds_params = params.get("datasets")
         if ds_params:
             ds_filter = TDatasets.filter_by_params(ds_params).whereclause
@@ -269,103 +277,92 @@ class TAcquisitionFramework(db.Model):
 
         params = MetadataFilterSchema().load(params)
 
-        uuid = params.get("uuid")
-        name = params.get("name")
-        date = params.get("date")
-        is_parent = params.get("is_parent")
-        opened = params.get("opened")
-        query = (
-            query.where(
-                TAcquisitionFramework.unique_acquisition_framework_id == uuid if uuid else True
+        where_clauses = []
+        if params.get("uuid"):
+            where_clauses.append(
+                TAcquisitionFramework.unique_acquisition_framework_id == params["uuid"]
             )
-            .where(
-                TAcquisitionFramework.acquisition_framework_name.ilike(f"%{name}%")
-                if name
-                else True
+        if params.get("name"):
+            where_clauses.append(
+                TAcquisitionFramework.acquisition_framework_name.ilike(f"%{params['name']}%")
             )
-            .where(TAcquisitionFramework.acquisition_framework_start_date == date if date else True)
-            .where(TAcquisitionFramework.is_parent == is_parent if is_parent is not None else True)
-            .where(TAcquisitionFramework.opened == opened if opened is not None else True)
-        )
+        start_date = TAcquisitionFramework.acquisition_framework_start_date
+        if params.get("date"):
+            where_clauses.append(start_date == params["date"])
+        if params.get("date_min"):
+            where_clauses.append(start_date >= params["date_min"])
+        if params.get("date_max"):
+            where_clauses.append(start_date <= params["date_max"])
+        for column in ("is_parent", "opened"):
+            if params.get(column) is not None:
+                where_clauses.append(getattr(TAcquisitionFramework, column) == params[column])
 
         actors = []
-        person = params.get("person")
-        organism = params.get("organism")
-        if person:
+        if params.get("person"):
             actors.append(
                 TAcquisitionFramework.cor_af_actor.any(
-                    CorAcquisitionFrameworkActor.id_role == person
+                    CorAcquisitionFrameworkActor.id_role == params["person"]
                 )
             )
-
-        if organism:
+            actors.append(TAcquisitionFramework.id_digitizer == params["person"])
+        if params.get("organism"):
             actors.append(
                 TAcquisitionFramework.cor_af_actor.any(
-                    CorAcquisitionFrameworkActor.id_organism == organism
+                    CorAcquisitionFrameworkActor.id_organism == params["organism"]
                 )
             )
         if actors:
-            query = query.where(sa.or_(*actors))
+            where_clauses.append(sa.or_(*actors))
 
-        areas = params.get("areas")
-        if areas:
-            query = TAcquisitionFramework.filter_by_areas(areas, query=query)
+        query = query.where(*where_clauses)
 
-        search = params.get("search")
-        if search:
-            search = search.strip()
-            # Where clauses to include other matching possibilities (id, uuid, date)
-            where_clauses = []
-            if search.isdigit():  # ID AF match
-                where_clauses.append(TAcquisitionFramework.id_acquisition_framework == int(search))
+        if params.get("areas"):
+            query = TAcquisitionFramework.filter_by_areas(params["areas"], query=query)
 
-            if len(search) >= MIN_LENGTH_UUID_OR_DATE_SEARCH_STRING:  # UUID and date match
-                where_clauses.append(
-                    sa.cast(TAcquisitionFramework.unique_acquisition_framework_id, sa.String).like(
-                        f"{search}%"
-                    )
-                )
-                try:
-                    date = datetime.datetime.strptime(search, "%d/%m/%Y").date()
-                    where_clauses.append(
-                        TAcquisitionFramework.acquisition_framework_start_date == date
-                    )
-                except ValueError:
-                    pass
-
-            # If name search includes dataset
-            if _ds_search:
-                where_clauses.append(
-                    TAcquisitionFramework.datasets.any(
-                        TDatasets.filter_by_params({"search": search}, _af_search=False).whereclause
-                    ),
-                )
-
-            # Acquisition Framework name matching
-            search_words_af_cte = select(
-                func.unnest(func.string_to_array(search, " ")).label("word")
-            ).cte("search_words_cte")
-            matched_words_af_cte = (
-                select(
-                    TAcquisitionFramework.id_acquisition_framework,
-                    func.count().label("match_count"),
-                )
-                .join(
-                    search_words_af_cte,
-                    sa.or_(
-                        TAcquisitionFramework.acquisition_framework_name.ilike(
-                            func.concat("%", search_words_af_cte.c.word, "%")
-                        ),
-                        *where_clauses,
-                    ),
-                )
-                .group_by(
-                    TAcquisitionFramework.id_acquisition_framework,
-                )
-            ).cte("matched_words_af_cte")
-            query = query.where(
-                matched_words_af_cte.c.id_acquisition_framework
-                == TAcquisitionFramework.id_acquisition_framework
-            ).order_by(matched_words_af_cte.c.match_count.desc())
+        if params.get("search"):
+            query = cls._filter_by_search(
+                params["search"].strip(), query=query, ds_search=_ds_search
+            )
 
         return query
+
+    @classmethod
+    def _filter_by_search(cls, search, *, query, ds_search):
+        """Full text search on the name, description, keywords, creator and actors, plus the
+        beginning of the UUID. Results are ordered by relevance."""
+        tsquery = fts_query(search)
+        if tsquery is None:
+            return query
+        document = fts_document(
+            cls.acquisition_framework_name,
+            cls.acquisition_framework_desc,
+            cls.keywords,
+        )
+        matches = [
+            document.op("@@")(tsquery),
+            cls.creator.has(fts_document(User.nom_complet).op("@@")(tsquery)),
+            cls.cor_af_actor.any(
+                sa.or_(
+                    CorAcquisitionFrameworkActor.organism.has(
+                        fts_document(Organisme.nom_organisme).op("@@")(tsquery)
+                    ),
+                    CorAcquisitionFrameworkActor.role.has(
+                        fts_document(User.nom_complet).op("@@")(tsquery)
+                    ),
+                )
+            ),
+        ]
+        # the beginning of the UUID, as typed: as words, its groups would match any prefix
+        matches.append(
+            func.lower(sa.cast(cls.unique_acquisition_framework_id, sa.String)).startswith(
+                search.lower(), autoescape=True
+            )
+        )
+        # the datasets of the AF can match too
+        if ds_search:
+            matches.append(
+                cls.datasets.any(
+                    TDatasets.filter_by_params({"search": search}, _af_search=False).whereclause
+                )
+            )
+        return query.where(sa.or_(*matches)).order_by(ts_rank(document, tsquery).desc())

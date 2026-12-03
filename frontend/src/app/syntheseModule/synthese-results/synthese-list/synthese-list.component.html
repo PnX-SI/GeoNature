@@ -34,19 +34,37 @@
         (click)="openModalCol($event, modalCol)"
       ></i>
     </ng-template>
+
     <ng-template
       let-row="row"
       ngx-datatable-cell-template
     >
+      <ng-container
+        *ngIf="
+          criteriaService.isCriteriaDisplay() && criteriaService.getCriteriaStyle(row) as criteria
+        "
+      >
+        <div
+          class="criteria-border"
+          [style.background-color]="criteria.color"
+          [matTooltip]="criteriaService.buildCriteriaTxt(criteria)"
+          [aria-label]="criteria.label"
+        ></div>
+      </ng-container>
+
       <a
         class="link-dark"
         [routerLink]="['occurrence', row['id_synthese'], 'details']"
       >
+        <!-- matTooltip="Afficher le détail de l'observation {{ row[mapListService.idName] }}" -->
         <i
           #iElement
-          matTooltip="{{ row[mapListService.idName] }}"
           class="fa fa-info-circle"
-          aria-hidden="true "
+          matTooltip="{{
+            'Synthese.Actions.DisplayObsDetail'
+              | translate: { id_synthese: row[mapListService.idName] }
+          }}"
+          aria-hidden="true"
           data-qa="synthese-info-btn"
         ></i>
       </a>

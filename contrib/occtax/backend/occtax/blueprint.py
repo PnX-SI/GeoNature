@@ -36,6 +36,7 @@ from .repositories import (
     get_query_occtax_filters,
     get_query_occtax_order,
 )
+from geonature.core.schemas import _add_label_nomenclature_data_dict
 from .schemas import OccurrenceSchema, ReleveCruvedSchema, ReleveSchema
 from .utils import as_dict_with_add_cols
 from geonature.utils.utilsgeometrytools import export_as_geo_file
@@ -48,10 +49,10 @@ from utils_flask_sqla_geo.generic import GenericTableGeo
 from utils_flask_sqla_geo.utilsgeometry import remove_third_dimension
 from utils_flask_sqla.response import to_csv_resp, to_json_resp, json_resp
 
-from occtax.commands import add_submodule_permissions
+from occtax.commands import create_duplicated_module
 
 blueprint = Blueprint("pr_occtax", __name__, cli_group="occtax")
-blueprint.cli.add_command(add_submodule_permissions)
+blueprint.cli.add_command(create_duplicated_module)
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +63,13 @@ def set_current_module(endpoint, values):
     g.current_module = db.first_or_404(
         select(TModules).filter_by(module_code=requested_module),
         description=f"No module name {requested_module}",
+    )
+    g.module_conf = (
+        current_app.config["OCCTAX"]
+        if requested_module == "OCCTAX"
+        else current_app.config["OCCTAX"]["MODULE_CONFS"].get(
+            requested_module, current_app.config["OCCTAX"]
+        )
     )
 
 
@@ -268,6 +276,9 @@ def insertOrUpdateOneReleve():
     releve = TRelevesOccurrence(**data["properties"])
     two_dimension_geom = remove_third_dimension(shape(data["geometry"]))
     releve.geom_4326 = from_shape(two_dimension_geom, srid=4326)
+    releve.additional_fields = _add_label_nomenclature_data_dict(
+        releve.additional_fields, module_code="OCCTAX", object_code="OCCTAX_RELEVE"
+    )
 
     if observersList is not None:
         observers = db.session.scalars(select(User).where(User.id_role.in_(observersList))).all()
@@ -289,6 +300,9 @@ def insertOrUpdateOneReleve():
         if "id_occurrence_occtax" in occ and occ["id_occurrence_occtax"] is None:
             occ.pop("id_occurrence_occtax")
         occtax = TOccurrencesOccurrence(**occ)
+        occtax.additional_fields = _add_label_nomenclature_data_dict(
+            occtax.additional_fields, module_code="OCCTAX", object_code="OCCTAX_OCCURRENCE"
+        )
 
         for cnt in cor_counting_occtax:
             # Test et suppression
@@ -301,15 +315,33 @@ def insertOrUpdateOneReleve():
             if "id_counting_occtax" in cnt and cnt["id_counting_occtax"] is None:
                 cnt.pop("id_counting_occtax")
             countingOccurrence = CorCountingOccurrence(**cnt)
+            countingOccurrence.additional_fields = _add_label_nomenclature_data_dict(
+                countingOccurrence.additional_fields,
+                module_code="OCCTAX",
+                object_code="OCCTAX_DENOMBREMENT",
+            )
+
             occtax.cor_counting_occtax.append(countingOccurrence)
         releve.t_occurrences_occtax.append(occtax)
     # if its a update
     if releve.id_releve_occtax:
+        # check permissions against the stored releve, not the client payload
+        stored_releve = db.get_or_404(TRelevesOccurrence, releve.id_releve_occtax)
         scope = get_scopes_by_action()["U"]
-        if not releve.has_instance_permission(scope):
+        if not stored_releve.has_instance_permission(scope):
             raise Forbidden(
                 f"User {g.current_user.id_role} is not allowed to update releve {releve.id_releve_occtax}"
             )
+        # the releve may be moved to another dataset: user must be allowed to create in it
+        if releve.id_dataset is not None and releve.id_dataset != stored_releve.id_dataset:
+            scope = get_scopes_by_action()["C"]
+            dataset = db.get_or_404(TDatasets, releve.id_dataset)
+            if not dataset.has_instance_permission(scope):
+                raise Forbidden(
+                    f"User {g.current_user.id_role} is not allowed to create releve in dataset."
+                )
+        # the digitiser cannot be changed through an update
+        releve.id_digitiser = stored_releve.id_digitiser
         DB.session.merge(releve)
     # if its a simple post
     else:
@@ -580,12 +612,12 @@ def export(scope):
     :query str format: format of the export ('csv', 'geojson', 'shapefile', 'gpkg')
 
     """
-    export_view_name = blueprint.config["export_view_name"]
-    export_geom_column = blueprint.config["export_geom_columns_name"]
-    export_columns = blueprint.config["export_columns"]
-    export_srid = blueprint.config["export_srid"]
+    export_view_name = g.module_conf["export_view_name"]
+    export_geom_column = g.module_conf["export_geom_columns_name"]
+    export_columns = g.module_conf["export_columns"]
+    export_srid = g.module_conf["export_srid"]
     export_format = request.args["format"] if "format" in request.args else "geojson"
-    export_col_name_additional_data = blueprint.config["export_col_name_additional_data"]
+    export_col_name_additional_data = g.module_conf["export_col_name_additional_data"]
 
     export_view = GenericTableGeo(
         tableName=export_view_name,
@@ -607,15 +639,13 @@ def export(scope):
         export_view,
         q,
         from_generic_table=True,
-        obs_txt_column=blueprint.config["export_observer_txt_column"],
+        obs_txt_column=g.module_conf["export_observer_txt_column"],
     )
 
-    if current_app.config["OCCTAX"]["ADD_MEDIA_IN_EXPORT"]:
+    if g.module_conf["ADD_MEDIA_IN_EXPORT"]:
         q, columns = releve_repository.add_media_in_export(q, columns)
 
     data = db.session.execute(q)
-
-    print(data)
 
     file_name = datetime.datetime.now().strftime("%Y_%m_%d_%Hh%Mm%S")
     file_name = filemanager.removeDisallowedFilenameChars(file_name)
@@ -628,6 +658,7 @@ def export(scope):
     global_add_fields = db.session.scalars(
         query_add_fields.where(~TAdditionalFields.datasets.any())
     ).all()
+    dataset_add_fields = []
     if "id_dataset" in request.args:
         dataset_add_fields = db.session.scalars(
             query_add_fields.where(
@@ -637,6 +668,11 @@ def export(scope):
         global_add_fields = [*global_add_fields, *dataset_add_fields]
 
     additional_col_names = [field.field_name for field in global_add_fields]
+    additional_nomenclature_col_name = [
+        field.field_name
+        for field in global_add_fields
+        if field.type_widget.widget_name == "nomenclature"
+    ]
     if export_format == "csv":
         # set additional data col at the end (remove it and inset it ...)
         if export_col_name_additional_data in columns:
@@ -646,7 +682,11 @@ def export(scope):
         if additional_col_names:
             serialize_result = [
                 as_dict_with_add_cols(
-                    export_view, row, export_col_name_additional_data, additional_col_names
+                    export_view,
+                    row,
+                    export_col_name_additional_data,
+                    additional_col_names,
+                    additional_nomenclature_col_name,
                 )
                 for row in data
             ]

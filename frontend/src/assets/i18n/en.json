@@ -5,9 +5,26 @@
   "Language": "Language",
   "Languages": "Languages",
   "AvailableLanguages": {
-    "English": "English (Anglais)",
-    "French": "Français",
-    "Chinese": "中文 (Chinois)"
+    "English": "🇬🇧 English",
+    "French": "🇫🇷 French (Français)",
+    "Chinese": "🇨🇳 中文 (Chinese)"
+  },
+  "Calendar": {
+    "Weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    "Months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ]
   },
   "Actions": {
     "Singular": "Action",
@@ -26,7 +43,8 @@
     "Validate": "Validate",
     "PDFExport": "Export a PDF",
     "DownloadData": "Download data",
-    "Copy": "Copy"
+    "Copy": "Copy",
+    "Clear": "Clear"
   },
   "Messages": {
     "FillGeometryFirst": "Veuillez saisir un pointage sur la carte avant de remplir le formulaire"
@@ -40,9 +58,12 @@
 
   "Authentication": {
     "Authentication": "Authentication",
+    "ConnectTo": "Log in to",
     "Email": "Email",
     "Username": "Username",
+    "UsernamePlaceholder": "Your username",
     "Password": "Password",
+    "PasswordPlaceholder": "Your password",
     "LogIn": "Login",
     "LogOut": "Logout",
     "Actions": {
@@ -51,7 +72,8 @@
       "CreateAccount": "Create an account",
       "ActivateAccount": "Activate my account",
       "ActivateAccountValidator": "Activate this account",
-      "Send": "Send"
+      "Send": "Send",
+      "PublicAccess": "Access publicly without an account"
     },
     "Errors": {
       "WrongLoginOrPassword": "Incorrect username or password.",
@@ -68,7 +90,7 @@
     },
     "Messages": {
       "Recovery": {
-        "ForgotPasswordOrLogin": "Forgot username or password?",
+        "ForgotPassword": "Forgot password?",
         "MailAsked": "Please enter the email address you used when registering.",
         "Process": "A message will be sent to this address with your username and the option to reset your password."
       },
@@ -78,13 +100,35 @@
       "ShowPassword": "Show password",
       "HidePassword": "Hide password",
       "MailMandatory": "Email is mandatory.",
-      "InvalidMail": "Please enter a valid email address."
+      "InvalidMail": "Please enter a valid email address.",
+      "HelpContact": "Connection issue? Contact us"
     },
-    "OtherAuthProviders": "Other login methods"
+    "OtherAuthProviders": "Other login methods",
+    "SignUp": {
+      "Title": "Sign up",
+      "SectionUser": "Personal information",
+      "SectionAccount": "Identification",
+      "SectionAdditional": "Additional information",
+      "Firstname": "First name",
+      "Identifiant": "Username",
+      "IdentifiantTooltip": "This username will be requested to authenticate you in GeoNature.",
+      "PasswordConfirmationTooltip": "Repeat the password entered above.",
+      "ConfirmationError": "Confirmation error",
+      "Remarks": "Remarks",
+      "PasswordCriteriaTitle": "Password requirements",
+      "Submit": "Sign up",
+      "FieldRequired": "This field is required"
+    },
+    "NewPassword": {
+      "Title": "Password renewal",
+      "FormLabel": "New password",
+      "Submit": "Update the password"
+    }
   },
   "MyAccount": {
     "MyAccount": "My account",
     "MyObserverSheet": "My observer sheet",
+    "ObserverSheetTooltip": "Access your observer sheet",
     "EmailChangeTitle": "Change email address",
     "EmailChangeDescription": "Changing your email address requires validation. A confirmation link will be sent to your new email address and the change will be effective after clicking on the link.",
     "EmailChangeValidationTitle": "Email address change validation",
@@ -129,7 +173,7 @@
   "Creator": "Creator",
   "Creators": "Creators",
   "Creators?": "Creator(s)",
-
+  "Recipients": "Recipients",
   "Dataset": "Dataset",
   "Datasets": "Datasets",
   "AcquisitionFramework": "Acquisition Framework",
@@ -137,6 +181,13 @@
   "Taxon": "Taxon",
   "Taxons": "Taxons",
   "Species": "Species",
+  "Individual": {
+    "Name": "Individual name",
+    "Raw": "Individual(s)",
+    "Select": "Sélectionner an individual",
+    "SelectPlural": "Sélect individuals"
+  },
+  "SelectModules": "Select one or more modules",
   "Habitat": "Habitat",
   "Habitats": "Habitats",
 
@@ -151,6 +202,7 @@
 
   "Yes": "Yes",
   "No": "No",
+  "Or": "or",
   "Previous": "Previous",
   "Next": "Next",
   "Back": "Back",
@@ -177,8 +229,8 @@
 
   "Advanced": "Advanced",
   "All": "All",
-  "Aim": "Objective",
-  "Aims": "Objectives",
+  "Objective": "Objective",
+  "Objective(s)": "Objective(s)",
   "Objectives": "Objectives",
   "Title": "Title",
   "Description": "Description",
@@ -206,12 +258,24 @@
   "Detail": "Detail",
   "Details": "Details",
 
+  "Search": "Search",
+  "Documentation": {
+    "Documentation": "Documentation",
+    "OpenDocumentation": "Open documentation"
+  },
   "Downloading": "Downloading",
 
   "DownloadOverflow": "The number of items is too large to be downloaded, please refine your search or contact your administrator",
   "DynamicForm": {
     "Errors": {
       "CheckBoxError": "Please select at least one option"
+    }
+  },
+  "Toolbar": {
+    "Language": {
+      "FrenchTooltip": "Switch interface language to french",
+      "EnglishTooltip": "Switch interface language to english",
+      "ChineseTooltip": "Switch interface language to chinese"
     }
   },
   "Map": {
@@ -228,6 +292,10 @@
       "ZoomWarning": "Inappropriate scale, please zoom in further to point the survey",
       "FileLayerInfo": "Click on the layer (point/line/polygon) to make it the point of your survey. The selected layer appears in red on the map. Right-click to display the layer info",
       "FileLayerInfoSynthese": "File imported. Right-click on an object to display its info"
+    },
+    "LayersControl": {
+      "BaseLayersLabel": "Base maps",
+      "OverlaysLabel": "Additional layers"
     }
   },
   "MapList": {
@@ -240,27 +308,22 @@
     }
   },
   "MetaData": {
-    "Programs": "Programs",
     "Catalog": "Dataset catalog",
-    "Errors": {
-      "JddError": "Error retrieving datasets",
-      "JddErrorMTD": "Error retrieving JDD via the MTD application"
-    },
     "Messages": {
-      "NoJDD": "No dataset found, contact your administrator",
-      "NoJDDMTD": "No dataset found, please first enter them in the MTD application",
       "AF404": "Non-existent acquisition framework",
       "DatasetAdded": "Dataset added successfully",
       "DatasetRemoved": "Dataset removed successfully",
       "AFAdded": "Acquisition framework added successfully",
       "AFDeleted": "Acquisition framework deleted successfully",
       "NoStakeholder": "No stakeholder provided",
-      "FiledAF": "The acquisition framework has already been filed",
-      "EmptyAF": "The acquisition framework is empty",
       "NoMetadata": "Oops! There is no metadata to display.",
       "UUIDFormPlaceHolder": "If not specified, identifier will be generated when the JDD is created.",
       "ImpossibleActionAFClosed": "Acquisition framework is closed, action cannot be performed",
-      "OpenAFImpossible": "A previously closed acquisition framework cannot be reopened"
+      "OpenAFImpossible": "A previously closed acquisition framework cannot be reopened",
+      "NotProvided": "Not provided",
+      "ConfirmDeleteAF": "Do you want to delete this acquisition framework?",
+      "MailSendError": "An error occurred while sending the confirmation email. The acquisition framework has been closed successfully",
+      "StakeholderExists": "This stakeholder is already in the list"
     },
     "Actions": {
       "AddDataset": "Add a dataset",
@@ -273,35 +336,46 @@
       "DeleteDataset": "Delete the dataset",
       "ResetSearch": "Reset search",
       "SeeAFSheet": "View the acquisition framework sheet",
-      "FillOwnUUID": "I indicate my own SINP UUID",
       "Open/Close": "Open/close",
-      "Activate/Deactivate": "Activate/Deactivate"
+      "Activate/Deactivate": "Activate/Deactivate",
+      "AddStakeholder": "Add another stakeholder"
     },
     "Tooltips": {
       "DatasetActive": "The dataset is active",
       "DatasetInactive": "The dataset is inactive"
     },
     "UUIDField": "UUID ID",
-    "AdvancedSearch": "Advanced search",
+    "SearchFilters": "Filters",
+    "SearchFiltersApplyTo": "Apply the filters to",
+    "SearchOnDatasets": "Datasets",
+    "SearchOnAF": "Acquisition frameworks",
+    "SearchFilterName": "Name",
+    "SearchFilterUuid": "UUID",
+    "InvalidUuid": "The field must contain a valid UUID.",
+    "SearchFilterPerson": "Actor (person)",
+    "SearchFilterAreas": "Geographic areas",
+    "SearchApply": "Apply",
+    "SearchClear": "Clear",
     "AFAndDatasetsList": "List of acquisition frameworks and associated datasets",
     "CreationDate": "Launch date",
     "Stakeholders": "Stakeholders",
+    "MainContact": "Main contact",
+    "OtherStakeholders": "Other stakeholder(s)",
     "DatasetName": "Dataset name",
-    "AFName": "Acquisition framework name",
-    "DataAmount": "Amount of data",
+    "CountObservations": "Number of observations",
     "StakeholderOrganization": "Stakeholder (organization)",
     "DataSources": "Data sources",
     "DescriptiveForm": "Descriptive form",
     "ID": "Identification",
-    "IDSINPCA": "SINP ID of the acquisition framework",
+    "AFUUIDIdentifier": "UUID of the acquisition framework",
     "IDGeoNature": "GeoNature ID of the acquisition framework",
     "IsParent": "Is a meta framework",
     "ParentID": "Meta framework ID",
     "StartDate": "Start date of the acquisition framework",
     "EndDate": "End date of the acquisition framework",
     "CoveredTerritories": "Covered territories",
-    "TerritorialExtent": "Territorial extent",
-    "TaxonomicTarget": "Taxonomic target",
+    "TerritorialLevel": "Territorial level",
+    "TargetDescription": "Target description",
     "Creator": "Acquisition framework creator",
     "FinancingType": "Funding type",
     "Financing": "Funding",
@@ -310,13 +384,24 @@
     "SpeciesDistribution": "Species distribution",
     "AssociatedDatasets": "Associated datasets",
     "Reference": "Reference",
+    "AdditionalInformation": "Additional information",
+    "ObservationsSyntheseTooltip": "Synthese",
+    "ObservationsOcchabTooltip": "Habitats",
+    "DatasetSyntheseButtonTooltipNoData": "There is no data in Synthese for this dataset",
+    "DatasetSyntheseButtonTooltipExistData": "Display data in Synthese",
+    "DatasetDeleteButtonTooltipNotPossibleExistData": "This dataset contains data and thus cannot be deleted",
+    "DatasetDeleteButtonTooltipNotPossibleMissingPermissions": "You do not have the necessary permissions to delete this dataset",
+    "DatasetDeleteButtonTooltipPossible": "Delete the dataset",
 
     "DatasetCard": {
       "Actions": {
-        "DisplayData": "Display data"
+        "DisplayData": "Display data",
+        "DownloadSensitivityReport": "Download the sensitivity report",
+        "DownloadUuidReport": "Download the UUID report"
       },
       "Messages": {
-        "NoActorProvided": "No stakeholder provided"
+        "NoActorProvided": "No stakeholder provided",
+        "NoDataInDataset": "The dataset does not contain any data"
       },
       "Errors": {
         "ErrorDeleteDataset": "The dataset contains data and cannot be deleted"
@@ -326,11 +411,7 @@
       "ID": "Identification",
 
       "GeographicalScope": "Geographical scope",
-      "UUIDReport": "UUID report",
-      "SensitivityReport": "Sensitivity report",
 
-      "IntegratedOn": "Integrated on",
-      "NumberOfData": "Number of data",
       "WidgetType": "Widget type",
       "Quantitative": "Quantitative",
       "Unit": "Unit",
@@ -354,10 +435,10 @@
     "DatasetForm": {
       "Actions": {
         "SaveDataset": "Save the dataset",
-        "SelectTaxaList": "--Select a taxon list--"
+        "SelectTaxaList": "--Select a taxon list--",
+        "AddMainContact": "Add another main contact"
       },
       "Messages": {
-        "StakeholderExists": "This stakeholder is already in the list",
         "MainContactExists": "This main contact is already in the list",
         "SizeNameJDD": "The JDD name must be less than or equal to 150 characters",
         "SizeShortNameJDD": "The short JDD name must be less than or equal to 30 characters",
@@ -370,8 +451,6 @@
       "MarineField": "Marine field",
       "SourceStatus": "Source status",
       "CollectionMethod": "Collection method",
-      "OtherStakeholders": "Other stakeholder(s)",
-      "MainContact": "Main contact",
       "DataOrigin": "Data origin",
 
       "ResourceType": "Resource type",
@@ -379,10 +458,20 @@
       "SpecificGeonature": "Specific GeoNature",
       "RequiredToImportAndEnterData": "Required to enter or import data in the dataset"
     },
-    "AcquisitionFrameworkCard": {
-      "AdditionalInformation": "Additional information"
+    "AcquisitionFrameworkForm": {
+      "Actions": {
+        "SaveAF": "Save the acquisition framework",
+        "DeleteAF": "Delete the acquisition framework"
+      },
+      "KeywordsTooltip": "Keyword(s) representative of the acquisition framework, separated by commas",
+      "IsParentCheckbox": "Is a parent acquisition framework",
+      "ParentAF": "Parent acquisition framework",
+      "TerritorialPrecision": "Territory precision",
+      "Objectives": "Acquisition framework objectives",
+      "SinpComponents": "SINP components",
+      "EcologicOrGeologicTarget": "Ecological or geological targets",
+      "EcologicOrGeologicTargetTooltip": "Must be composed of TAXREF CD_NOM, separated by semicolons, for taxa, or HABREF CD_HAB, separated by semicolons, for habitats"
     },
-    "AcquisitionFrameworkForm": {},
     "Actors": {
       "Person": "Person",
       "RoleType": "Role type",
@@ -413,6 +502,10 @@
       "Of": "of",
       "PreviousPage": "Previous page",
       "NextPage": "Next page"
+    },
+    "Statistics": {
+      "OccurrencesSynthese": "Taxon(s) occurrence(s)",
+      "OccurrencesOcchab": "Habitat(s) occurrence(s)"
     }
   },
   "Filters": {
@@ -444,7 +537,8 @@
       "ChangeValidStatus": "Change validation status",
       "RedirectToModule": "View in the data entry module",
       "PinObservation": "Pin the observation",
-      "UnpinObservation": "Unpin the observation"
+      "UnpinObservation": "Unpin the observation",
+      "DisplayObsDetail": "Display the detail of the observation {{id_synthese}}"
     },
     "Messages": {
       "Copied": "Copied to clipboard!",
@@ -499,7 +593,14 @@
       }
     },
     "Map": {
-      "AreasToggleBtn": "Grid cells"
+      "CriteriaPrefix": "By",
+      "LegendTitle": "Observations display",
+      "SeveralValues": "Several values",
+      "UnknownValue": "Other values",
+      "Criteria": {
+        "default": "Default display",
+        "area-aggregation": "Density of observations"
+      }
     }
   },
   "Media": {
@@ -577,6 +678,10 @@
     },
     "ContentMapping": {
       "Title": "Nomenclature correspondence",
+      "NoValue": "No value (leave empty)",
+      "EmptyValue": "Empty value",
+      "EmptyValueTooltip": "Nomenclature to use for cells without value (N/A, null)",
+      "EmptyValueNoValueTooltip": "Nomenclature to use for cells without value (N/A, null), or \"No value\" to leave them empty",
       "Messages": {
         "NomenclatureValuesAllMapped": "All values in the file have been automatically associated with the nomenclatures.",
         "OneNomenclatureValueMapped": "Only one value in the file has been automatically associated with the nomenclature values.",
@@ -622,5 +727,18 @@
   "Releve": {
     "InfoGeo": "Geographical information of the survey"
   },
-  "ColonCharSpaced": ": "
+  "ColonCharSpaced": ": ",
+  "Mail": {
+    "Messages": {
+      "EmailSent": "Email sent successfully",
+      "MultipleEmailsSent": "{{ count }} emails sent successfully",
+      "SendFailed": "Failed to send to: {{ names }}"
+    },
+    "Errors": {
+      "NoObserverSelected": "Sélectionnez au moins un observateur",
+      "SubjectRequired": "Sujet requis",
+      "ContentRequired": "Contenu requis",
+      "ContentToShort": "Contenu trop court"
+    }
+  }
 }

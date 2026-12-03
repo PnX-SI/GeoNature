@@ -9,9 +9,9 @@ Create Date: 2022-01-28 14:06:38.748133
 from alembic import op, context
 import sqlalchemy as sa
 
+from sqlalchemy.sql import text
 from utils_flask_sqla.utils import strtobool
 from utils_flask_sqla.migrations.utils import logger
-
 
 # revision identifiers, used by Alembic.
 revision = "dfec5f64ac73"
@@ -27,8 +27,7 @@ def upgrade():
     else:
         recompute_sensitivity = True
 
-    op.execute(
-        """
+    op.execute("""
     CREATE OR REPLACE FUNCTION gn_sensitivity.get_id_nomenclature_sensitivity(my_date_obs date, my_cd_ref integer, my_geom geometry, my_criterias jsonb)
      RETURNS integer
      LANGUAGE plpgsql
@@ -70,18 +69,16 @@ def upgrade():
             return sensitivity;
         END;
         $function$
-    """
-    )
+    """)
 
     if recompute_sensitivity:
         logger.info("Recompute sensitivity…")
-        count = op.get_bind().execute("SELECT gn_synthese.update_sensitivity()").scalar()
+        count = op.get_bind().execute(sa.text("SELECT gn_synthese.update_sensitivity()")).scalar()
         logger.info(f"Sensitivity updated for {count} rows")
 
 
 def downgrade():
-    op.execute(
-        """
+    op.execute("""
     CREATE OR REPLACE FUNCTION gn_sensitivity.get_id_nomenclature_sensitivity(my_date_obs date, my_cd_ref integer, my_geom geometry, my_criterias jsonb)
      RETURNS integer
      LANGUAGE plpgsql
@@ -203,5 +200,4 @@ def downgrade():
 
     END;
     $function$
-    """
-    )
+    """)

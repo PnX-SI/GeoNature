@@ -5,7 +5,7 @@ from utils_flask_sqla.schema import SmartRelationshipsMixin
 
 from pypnnomenclature.schemas import NomenclatureSchema, BibNomenclaturesTypesSchema
 
-from pypnusershub.schemas import UserSchema
+from pypnusershub.schemas import UserSafeSchema
 from geonature.utils.env import MA
 from geonature.core.gn_commons.models import (
     TModules,
@@ -15,7 +15,6 @@ from geonature.core.gn_commons.models import (
     BibWidgets,
 )
 from geonature.core.gn_permissions.schemas import PermObjectSchema
-
 
 log = logging.getLogger()
 
@@ -62,7 +61,7 @@ class TValidationSchema(MA.SQLAlchemyAutoSchema):
         include_fk = True
 
     validation_label = fields.Nested(NomenclatureSchema, dump_only=True)
-    validator_role = MA.Nested(UserSchema, dump_only=True)
+    validator_role = MA.Nested(UserSafeSchema, dump_only=True)
 
 
 class BibWidgetSchema(MA.SQLAlchemyAutoSchema):
@@ -88,10 +87,9 @@ class CastableField(fields.Field):
                 value = float(value)
             except ValueError:
                 log.warning("default value not castable to float")
-            try:
+                return value
+            if value.is_integer():
                 value = int(value)
-            except ValueError:
-                log.warning("default value not castable to int")
         return value
 
 

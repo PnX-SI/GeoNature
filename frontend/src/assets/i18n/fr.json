@@ -4,9 +4,26 @@
   "Language": "Langue",
   "Languages": "Langues",
   "AvailableLanguages": {
-    "English": "English (Anglais)",
-    "French": "Français",
-    "Chinese": "中文 (Chinois)"
+    "English": "🇬🇧 Anglais (English)",
+    "French": "🇫🇷 Français",
+    "Chinese": "🇨🇳 中文 (Chinois)"
+  },
+  "Calendar": {
+    "Weekdays": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
+    "Months": [
+      "janvier",
+      "février",
+      "mars",
+      "avril",
+      "mai",
+      "juin",
+      "juillet",
+      "août",
+      "septembre",
+      "octobre",
+      "novembre",
+      "décembre"
+    ]
   },
   "Actions": {
     "Singular": "Action",
@@ -25,7 +42,9 @@
     "Validate": "Valider",
     "PDFExport": "Exporter en PDF",
     "DownloadData": "Télécharger les données",
-    "Copy": "Copier"
+    "Copy": "Copier",
+    "Clear": "Effacer",
+    "Send": "Envoyer"
   },
   "Messages": {
     "FillGeometryFirst": "Veuillez saisir un pointage sur la carte avant de remplir le formulaire"
@@ -39,22 +58,27 @@
 
   "Authentication": {
     "Authentication": "Authentification",
-    "Email": "Adresse mail",
+    "ConnectTo": "Se connecter à",
+    "Email": "Adresse email",
     "Username": "Nom d'utilisateur",
+    "UsernamePlaceholder": "Votre identifiant",
     "Password": "Mot de passe",
+    "PasswordPlaceholder": "Votre mot de passe",
     "Actions": {
       "LogIn": "Se connecter",
       "LogOut": "Déconnexion",
       "CreateAccount": "Créer un compte",
       "ActivateAccount": "Activer mon compte",
       "ActivateAccountValidator": "Activer le compte",
-      "Send": "Envoyer"
+      "Send": "Envoyer",
+      "PublicAccess": "Accéder publiquement sans compte"
     },
     "Errors": {
       "WrongLoginOrPassword": "Identifiant ou mot de passe incorrect",
       "WrongMailAddress": "Une erreur est survenue. Veuillez vérifier le mail fourni.",
       "AccountCreationError": "L'adresse mail ou l'identifiant renseigné existe déjà.",
       "UnexpectedError": "Une erreur inattendue est survenue. Veuillez réessayer plus tard.",
+      "LoginExists": "L'identifiant renseigné existe déjà.",
       "Password": {
         "MinLength": "Le mot de passe doit contenir au moins {{ requiredLength }} caractères (actuellement {{ actualLength }}).",
         "UpperCase": "Le mot de passe doit contenir au moins une majuscule.",
@@ -65,7 +89,7 @@
     },
     "Messages": {
       "Recovery": {
-        "ForgotPasswordOrLogin": "Identifiant ou mot de passe oublié ?",
+        "ForgotPassword": "Mot de passe oublié ?",
         "MailAsked": "Veuillez renseigner l'adresse email utilisée lors de votre inscription.",
         "Process": "Un message y sera envoyé avec votre identifiant et la possibilité de renouveler votre mot de passe."
       },
@@ -76,13 +100,35 @@
       "InvalidMail": "Veuillez saisir une adresse email valide.",
       "ShowPassword": "Afficher le mot de passe",
       "HidePassword": "Masquer le mot de passe",
-      "InvalidMail": "Veuillez saisir une adresse email valide."
+      "InvalidMail": "Veuillez saisir une adresse email valide.",
+      "HelpContact": "Un problème de connexion ? Contactez-nous"
     },
-    "OtherAuthProviders": "Autres moyens de connexion"
+    "OtherAuthProviders": "Autres moyens de connexion",
+    "SignUp": {
+      "Title": "Création de compte",
+      "SectionUser": "Informations personnelles",
+      "SectionAccount": "Identification",
+      "SectionAdditional": "Informations complémentaires",
+      "Firstname": "Prénom",
+      "Identifiant": "Identifiant",
+      "IdentifiantTooltip": "Cet identifiant vous sera demandé pour vous authentifier dans GeoNature.",
+      "PasswordConfirmationTooltip": "Répéter le mot de passe précédemment saisi.",
+      "ConfirmationError": "Erreur de confirmation",
+      "Remarks": "Remarques",
+      "PasswordCriteriaTitle": "Critères du mot de passe",
+      "Submit": "S'inscrire",
+      "FieldRequired": "Ce champ est nécessaire"
+    },
+    "NewPassword": {
+      "Title": "Renouvellement de mot de passe",
+      "FormLabel": "Nouveau mot de passe",
+      "Submit": "Changer le mot de passe"
+    }
   },
   "MyAccount": {
     "MyAccount": "Mon compte",
     "MyObserverSheet": "Ma fiche observateur",
+    "ObserverSheetTooltip": "Accéder à votre fiche observateur",
     "EmailChangeTitle": "Changement d'adresse mail",
     "EmailChangeDescription": "La modification de votre adresse email nécessite une validation. Un lien de confirmation sera envoyé à votre nouvelle adresse email et le changement d'adresse sera pris en compte après avoir cliqué sur le lien reçu.",
     "EmailChangeValidationTitle": "Validation du changement d'adresse mail",
@@ -127,6 +173,7 @@
   "Creator": "Créateur",
   "Creators": "Créateurs",
   "Creators?": "Créateur(s)",
+  "Recipients": "Destinataires",
 
   "Dataset": "Jeu de données",
   "Datasets": "Jeux de données",
@@ -135,6 +182,13 @@
   "Taxon": "Taxon",
   "Taxons": "Taxons",
   "Species": "Espèces",
+  "Individual": {
+    "Name": "Nom de l'individu",
+    "Raw": "Individu(s)",
+    "Select": "Sélectionner un individu",
+    "SelectPlural": "Sélectionner des individus"
+  },
+  "SelectModules": "Sélectionner un ou plusieurs modules",
   "Habitat": "Habitat",
   "Habitats": "Habitats",
 
@@ -149,6 +203,7 @@
 
   "Yes": "Oui",
   "No": "Non",
+  "Or": "ou",
   "Previous": "Précédent",
   "Next": "Suivant",
   "Back": "Retour",
@@ -174,8 +229,8 @@
 
   "Advanced": "Avancé",
   "All": "Tous",
-  "Aim": "Objectif",
-  "Aims": "Objectifs",
+  "Objective": "Objectif",
+  "Objective(s)": "Objectif(s)",
   "Objectives": "Objectifs",
   "Title": "Titre",
   "Description": "Description",
@@ -203,12 +258,25 @@
   "Detail": "Détail",
   "Details": "Détails",
 
+  "Search": "Rechercher",
+  "Documentation": {
+    "Documentation": "Documentation",
+    "OpenDocumentation": "Ouvrir la documentation"
+  },
   "Downloading": "Téléchargement en cours",
 
   "DownloadOverflow": "Le nombre d'élément est trop important pour être téléchargé, veuillez affiner votre recherche ou contacter votre administrateur",
   "DynamicForm": {
     "Errors": {
       "CheckBoxError": "Veuillez choisir au moins une option"
+    }
+  },
+
+  "Toolbar": {
+    "Language": {
+      "FrenchTooltip": "Afficher l'interface en français",
+      "EnglishTooltip": "Afficher l'interface en anglais",
+      "ChineseTooltip": "Afficher l'interface en chinois"
     }
   },
   "Map": {
@@ -225,6 +293,10 @@
       "ZoomWarning": "Echelle de saisie inadaptée, veuillez zoomer davantage pour pointer le relevé",
       "FileLayerInfo": "Cliquer sur la couche (point/ligne/polygone) pour en faire le pointage de votre relevé. La couche selectionné apparait en rouge sur la carte. Clic droit pour afficher les infos de la couche",
       "FileLayerInfoSynthese": "Fichier importé. Clic droit sur un objet pour afficher ses infos"
+    },
+    "LayersControl": {
+      "BaseLayersLabel": "Fonds de carte",
+      "OverlaysLabel": "Couches additionnelles"
     }
   },
   "MapList": {
@@ -237,27 +309,22 @@
     }
   },
   "MetaData": {
-    "Programs": "Programmes",
     "Catalog": "Catalogue des jeux de données",
-    "Errors": {
-      "JddError": "Erreur lors de la récupération des jeux de données",
-      "JddErrorMTD": "Erreur lors de la récupération des JDD via l'application MTD"
-    },
     "Messages": {
-      "NoJDD": "Aucun jeu de données n'a été trouvé, contactez votre administrateur",
-      "NoJDDMTD": "Aucun jeu de données n'a été trouvé, veuillez d'abord les saisir dans l'application MTD",
       "AF404": "Cadre d'acquisition inexistant",
       "DatasetAdded": "Jeu de donnée ajouté avec succès",
       "DatasetRemoved": "Jeu de donnée supprimé avec succès",
       "AFAdded": "Cadre d'acquisition ajouté avec succès",
       "AFDeleted": "Cadre d'acquisition supprimé avec succès",
       "NoStakeholder": "Aucun acteur renseigné",
-      "FiledAF": "Le cadre d'acquisition a déjà été déposé",
-      "EmptyAF": "Le cadre d'acquisition est vide",
       "NoMetadata": "Oups ! Il n'y a aucune métadonnée à afficher.",
       "UUIDFormPlaceHolder": "Si non renseigné, l'identifiant est généré lors de la création du {{ entity }}",
       "ImpossibleActionAFClosed": "Cadre d'acquisition fermé, action impossible",
-      "OpenAFImpossible": "L'ouverture d'un cadre d'acquisition préalablement fermé n'est pas autorisée"
+      "OpenAFImpossible": "L'ouverture d'un cadre d'acquisition préalablement fermé n'est pas autorisée",
+      "NotProvided": "Non renseigné",
+      "ConfirmDeleteAF": "Voulez-vous supprimer ce cadre d'acquisition ?",
+      "MailSendError": "Erreur lors de l'envoi de l'email de confirmation. Le cadre d'acquisition a bien été fermé",
+      "StakeholderExists": "Cet acteur est déjà présent dans la liste"
     },
     "Actions": {
       "AddDataset": "Ajouter un jeu de données",
@@ -269,35 +336,46 @@
       "DeleteDataset": "Supprimer le jeu de données",
       "ResetSearch": "Réinitialiser la recherche",
       "SeeAFSheet": "Voir la fiche du cadre d'acquisition",
-      "FillOwnUUID": "Saisie manuelle de l'UUID",
       "Open/Close": "Ouvrir/Fermer",
-      "Activate/Deactivate": "Activer/Désactiver"
+      "Activate/Deactivate": "Activer/Désactiver",
+      "AddStakeholder": "Ajouter un autre acteur"
     },
     "Tooltips": {
       "DatasetActive": "Le jeu de données est actif",
       "DatasetInactive": "Le jeu de données est inactif"
     },
     "UUIDField": "UUID du {{ entity }}",
-    "AdvancedSearch": "Recherche avancée",
+    "SearchFilters": "Filtres",
+    "SearchFiltersApplyTo": "Appliquer les filtres aux",
+    "SearchOnDatasets": "Jeux de données",
+    "SearchOnAF": "Cadres d'acquisition",
+    "SearchFilterName": "Nom",
+    "SearchFilterUuid": "UUID",
+    "InvalidUuid": "Le champ doit contenir un UUID valide.",
+    "SearchFilterPerson": "Acteur (personne)",
+    "SearchFilterAreas": "Zones géographiques",
+    "SearchApply": "Appliquer",
+    "SearchClear": "Effacer",
     "AFAndDatasetsList": "Liste des cadres d'acquisition et des jeux de données associés",
     "CreationDate": "Date de lancement",
     "Stakeholders": "Acteurs",
+    "MainContact": "Contact principal",
+    "OtherStakeholders": "Autre(s) acteur(s)",
     "DatasetName": "Nom du jeu de données",
-    "AFName": "Nom du cadre d'acquisition",
-    "DataAmount": "Nombre de données",
+    "CountObservations": "Nombre d'observations",
     "StakeholderOrganization": "Acteur (organisme)",
     "DataSources": "Sources des données",
     "DescriptiveForm": "Fiche descriptive",
     "ID": "Identification",
-    "IDSINPCA": "Identifiant SINP du cadre d'acquisition",
+    "AFUUIDIdentifier": "UUID du cadre d'acquisition",
     "IDGeoNature": "Identifiant GeoNature du cadre d'acquisition",
     "IsParent": "Est un méta-cadre",
     "ParentID": "Identifiant du méta-cadre",
     "StartDate": "Date de lancement du cadre d'acquisition",
     "EndDate": "Date de clôture du cadre d'acquisition",
     "CoveredTerritories": "Territoires concernés",
-    "TerritorialExtent": "Étendue territoriale",
-    "TaxonomicTarget": "Cible taxonomique",
+    "TerritorialLevel": "Niveau territorial",
+    "TargetDescription": "Description de la cible",
     "Creator": "Créateur du cadre d'acquisition",
     "FinancingType": "Type de financement",
     "Financing": "Financement",
@@ -306,13 +384,24 @@
     "SpeciesDistribution": "Répartition des espèces",
     "AssociatedDatasets": "Jeux de données associés",
     "Reference": "Référence",
+    "AdditionalInformation": "Informations additionnelles",
+    "ObservationsSyntheseTooltip": "Synthèse ",
+    "ObservationsOcchabTooltip": "Habitats ",
+    "DatasetSyntheseButtonTooltipNoData": "Ce jeu de données ne comporte aucune donnée dans la Synthèse",
+    "DatasetSyntheseButtonTooltipExistData": "Afficher les données dans la Synthèse",
+    "DatasetDeleteButtonTooltipNotPossibleExistData": "Ce jeu de données contient des données et ne peut donc pas être supprimé",
+    "DatasetDeleteButtonTooltipNotPossibleMissingPermissions": "Vous n'avez pas les droits nécessaires pour supprimer ce jeu de données",
+    "DatasetDeleteButtonTooltipPossible": "Supprimer le jeu de données",
 
     "DatasetCard": {
       "Actions": {
-        "DisplayData": "Afficher les données"
+        "DisplayData": "Afficher les données",
+        "DownloadSensitivityReport": "Télécharger le rapport de sensibilité",
+        "DownloadUuidReport": "Télécharger le rapport d'UUID"
       },
       "Messages": {
-        "NoActorProvided": "Aucun acteur renseigné"
+        "NoActorProvided": "Aucun acteur renseigné",
+        "NoDataInDataset": "Le jeu de données ne comporte aucune donnée"
       },
       "Errors": {
         "ErrorDeleteDataset": "Le jeu de données contient des données et ne peut pas être supprimé"
@@ -322,11 +411,7 @@
       "ID": "Identification",
 
       "GeographicalScope": "Périmètre géographique",
-      "UUIDReport": "Rapport d'UUID",
-      "SensitivityReport": "Rapport de sensibilité",
 
-      "IntegratedOn": "Intégré le",
-      "NumberOfData": "Nombre de données",
       "WidgetType": "Type de widget",
       "Quantitative": "Quantitatif",
       "Unit": "Unité",
@@ -350,10 +435,10 @@
     "DatasetForm": {
       "Actions": {
         "SaveDataset": "Enregistrer le jeu de données",
-        "SelectTaxaList": "--Sélectionner une liste de taxons--"
+        "SelectTaxaList": "--Sélectionner une liste de taxons--",
+        "AddMainContact": "Ajouter un autre contact principal"
       },
       "Messages": {
-        "StakeholderExists": "Cet acteur est déjà présent dans la liste",
         "MainContactExists": "Ce contact principal est déjà présent dans la liste",
         "SizeNameJDD": "Le nom du JDD doit être inférieur ou égal à 150 caractères",
         "SizeShortNameJDD": "Le nom court du JDD doit être inférieur ou égal à 30 caractères",
@@ -366,8 +451,6 @@
       "MarineField": "Domaine marin",
       "SourceStatus": "Statut source",
       "CollectionMethod": "Méthode de collecte",
-      "OtherStakeholders": "Autre(s) acteur(s)",
-      "MainContact": "Contact principal",
       "DataOrigin": "Origine des données",
 
       "ResourceType": "Type de ressource",
@@ -375,10 +458,20 @@
       "SpecificGeonature": "Spécifique GeoNature",
       "RequiredToImportAndEnterData": "Requis pour saisir et importer des données dans le jeu de données"
     },
-    "AcquisitionFrameworkCard": {
-      "AdditionalInformation": "Informations additionnelles"
+    "AcquisitionFrameworkForm": {
+      "Actions": {
+        "SaveAF": "Enregistrer le cadre d'acquisition",
+        "DeleteAF": "Supprimer le cadre d'acquisition"
+      },
+      "KeywordsTooltip": "Mot(s)-clé(s) représentatifs du cadre d'acquisition, séparés par des virgules",
+      "IsParentCheckbox": "Est un cadre d'acquisition parent",
+      "ParentAF": "Cadre d'acquisition parent",
+      "TerritorialPrecision": "Précision sur le territoire",
+      "Objectives": "Objectifs du cadre d'acquisition",
+      "SinpComponents": "Volets SINP",
+      "EcologicOrGeologicTarget": "Cibles écologiques ou géologiques",
+      "EcologicOrGeologicTargetTooltip": "Doit être composé de CD_NOM de TAXREF, séparés par des points virgules, s'il s'agit de taxons, ou de CD_HAB de HABREF, séparés par des points virgules, s'il s'agit d'habitats"
     },
-    "AcquisitionFrameworkForm": {},
     "Actors": {
       "Person": "Personne",
       "RoleType": "Type de rôle",
@@ -410,6 +503,10 @@
       "Of": "sur",
       "PreviousPage": "Page précédente",
       "NextPage": "Page suivante"
+    },
+    "Statistics": {
+      "OccurrencesSynthese": "Occurrence(s) de taxon(s)",
+      "OccurrencesOcchab": "Occurrence(s) d'habitat(s)"
     }
   },
   "Filters": {
@@ -441,7 +538,8 @@
       "ChangeValidStatus": "Modifier le statut de validation",
       "RedirectToModule": "Voir dans le module de saisie",
       "PinObservation": "Épingler l'observation",
-      "UnpinObservation": "Supprimer l'épingle sur l'observation"
+      "UnpinObservation": "Supprimer l'épingle sur l'observation",
+      "DisplayObsDetail": "Afficher le détail de l'observation {{id_synthese}}"
     },
     "Messages": {
       "Copied": "Copié dans le presse-papier !",
@@ -496,7 +594,14 @@
       }
     },
     "Map": {
-      "AreasToggleBtn": "Mailles"
+      "CriteriaPrefix": "Par",
+      "LegendTitle": "Observations",
+      "SeveralValues": "Valeurs multiples",
+      "UnknownValue": "Autres valeurs",
+      "Criteria": {
+        "default": "Par défaut",
+        "area-aggregation": "Par maille"
+      }
     }
   },
   "Media": {
@@ -575,6 +680,10 @@
     },
     "ContentMapping": {
       "Title": "Correspondance des nomenclatures",
+      "NoValue": "Aucune valeur (laisser vide)",
+      "EmptyValue": "Valeur vide",
+      "EmptyValueTooltip": "Nomenclature à utiliser pour les cellules sans valeur (N/A, null)",
+      "EmptyValueNoValueTooltip": "Nomenclature à utiliser pour les cellules sans valeur (N/A, null), ou « Aucune valeur » pour les laisser vides",
       "Messages": {
         "NomenclatureValuesAllMapped": "L'ensemble des valeurs du fichier a été automatiquement associé aux nomenclatures.",
         "OneNomenclatureValueMapped": "Une seule valeur du fichier a été automatiquement associée aux valeurs des nomenclatures.",
@@ -624,5 +733,17 @@
   "Releve": {
     "InfoGeo": "Information géographique du relevé"
   },
-  "ColonCharSpaced": " : "
+  "Mail": {
+    "Messages": {
+      "EmailSent": "Email envoyé",
+      "MultipleEmailsSent": "{{ count }} emails envoyés",
+      "SendFailed": "Impossible d'envoyer l'email à: {{ names }}"
+    },
+    "Errors": {
+      "NoObserverSelected": "Sélectionnez au moins un observateur",
+      "SubjectRequired": "Sujet requis",
+      "ContentRequired": "Contenu requis",
+      "ContentToShort": "Contenu trop court"
+    }
+  }
 }

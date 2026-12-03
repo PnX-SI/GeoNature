@@ -8,6 +8,7 @@ import logging
 
 from flask import Blueprint, current_app, request, Response, g, render_template, jsonify
 
+from geonature.utils.module import is_module_installed
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.sql import select
 from sqlalchemy.sql.functions import func
@@ -113,9 +114,9 @@ def get_datasets():
         "cor_dataset_actor.role",
     ]
 
-    if params.get("synthese_records_count", type=int, default=0):
-        query = query.options(undefer(TDatasets.synthese_records_count))
-        only.append("+synthese_records_count")
+    if params.get("nb_observations_synthese", type=int, default=0):
+        query = query.options(undefer(TDatasets.nb_observations_synthese))
+        only.append("+nb_observations_synthese")
 
     if "modules" in fields:
         query = query.options(joinedload(TDatasets.modules))
@@ -166,11 +167,11 @@ def get_dataset(scope, id_dataset):
             "cor_dataset_actor.role",
             "modules",
             "nomenclature_data_type",
-            "nomenclature_dataset_objectif",
             "nomenclature_collecting_method",
             "nomenclature_data_origin",
             "nomenclature_source_status",
             "nomenclature_resource_type",
+            "cor_objectifs",
             "cor_territories",
             "acquisition_framework",
             "acquisition_framework.creator",
@@ -207,8 +208,8 @@ def delete_dataset(scope, ds_id):
 
 
 @routes.route("/uuid_report", methods=["GET"])
-@permissions.check_cruved_scope("R", module_code="METADATA")
-def uuid_report():
+@permissions.check_cruved_scope("R", get_scope=True, module_code="METADATA")
+def uuid_report(scope):
     """
     get the UUID report of a dataset
 
@@ -216,9 +217,14 @@ def uuid_report():
     """
 
     params = request.args
-    ds_id = params.get("id_dataset")
-    id_import = params.get("id_import")
-    id_module = params.get("id_module")
+    ds_id = params.get("id_dataset", type=int)
+    id_import = params.get("id_import", type=int)
+    id_module = params.get("id_module", type=int)
+
+    if ds_id is not None:
+        dataset = db.session.get(TDatasets, ds_id)
+        if dataset is not None and not dataset.has_instance_permission(scope=scope):
+            raise Forbidden(f"User {g.current_user} cannot read dataset {dataset.id_dataset}")
 
     query = (
         select(Synthese)
@@ -226,6 +232,10 @@ def uuid_report():
         .where(Synthese.id_dataset == ds_id if ds_id is not None else True)
         .where(Synthese.id_import == id_import if id_import is not None else True)
     )
+    if scope != 3:
+        # only keep observations of datasets the user is allowed to read
+        readable_datasets = TDatasets.filter_by_scope(scope).with_only_columns(TDatasets.id_dataset)
+        query = query.where(Synthese.id_dataset.in_(readable_datasets))
 
     query = query.order_by(Synthese.id_synthese)
 
@@ -259,19 +269,20 @@ def uuid_report():
 
 @routes.route("/sensi_report", methods=["GET"])  # TODO remove later
 @routes.route("/sensi_report/<int:ds_id>", methods=["GET"])
-@permissions.check_cruved_scope("R", module_code="METADATA")
-def sensi_report(ds_id=None):
+@permissions.check_cruved_scope("R", get_scope=True, module_code="METADATA")
+def sensi_report(scope, ds_id=None):
     """
     get the UUID report of a dataset
 
     .. :quickref: Metadata;
     """
-    # TODO: put ds_id in /sensi_report/<int: ds_id>
 
     params = request.args
     if not ds_id:
         ds_id = params["id_dataset"]
     dataset = db.get_or_404(TDatasets, ds_id)
+    if not dataset.has_instance_permission(scope=scope):
+        raise Forbidden(f"User {g.current_user} cannot read dataset {dataset.id_dataset}")
     id_import = params.get("id_import")
     id_module = params.get("id_module")
 
@@ -384,10 +395,13 @@ def my_csv_resp(filename, data, columns, _header, separator=";"):
 
 def datasetHandler(dataset, data):
     datasetSchema = DatasetSchema(
-        only=["cor_dataset_actor", "modules", "cor_territories"], unknown=EXCLUDE
+        only=["cor_dataset_actor", "modules", "cor_objectifs", "cor_territories"],
+        unknown=EXCLUDE,
     )
+    # a dataset already having an id_dataset is being updated: allow partial payloads
+    is_update = dataset.id_dataset is not None
     try:
-        dataset = datasetSchema.load(data, instance=dataset)
+        dataset = datasetSchema.load(data, instance=dataset, partial=is_update)
     except ValidationError as error:
         raise BadRequest(error.messages)
 
@@ -450,15 +464,33 @@ def get_export_pdf_dataset(id_dataset, scope):
     dataset_schema = DatasetSchema(
         only=[
             "nomenclature_data_type",
-            "nomenclature_dataset_objectif",
             "nomenclature_collecting_method",
             "acquisition_framework",
             "cor_dataset_actor.nomenclature_actor_role",
             "cor_dataset_actor.organism",
             "cor_dataset_actor.role",
+            "cor_objectifs",
         ]
     )
     dataset = dataset_schema.dump(dataset)
+
+    # Retrieve labels for additional fields
+    if dataset["additional_data"]:
+        updated_additional_data = {}
+        list_additional_fields = _get_additional_fields(
+            module_code="METADATA", object_code="METADATA_JEU_DE_DONNEES"
+        )
+        for dict_additional_field in list_additional_fields:
+            label_additional_field = dict_additional_field["field_label"]
+            name_additional_field = dict_additional_field["field_name"]
+            updated_additional_data[label_additional_field] = ""
+            if dataset["additional_data"].get(name_additional_field):
+                # Replace name with label for the additional_field
+                updated_additional_data[label_additional_field] = dataset["additional_data"][
+                    name_additional_field
+                ]
+        dataset["additional_data"] = updated_additional_data
+
     if len(dataset.get("dataset_desc")) > 240:
         dataset["dataset_desc"] = dataset["dataset_desc"][:240] + "..."
     url = current_app.config["URL_APPLICATION"] + "/#/metadata/dataset_detail/" + id_dataset
@@ -493,9 +525,9 @@ def get_acquisition_frameworks():
     )
     if params:
         params_for_filter = params.copy()
-        params_for_filter.pop(
-            "datasets", None
-        )  # create a conflict with datasets param in filter by param
+        if not isinstance(params_for_filter.get("datasets"), dict):
+            # legacy flag (`datasets=1`) without effect, only a dict holds datasets criteria
+            params_for_filter.pop("datasets", None)
         params_for_filter.pop("per_page", None)
         params_for_filter.pop("page", None)
         af_list = TAcquisitionFramework.filter_by_params(params_for_filter, query=af_list)
@@ -519,45 +551,39 @@ def get_acquisition_frameworks():
             ),
         ),
     )
+    # creator and actors are always returned: they are already loaded for the permission checks
+    only.extend(
+        [
+            "creator",
+            "cor_af_actor",
+            "cor_af_actor.nomenclature_actor_role",
+            "cor_af_actor.organism",
+            "cor_af_actor.role",
+        ]
+    )
+    af_list = af_list.options(
+        joinedload(TAcquisitionFramework.creator),
+        joinedload(TAcquisitionFramework.cor_af_actor).options(
+            joinedload(CorAcquisitionFrameworkActor.nomenclature_actor_role),
+        ),
+    )
     if params.get("datasets", default=False, type=int):
         only.extend(
             [
                 "datasets.+cruved",
-            ]
-        )
-    if params.get("creator", default=False, type=int):
-        only.append("creator")
-        af_list = af_list.options(joinedload(TAcquisitionFramework.creator))
-    if params.get("actors", default=False, type=int):
-        only.extend(
-            [
-                "cor_af_actor",
-                "cor_af_actor.nomenclature_actor_role",
-                "cor_af_actor.organism",
-                "cor_af_actor.role",
+                "datasets.cor_dataset_actor",
+                "datasets.cor_dataset_actor.nomenclature_actor_role",
+                "datasets.cor_dataset_actor.organism",
+                "datasets.cor_dataset_actor.role",
             ]
         )
         af_list = af_list.options(
-            joinedload(TAcquisitionFramework.cor_af_actor).options(
-                joinedload(CorAcquisitionFrameworkActor.nomenclature_actor_role),
+            joinedload(TAcquisitionFramework.datasets).options(
+                joinedload(TDatasets.cor_dataset_actor).options(
+                    joinedload(CorDatasetActor.nomenclature_actor_role),
+                ),
             ),
         )
-        if params.get("datasets", default=False, type=int):
-            only.extend(
-                [
-                    "datasets.cor_dataset_actor",
-                    "datasets.cor_dataset_actor.nomenclature_actor_role",
-                    "datasets.cor_dataset_actor.organism",
-                    "datasets.cor_dataset_actor.role",
-                ]
-            )
-            af_list = af_list.options(
-                joinedload(TAcquisitionFramework.datasets).options(
-                    joinedload(TDatasets.cor_dataset_actor).options(
-                        joinedload(CorDatasetActor.nomenclature_actor_role),
-                    ),
-                ),
-            )
 
     af_schema = AcquisitionFrameworkSchema(only=only, many=True)
     if per_page == -1:
@@ -746,7 +772,8 @@ def acquisitionFrameworkHandler(request, *, acquisition_framework):
 
     # 🔎 Récupération des données brutes du body
 
-    if acquisition_framework.id_acquisition_framework is not None:
+    is_update = acquisition_framework.id_acquisition_framework is not None
+    if is_update:
         user_cruved = get_scopes_by_action(module_code="METADATA")
 
         # verification des droits d'édition pour le acquisition framework
@@ -765,7 +792,7 @@ def acquisitionFrameworkHandler(request, *, acquisition_framework):
     )
     try:
         acquisition_framework = acquisitionFrameworkSchema.load(
-            request.get_json(), instance=acquisition_framework
+            request.get_json(), instance=acquisition_framework, partial=is_update
         )
     except ValidationError as error:
         log.exception(error)
@@ -833,6 +860,51 @@ def get_acquisition_framework_stats_route(id_acquisition_framework):
     return get_acquisition_framework_stats(id_acquisition_framework)
 
 
+@routes.route("/dataset/<id_dataset>/stats", methods=["GET"])
+@permissions.check_cruved_scope("R", module_code="METADATA")
+@json_resp
+def get_dataset_stats(id_dataset):
+    """
+    Get stats from one DS
+    .. :quickref: Metadata;
+    :param id_dataset: the id_dataset
+    :param type: int
+    """
+    dict_nb_obs = {}
+
+    nb_obs_synthese = db.session.execute(
+        select(func.count(Synthese.id_synthese)).where(Synthese.id_dataset == id_dataset)
+    ).scalar_one()
+
+    dict_nb_obs["SYNTHESE"] = nb_obs_synthese
+
+    from geonature.utils.module import iter_modules_dist
+
+    for module_dist in iter_modules_dist():
+        module_name = module_dist.name
+        is_current_module_installed = is_module_installed(module_name)
+        if is_current_module_installed:
+            module_statistics = None
+            try:
+                module_statistics = module_dist.entry_points["statistics"]
+            except KeyError:
+                pass
+            if module_statistics:
+                statistics = __import__(module_name + ".statistics", fromlist=["statistics"])
+                nb_observations = statistics.MetadataStatistics.get_dataset_nb_observations(
+                    id_dataset
+                )
+                module_code = module_dist.entry_points["code"].load()
+                dict_nb_obs[module_code] = nb_observations
+
+    total_nb_obs = sum(dict_nb_obs.values())
+
+    return dict(
+        dict_nb_obs=dict_nb_obs,
+        total_nb_obs=total_nb_obs,
+    )
+
+
 @routes.route("/acquisition_framework/<id_acquisition_framework>/bbox", methods=["GET"])
 @permissions.check_cruved_scope("R", module_code="METADATA")
 @json_resp
@@ -876,10 +948,10 @@ def call_extended_af_publish(af_id):
             )
 
 
-@routes.route("/acquisition_framework/open/<int:af_id>", methods=["GET"])
-@permissions.check_cruved_scope("U", module_code="METADATA")
+@routes.route("/acquisition_framework/open/<int:af_id>", methods=["POST"])
+@permissions.check_cruved_scope("U", get_scope=True, module_code="METADATA")
 @json_resp
-def open_acquisition_framework(af_id):
+def open_acquisition_framework(scope, af_id):
     """
     Open an acquisition framework
     """
@@ -888,19 +960,28 @@ def open_acquisition_framework(af_id):
     af = db.session.get(TAcquisitionFramework, af_id)
     if not af:
         raise NotFound(f"Acquisition framework {af_id} not found")
+    if not af.has_instance_permission(scope):
+        raise Forbidden(
+            f"User {g.current_user} cannot open acquisition framework {af.id_acquisition_framework}"
+        )
     af.opened = True
     db.session.commit()
     return af.as_dict()
 
 
-@routes.route("/acquisition_framework/publish/<int:af_id>", methods=["GET"])
-@permissions.check_cruved_scope("U", module_code="METADATA")
+@routes.route("/acquisition_framework/publish/<int:af_id>", methods=["POST"])
+@permissions.check_cruved_scope("U", get_scope=True, module_code="METADATA")
 @json_resp
-def close_acquisition_framework(af_id):
+def close_acquisition_framework(scope, af_id):
     """
     close an acquisition framework
     .. :quickref: Metadata;
     """
+    af = db.get_or_404(TAcquisitionFramework, af_id)
+    if not af.has_instance_permission(scope):
+        raise Forbidden(
+            f"User {g.current_user} cannot close acquisition framework {af.id_acquisition_framework}"
+        )
 
     # The AF must contain DS to be published
     datasets = (
@@ -929,7 +1010,6 @@ def close_acquisition_framework(af_id):
         dataset.active = False
 
     # If the AF if closed for the first time, we set it an initial_closing_date as the actual time
-    af = db.session.get(TAcquisitionFramework, af_id)
     af.opened = False
     if af.initial_closing_date is None:
         af.initial_closing_date = dt.datetime.now()

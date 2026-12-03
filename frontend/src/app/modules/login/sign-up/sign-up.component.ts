@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { UntypedFormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 
 import { similarValidator } from '@geonature/services/validators/validators';
 import { CommonService } from '@geonature_common/service/common.service';
@@ -9,10 +10,16 @@ import { AuthService } from '../../../components/auth/auth.service';
 import { PasswordService } from '../../../userModule/services/password.service';
 import { ConfigService } from '@geonature/services/config.service';
 import { TranslateService } from '@librairies/@ngx-translate/core';
+import { LoginExistsValidator } from '@geonature/userModule/services/login-exists.validator';
 @Component({
   selector: 'pnx-signup',
   templateUrl: './sign-up.component.html',
   styleUrls: ['./sign-up.component.scss'],
+  providers: [
+    // Avoid the fixed-height blank space mat-form-field reserves below each field
+    // for hints/errors when there is none to show on this page.
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { subscriptSizing: 'dynamic' } },
+  ],
 })
 export class SignUpComponent implements OnInit {
   form: UntypedFormGroup;
@@ -29,7 +36,8 @@ export class SignUpComponent implements OnInit {
     private _commonService: CommonService,
     public config: ConfigService,
     private translate: TranslateService,
-    private passwordService: PasswordService
+    private passwordService: PasswordService,
+    private loginExistsValidator: LoginExistsValidator
   ) {
     this.FORM_CONFIG = this.config.ACCOUNT_MANAGEMENT.ACCOUNT_FORM;
     if (!(this.config['ACCOUNT_MANAGEMENT']['ENABLE_SIGN_UP'] || false)) {
@@ -45,7 +53,7 @@ export class SignUpComponent implements OnInit {
     this.form = this.fb.group({
       nom_role: ['', Validators.required],
       prenom_role: ['', Validators.required],
-      identifiant: ['', Validators.required],
+      identifiant: ['', Validators.required, [this.loginExistsValidator]],
       email: [
         '',
         [Validators.pattern('^[+a-z0-9._-]+@[a-z0-9._-]{2,}.[a-z]{2,4}$'), Validators.required],
@@ -57,18 +65,6 @@ export class SignUpComponent implements OnInit {
     });
     this.form.setValidators([similarValidator('password', 'password_confirmation')]);
     this.dynamicFormGroup = this.fb.group({});
-  }
-
-  getPasswordErrors(): string[] {
-    const control = this.form.get('password');
-    if (!control || !control.errors) {
-      return [];
-    }
-
-    return Object.keys(control.errors).map((errorKey) => {
-      const error = control.errors[errorKey];
-      return error.message || 'Erreur inconnue';
-    });
   }
 
   save() {

@@ -31,7 +31,6 @@ from geonature.core.gn_commons.models.base import TModules
 
 from pypnusershub.db.models import User
 
-
 ### Filters
 
 
@@ -127,7 +126,7 @@ def list_permissions_formatter(
     Render a list of permissions for module-object-action item as an HTML table.
 
     This function generates an HTML table that displays permissions associated to specific
-     module, object, or action. Each permission is rendered with its status, expiration
+    module, object, or action. Each permission is rendered with its status, expiration
     date, and associated filters. If the permissions are manageable, edit and delete options are
     included for each permission.
 
@@ -140,7 +139,7 @@ def list_permissions_formatter(
     managable : bool
         A boolean indicating whether the permissions are manageable. If True,
         edit and delete options will be included in the rendered HTML.
-    model : User
+    current_user : User
         current user
     return_url : str
         The URL to return to after performing an action (e.g., editing or
@@ -366,6 +365,7 @@ class UserAjaxModelLoader(QueryAjaxModelLoader):
         The third element of each tuple is the list of type of permissions the user already have, so it is useless
         to add this permission to the user, and they will be not available in the front select.
         Two remarks:
+
         - We only consider active permissions of the user
         - If the type of the permission allows two or more filters, we do not exclude it as it makes sens to add several
           permissions of the same type with differents set of filters.
@@ -426,6 +426,7 @@ class AreaAjaxModelLoader(QueryAjaxModelLoader):
                 BibAreasTypes.type_code.in_(config["PERMISSIONS"]["GEOGRAPHIC_FILTER_AREA_TYPES"])
             )
             .where(LAreas.area_name.is_not(None))
+            .where(LAreas.enable.is_(True))
         )
 
         if search:
@@ -532,7 +533,7 @@ class PermissionAdmin(CruvedProtectedMixin, ModelView):
         "areas_filter": "Filtre géographique",
         "taxons_filter": "Filtre taxonomique",
     }
-    column_select_related_list = ("availability",)
+    column_select_related_list = (Permission.availability,)
     column_searchable_list = ("role.identifiant", "role.nom_complet")
     column_formatters = {
         "role": role_formatter,
@@ -701,7 +702,7 @@ class RolePermAdmin(CruvedProtectedMixin, ModelView):
     can_view_details = True
 
     details_template = "role_or_group_detail.html"
-    column_select_related_list = ("permissions",)
+    column_select_related_list = (User.permissions,)
     column_labels = {
         "nom_role": "Nom",
         "prenom_role": "Prénom",
@@ -774,7 +775,7 @@ class UserPermAdmin(RolePermAdmin):
 admin.add_view(
     GroupPermAdmin(
         User,
-        db.session,
+        db,
         name="Par groupes",
         category="Permissions",
         endpoint="permissions/group",
@@ -785,42 +786,20 @@ admin.add_view(
 admin.add_view(
     UserPermAdmin(
         User,
-        db.session,
+        db,
         name="Par utilisateurs",
         category="Permissions",
         endpoint="permissions/user",
     )
 )
 
-# Retirer pour plus de lisibilité de l'interface des permissions
-# admin.add_view(
-#     ObjectAdmin(
-#         PermObject,
-#         db.session,
-#         name="Objets",
-#         category="Permissions",
-#         endpoint="permissions/object",
-#     )
-# )
-
 
 admin.add_view(
     PermissionAdmin(
         Permission,
-        db.session,
+        db,
         name="Permissions",
         category="Permissions",
         endpoint="permissions/permission",
     )
 )
-
-# Retirer pour plus de lisibilité de l'interface des permissions
-# admin.add_view(
-#     PermissionAvailableAdmin(
-#         PermissionAvailable,
-#         db.session,
-#         name="Permissions disponibles",
-#         category="Permissions",
-#         endpoint="permissions/availablepermission",
-#     )
-# )

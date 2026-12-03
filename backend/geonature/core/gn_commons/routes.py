@@ -29,12 +29,15 @@ from geonature.core.gn_permissions.tools import (
 )
 from geonature.core.gn_commons.schemas import TAdditionalFieldsSchema
 import geonature.core.gn_commons.tasks  # noqa: F401
+from pypnusershub.routes import list_providers
 
 from shapely.geometry import shape
 from geoalchemy2.shape import from_shape
 
 from ...utils.module import get_module_version
 from apptax.taxonomie.models import TMetaTaxref
+
+from ...utils.utilsmails import send_mail_to_user as utils_send_mail_to_user
 
 routes = Blueprint("gn_commons", __name__)
 
@@ -142,11 +145,11 @@ def get_parameters_list():
 @routes.route("/parameters/<param_name>/<int:id_org>", methods=["GET"])
 @json_resp
 def get_one_parameter(param_name, id_org=None):
-    data = DB.session.scalars(
+    data = db.one_or_404(
         select(TParameters)
         .where(TParameters.parameter_name == param_name)
-        .where(TParameters.id_organism == id_org if id_org else True)
-    ).one()
+        .where(TParameters.id_organism == id_org if id_org is not None else True)
+    )
     return [data.as_dict()]
 
 
@@ -233,6 +236,7 @@ def get_t_mobile_apps():
     for app in data:
         app_dict = app.as_dict(exclude=["relative_path_apk"])
         app_dict["settings"] = {}
+        app_dict["providers"] = list_providers()
 
         #  if local
         if app.relative_path_apk:
@@ -316,3 +320,27 @@ def delete_place(id_place):
 
 
 ##############################
+
+
+@routes.route("/send_mail/<int:id_user>", methods=["POST"])
+@login_required
+def send_mail_to_user(id_user: int):
+    if not config["SYNTHESE"]["ENABLE_USER_MAIL_FORM"]:
+        raise BadRequest("Mail form must be enabled in at least one module")
+
+    data = request.get_json()
+    recipient = db.get_or_404(User, id_user)
+
+    if not recipient.email:
+        raise BadRequest("This user has no email")
+    if not g.current_user.email:
+        raise BadRequest("You must have an email configured")
+    utils_send_mail_to_user(
+        g.current_user,
+        recipient,
+        data.get("subject"),
+        data.get("message"),
+        app_name=config["appName"],
+    )
+
+    return "", 204

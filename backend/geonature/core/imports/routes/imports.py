@@ -9,9 +9,24 @@ from urllib.parse import quote as url_quote
 
 from flask import current_app, g, jsonify, request, send_file, stream_with_context
 from flask_login import login_required
+from sqlalchemy import delete, desc, func, or_, select
+from sqlalchemy.inspection import inspect
+from sqlalchemy.orm import contains_eager, joinedload
+from sqlalchemy.orm.attributes import set_committed_value
+from sqlalchemy.sql.expression import collate, exists
+from werkzeug.exceptions import BadRequest, Conflict, Forbidden, Gone, NotFound
+from marshmallow import EXCLUDE
+
+
+from pypnnomenclature.models import TNomenclatures
+from pypnusershub.db.models import User
 from geonature.core.gn_commons.models import TModules
 from geonature.core.gn_permissions import decorators as permissions
 from geonature.core.imports.blueprint import blueprint
+from geonature.core.imports.checks.sql.nomenclature import (
+    is_multiple_nomenclature_field,
+    multiple_nomenclature_source_values,
+)
 from geonature.core.imports.checks.sql.user import user_matching
 from geonature.core.imports.models import (
     BibFields,
@@ -36,15 +51,6 @@ from geonature.core.imports.utils import (
 )
 from geonature.utils.env import db
 from geonature.utils.sentry import start_sentry_child
-from marshmallow import EXCLUDE
-from pypnnomenclature.models import TNomenclatures
-from pypnusershub.db.models import User
-from sqlalchemy import delete, desc, func, or_, select
-from sqlalchemy.inspection import inspect
-from sqlalchemy.orm import contains_eager, joinedload
-from sqlalchemy.orm.attributes import set_committed_value
-from sqlalchemy.sql.expression import collate, exists
-from werkzeug.exceptions import BadRequest, Conflict, Forbidden, Gone, NotFound
 
 IMPORTS_PER_PAGE = 15
 
@@ -107,6 +113,7 @@ def get_import_list(scope, destination=None):
         .options(
             contains_eager(TImports.authors),
             contains_eager(TImports.destination).contains_eager(Destination.module),
+            joinedload(TImports.datasets),
         )
         .join(TImports.authors, isouter=True)
         .join(Destination)
@@ -406,14 +413,28 @@ def get_import_values(scope, imprt):
             continue
         # TODO: vérifier que l’on a pas trop de valeurs différentes ?
         column = field.source_column
-        values = [
-            value
-            for value, in db.session.execute(
-                select(transient_table.c[column])
+        if is_multiple_nomenclature_field(transient_table, field):
+            # One value to map per element of the multi-valued cells. Empty cells mean
+            # "no value": they are not mapped (see do_nomenclatures_mapping).
+            source_values = (
+                multiple_nomenclature_source_values(transient_table, field)
                 .where(transient_table.c.id_import == imprt.id_import)
-                .distinct(transient_table.c[column])
-            ).fetchall()
-        ]
+                .subquery()
+            )
+            values = list(
+                db.session.scalars(
+                    select(source_values.c.value).distinct().order_by(source_values.c.value)
+                ).all()
+            )
+        else:
+            values = [
+                value
+                for value, in db.session.execute(
+                    select(transient_table.c[column])
+                    .where(transient_table.c.id_import == imprt.id_import)
+                    .distinct(transient_table.c[column])
+                ).fetchall()
+            ]
         set_committed_value(
             field.nomenclature_type,
             "nomenclatures",
@@ -550,7 +571,7 @@ def preview_valid_data(scope, imprt):
         )
 
         invalid_data_cte = (
-            select(data_fields_query)
+            select(*data_fields_query)
             .where(
                 transient_table.c.id_import == imprt.id_import,
                 transient_table.c[entity.validity_column] == False,
@@ -732,7 +753,7 @@ def export_pdf(scope, imprt):
         "report",
     ]
     ctx["url"] = "/".join(url_list)
-
+    ctx["errors"] = imprt.errors
     ctx["statistics_formated"] = {}
     for label_dict in ctx["destination"]["statistics_labels"]:
         key = label_dict["value"]

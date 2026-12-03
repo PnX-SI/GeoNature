@@ -9,7 +9,6 @@ Create Date: 2025-01-20 16:09:12.490217
 from alembic import op
 import sqlalchemy as sa
 
-
 # revision identifiers, used by Alembic.
 revision = "9c3e1f98361f"
 down_revision = "c1a6b0793360"
@@ -22,7 +21,7 @@ NEW_NAME_MAPPING = "Occhab GeoNature"
 
 def get_table():
     conn = op.get_bind()
-    metadata = sa.MetaData(bind=conn)
+    metadata = sa.MetaData()
     bib_fields = sa.Table("bib_fields", metadata, schema="gn_imports", autoload_with=op.get_bind())
     destinations = sa.Table(
         "bib_destinations", metadata, schema="gn_imports", autoload_with=op.get_bind()

@@ -179,7 +179,7 @@ export class LeafletDrawComponent implements OnInit, OnChanges {
     let geojson: any = this.mapservice.leafletDrawFeatureGroup.toGeoJSON();
     geojson = geojson.features[0];
 
-    if (layerType === 'circle') {
+    if (layerType === 'circle' && geojson?.properties) {
       const radius = this._currentDraw.getRadius();
       geojson.properties.radius = radius;
     }
@@ -192,26 +192,15 @@ export class LeafletDrawComponent implements OnInit, OnChanges {
     if (!geojson) {
       return;
     }
-    let layer;
-    if (geojson.type === 'LineString' || geojson.type === 'MultiLineString') {
-      const latLng = L.GeoJSON.coordsToLatLngs(
-        geojson.coordinates,
-        geojson.type === 'LineString' ? 0 : 1
-      );
-      layer = L.polyline(latLng);
+    const lineOrPolygonTypes = ['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon'];
+    let layer: any = this.mapservice.geometryToLayer(geojson);
+    if (layer && lineOrPolygonTypes.includes(geojson.type)) {
       this.mapservice.leafletDrawFeatureGroup.addLayer(layer);
-    }
-    if (geojson.type === 'Polygon' || geojson.type === 'MultiPolygon') {
-      const latLng = L.GeoJSON.coordsToLatLngs(
-        geojson.coordinates,
-        geojson.type === 'Polygon' ? 1 : 2
-      );
-      layer = L.polygon(latLng);
-      this.mapservice.leafletDrawFeatureGroup.addLayer(layer);
-      this.mapservice.map.fitBounds(layer.getBounds());
-    } else if (geojson.type === 'Point') {
+      if (geojson.type === 'Polygon' || geojson.type === 'MultiPolygon') {
+        this.mapservice.map.fitBounds(layer.getBounds());
+      }
+    } else if (layer && geojson.type === 'Point') {
       // marker
-      layer = L.marker(new L.LatLng(geojson.coordinates[1], geojson.coordinates[0]), {});
       this.mapservice.leafletDrawFeatureGroup.addLayer(layer);
       if (this.bZoomOnPoint) {
         this.map.setView(layer.getLatLng(), 15);
@@ -233,6 +222,20 @@ export class LeafletDrawComponent implements OnInit, OnChanges {
     }
     // disable point event on the map
     this.mapservice.setEditingMarker(false);
+  }
+
+  /**
+   * Supprime le dessin courant de la carte et réinitialise l'état interne du composant.
+   *
+   * À utiliser lorsque la géométrie associée est vidée depuis l'extérieur du composant
+   * (ex: réinitialisation d'un formulaire), le changement de l'input ``geojson`` vers
+   * ``null`` n'étant pas pris en charge. Ne modifie pas l'état du contrôle de dessin
+   * (affiché ou masqué).
+   */
+  clearDraw() {
+    this.mapservice.leafletDrawFeatureGroup.clearLayers();
+    this._currentDraw = null;
+    this._currentGeojson = null;
   }
 
   // cache le draw control

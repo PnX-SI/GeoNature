@@ -1,5 +1,179 @@
 # CHANGELOG
 
+## 2.18.0 - Sempervivum arachnoideum 🌱 (2026-12-03)
+
+### ▶️ En bref
+
+- **Maintenance** : Fin du support de Debian 11 et de la version Python 3.9.x.  
+  Mise à jour de SQLAlchemy en version 2.0.  
+  Si vous utilisez des modules externes spécifiques, vérifiez qu'ils disposent d'une version compatible avec GeoNature 2.18.0 (compatible SQLAlchemy 2.0). C'est le cas pour les modules Dashboard, Monitoring et Export que vous devez donc mettre à jour en même temps que GeoNature.
+- **Interface** : Refonte de la page de connexion et menu supérieur adapté aux écrans mobiles.
+- **Métadonnées** : Ajout des champs additionnels dans les jeux de données. Ajout de la possibilité d'associer plusieurs objectifs à un jeu de données.
+- **Synthèse** : Ajout de la possibilité de changer l'affichage des observations en fonctions de critères (e.g. présence/absence, validation, stade de vie, période, etc.). Rendez-vous sur la [documentation](https://docs.geonature.fr/admin-manual.html#configurer-d-autres-criteres-d-affichage-sur-la-carte) pour plus de détails.
+- **Occtax** : Possibilité de définir une configuration spécifique par module Occtax dupliqué et nouvelle commande pour dupliquer le module Occtax.
+- **Individus** : Ajout de la possibilité d'associer un individu au dénombrement d'un relevé Occtax et de le répercuter dans la Synthèse, désormais filtrable par individu.
+- **Occhab** : Ajout des commandes pour mettre à jour HabRef en version 7.
+
+### 🚀 Nouveautés
+
+- [Général] Mise à jour de SQLAlchemy en version 2.0 (#1812 par @jacquesfize)
+- [Authentification] Refonte de la page de connexion et du formulaire d'inscription : composants Angular Material, affichage adapté aux mobiles, ajout d'un lien de contact (#4385, #4408 par @jacquesfize)
+- [Authentification] Vérification de la validité de l'identifiant lors de sa modification dans l'espace utilisateur (#3891 par @christophe-ramet)
+- [Accueil] Le menu supérieur de GeoNature est maintenant responsive et s'adapte aux écrans mobiles (#4166 par @jacquesfize)
+- [Synthèse] Amélioration des performances des filtres sur les statuts (#4356 par @IdrissaD)
+- [Synthèse] Possibilité de mettre en évidence un critère sélectionné, sur la carte et dans la liste des observations (e.g. présence/absence, validation, stade de vie, période, etc.), y compris dans les fiches taxon et observateur (#3258 par @jpm-cbna)
+- [Synthese/Validation] Remplacement du bouton d'envoi d'email par un formulaire de contact (#4451 par @christophe-ramet)
+  - Un paramètre `ENABLE_USER_MAIL_FORM` est maintenant disponible et permet d'activer ou de désactiver l'affichage du formulaire de contact indépendamment dans les modules Synthèse et Validation
+  - Le paramètre `DISPLAY_EMAIL_INFO_OBS`, qui permettait notamment d'activer l'affichage du bouton d'envoi d'email, est quant à lui supprimé
+- [Individus] Ajout des individus dans les modules Synthèse et Occtax (#3837 par @CynthiaBorotPNV, @amandine-sahl, @TheoLechemia, @Pierre-Narcisi, @ClaireLagaye, @jacquesfize)
+  - [Synthèse] Ajout du champ `id_individual` dans la Synthèse et d'un filtre sur les individus (#4281)
+  - [Occtax] Possibilité d'associer un individu à un dénombrement, désactivable avec le paramètre `individual` de la section `form_fields` de la configuration d'Occtax et avec les nouvelles permissions associées (#4281)
+- [Occtax] Possibilité de définir une configuration spécifique pour chaque module Occtax dupliqué (#2641 par @TheoLechemia, @20cents et @edelclaux)
+- [Occtax] Ajout de la commande `geonature occtax create-duplicated-module` pour dupliquer le module Occtax (#4306 par @TheoLechemia)
+- [Occtax] Possibilité de trier la liste des taxons saisis par ordre alphabétique ou par ordre de saisie (#682 par @VincentCauchois)
+- [Métadonnées] Ajout de la mécanique de champs additionnels dans les formulaires de jeux de données (#2745 par @VincentCauchois)
+- [Métadonnées] Possibilité de renseigner plusieurs objectifs pour un jeu de données (#4102 par @VincentCauchois)
+- [Métadonnées] Les données d'Occhab sont prises en compte dans les statistiques et les fiches des métadonnées (#3923 par @VincentCauchois)
+- [Métadonnées] Suppression de la limite de 150 caractères du nom des jeux de données (#3646 par @jacquesfize)
+- [Métadonnées] Traduction du formulaire des cadres d'acquisition (#4417 par @jacquesfize)
+- [Habref] Ajout de commandes de mise à jour du référentiel Habref en version 7 (#2215 par @Pierre-Narcisi)
+- [Nomenclatures] Le libellé champs additionnels de type nomenclature est désormais stocké en plus de leur identifiant (clé suffixée par `_label`). Les données historiques d'Occtax (web et mobile) sont migrées (#4297 par @TheoLechemia)
+- [Performances] Import différé de `weasyprint` et `bokeh` pour accélérer le lancement de la commande `geonature` (#4396 par @bouttier)
+- [Admin des permissions] Ajout de tests pour l'interface de gestions des permissions (#4326 par @jacquesfize)
+- [Métadonnées] Possibilité de configurer plusieurs types de zonage pour un même libellé dans `METADATA_AREA_FILTERS` (#4294 par @christophe-ramet)
+- [Installation] Le préfixe d'URL `/geonature` n'est plus codé en dur dans l'installation. Il est possible de le modifier dans `url_application_prefix_path` du fichier `settings.ini` (#3951 par @andriacap)
+- [Installation] Le backend de GeoNature peut être lancé sans fichier de configuration si tous les paramètres requis sont fournis par des variables d'environnement (#4407 par @bouttier)
+- [Frontend] La version de node est maintenant indiqué dans les fichiers `package.json` et `.npmrc` (#4550 par @jacquesfize)
+- [Monitoring] Ajout du champ `active` dans la table `gn_monitoring.t_base_sites` (#4554 par @IdrissaD et @amandine-sahl)
+- [Import] Affichage des jeux de données dans la liste des imports, dans la fiche d'un import et dans le rapport d'import (#4146 par @christophe-ramet)
+- [Import] Possibilité de filtrer les destinations par code de module via le paramètre `module_code` de la route `/import/destinations/` (#4510 par @jacquesfize)
+- [Import] Amélioration de la correspondance des nomenclatures ; prise en charge des champs nomenclature à valeurs multiples (#4568 par @jacquesfize)
+- [Authentification] Possibilité de placer ses propres modules Python (ex. : fournisseur d'authentification personnalisé) dans le dossier `custom/python/`, importables via `geonature.plugins` (#4431, #4436 par @jacquesfize)
+- [Authentification] Prise en compte du paramètre `AUTH_TOKEN_HEADER` dans la configuration de GeoNature (#4485 par @LakshanOuidou)
+- [Authentification] La route `/gn_commons/t_mobile_apps` renvoie la liste des fournisseurs d'authentification configurés, pour permettre la connexion SSO depuis les applications mobiles (#4473, #4491 par @LakshanOuidou)
+- [Commandes] Amélioration de l'autocomplétion des commandes `geonature` dans le terminal, activée à l'installation et à la migration (#999, #4457 par @Pierre-Narcisi)
+- [Métadonnées] Refonte du panneau de recherche avancée de la liste des cadres d'acquisition et jeux de données (#4334, #4468 par @jacquesfize)
+- [Installation] Passage à Python 3.13 pour l'environnement du backend, installé avec `uv` (par @jacquesfize)
+
+### 🐛 Corrections
+
+- [Synthèse] Correction du décalage d'un jour sur les filtres par période (#4315 par @jacquesfize et @PaulLabruyere)
+- [Synthèse] Correction des filtres multiples sur les statuts (#3488 par @TheoLechemia)
+- [Synthèse] Correction de l'erreur générée par le filtre "Saisi par" (#4216 par @christophe-ramet)
+- [Synthèse] Correction de la requête d'export des statuts (#2613 par @Pierre-Narcisi)
+- [Occtax] Modification possible des relevés saisis depuis Occtax-mobile avec des champs additionnels sur le JDD (#3201 par @TheoLechemia)
+- [Occtax] Correction de la traduction du libellé "Preuve non numérique" (#4342 par @cedricroy)
+- [Occtax] Correction du titre "Dénombrements" (#4364 par @jbrieuclp)
+- [Occtax] Harmonisation et traduction du libellé "Observateur(s)" entre le formulaire et la fiche d'un relevé (par @jacquesfize)
+- [Métadonnées] Correction de la recherche avancée (#4334 par @jacquesfize)
+- [Métadonnées] Le bouton d'ajout de jeu de données n'est plus affiché dans la fiche d'un cadre d'acquisition que si ce dernier est ouvert (#4186 par @jacquesfize)
+- [Métadonnées] Correction d'une coquille dans le template PDF des cadres d'acquisition (#4415 par @jacquesfize)
+- [Import] Correction d'une erreur lorsque `count_max` est vide (#4187 par @christophe-ramet)
+- [Import] Correction du chargement de la page de correspondance des champs à la reprise de certains imports (#4133 par @christophe-ramet)
+- [Import][Occhab] Correction de l'ajout d'un habitat dans une station existante : la ligne n'est plus considérée comme une station lorsque le jeu de données ou un autre champ de la station est fourni en valeur constante, ou que le jeu de données est répété sur la ligne (#4472 par @jacquesfize)
+- [Accueil] Correction du tri et de la pagination du bloc des dernières discussions (#4333 par @jacquesfize)
+- [Authentification] Correction d'une erreur à la création de compte lorsque `ENABLE_USER_MANAGEMENT = false` (#4314 par @jacquesfize)
+- [Authentification] La récupération du mot de passe n'est plus possible que pour les comptes utilisateurs actifs (par @jacquesfize)
+- [Authentification] Un utilisateur désactivé ou un groupe ne peut plus s'authentifier ; le champ `utilisateurs.t_roles.active` devient obligatoire et vaut `true` par défaut ([UsersHub-authentification-module#188](https://github.com/PnX-SI/UsersHub-authentification-module/pull/188) par @jacquesfize)
+- [Authentification] Une session ou un jeton faisant référence à un utilisateur supprimé est désormais traité comme une session anonyme au lieu de provoquer une erreur 500 ([UsersHub-authentification-module#190](https://github.com/PnX-SI/UsersHub-authentification-module/pull/190) par @jacquesfize)
+- [Admin des permissions] Les zonages désactivés ne sont plus proposés dans le filtre géographique (#4402 par @IdrissaD)
+- [Validation] Correction de l'affichage de la toolbox d'édition des géométries sur la carte du module Validation (#3514 par @Pierre-Narcisi)
+- [Validation] La périodicité par défaut de la validation automatique (`AUTO_VALIDATION_CRONTAB`) correspond désormais à la documentation (`0 * * * *`) (#4355 par @cedricroy)
+- [Cartes] Correction des incohérences de zoom. Suppression du paramètre inutile `ZOOM_ON_CLICK` et ajout du zoom maximum pour un fond carto dans l (#4243 par @christophe-ramet)
+- [Cartes] Correction du rendu des légendes dans le gestionnaire de couches (#4301 par @IdrissaD)
+- [Cartes] Amélioration de la gestion des géométries de type LineString, MultiLineString, Polygon et MultiPolygon dans le `MapService` (#3024, #1335 par @jacquesfize)
+- [Traductions] Les fichiers de traduction sont rechargés automatiquement par le navigateur après une mise à jour de GeoNature (#4390 par @jacquesfize)
+- [Traductions] Traduction du sélecteur de date (par @jpm-cbna)
+- [Traductions] Traduction de l'infobulle "Tout effacer" du composant de nomenclatures (#4270 par @CynthiaBorotPNV)
+- [Frontend] Correction d'une erreur à l'initialisation du composant `pnx-taxonomy` (#4193 par @jpm-cbna)
+- [Notifications] Utilisation d'un environnement Jinja isolé (_sandbox_) pour le rendu des notifications (#4341 par @LisaAuger)
+- [Installation] Correction de la récupération du dossier TaxHub (#3884 par @jacquesfize)
+- [Installation] Correction de la détection des fichiers de configuration (`extra_files`) lorsque leur chemin est personnalisé (#4373 par @bouttier)
+- [Installation] Ajout d'une barre oblique manquante dans `geonature_apache.conf` (#4132 par @tsevere-cenpaca)
+- [Nginx] Ajout de `absolute_redirect off` pour éviter les redirections erronées derrière un proxy ou sur un port non standard (#4379 par @bouttier)
+- [Import] Corrections diverses du module Import, notamment pour l'import d'entités enfants dans des parents existants (#4568 par @jacquesfize) :
+  - une entité parente existante peut désormais être référencée par son seul UUID, sans erreur sur ses champs obligatoires ou ses nomenclatures ;
+  - l'insertion par lots n'ignore plus la ou les dernières lignes du fichier lorsque leur nombre était supérieur à la valeur du paramètre `INSERT_BATCH_SIZE` (défini à 1000 lignes par défaut) : Synthèse, Occhab et Monitoring ([gn_module_monitoring#813](https://github.com/PnX-SI/gn_module_monitoring/pull/813)) (#4583 par @cedricroy)
+  - amélioration des performances des contrôles et de l'insertion de données
+- [Import] Correction d'une erreur 500 lors des contrôles lorsqu'une entité n'est présente sur aucune ligne du fichier (ex. : import Occhab ne contenant que des habitats rattachés à des stations existantes) (#4472 par @jacquesfize)
+
+- [Sécurité] Les routes des médias nécessitent désormais d'être authentifié (#4427 par @jacquesfize)
+- [Sécurité] Les fiches observateur ne sont plus accessibles que pour l'utilisateur connecté (ses propres observations) ; suppression des routes `/users/roles` et de l'identifiant de l'observateur dans les routes `/synthese/observer_*` (#4439, #4440 par @jacquesfize et @Pierre-Narcisi)
+- [Sécurité] Vérification des permissions sur le relevé enregistré (et non sur les données envoyées) lors de la modification d'un relevé Occtax ; le déplacement d'un relevé vers un autre jeu de données nécessite le droit de création dans celui-ci et l'auteur de la saisie ne peut plus être modifié (#4444 par @jacquesfize)
+- [Sécurité] Les rapports UUID et de sensibilité des métadonnées tiennent compte de la portée des permissions de l'utilisateur (#4447 par @jacquesfize)
+- [Sécurité] Renforcement des contrôles de permissions des métadonnées : les routes d'ouverture (`/acquisition_framework/open/<id>`) et de dépôt (`/acquisition_framework/publish/<id>`) d'un cadre d'acquisition passent en méthode POST (#4448 par @jacquesfize)
+- [Sécurité] Les informations personnelles des utilisateurs (email, identifiant, etc.) ne sont plus renvoyées par les API qui n'en ont pas besoin (utilisation de `UserSafeSchema`) (#4448 par @jacquesfize et @christophe-ramet)
+- [Sécurité] Rétablissement de la route `/users/role/<id_role>`, désormais réservée aux utilisateurs authentifiés et ne renvoyant que les informations non sensibles (#4465 par @jacquesfize)
+- [Synthèse] Suppression de la route inutilisée `/synthese/observation_count_per_column/<column>` (#4446 par @jacquesfize)
+- [Synthèse] Correction du filtre géographique (zonages) et de celui des permissions, appliqués via une sous-requête au lieu d'une jointure (#4322, #4368, #4210 par @Pierre-Narcisi, #4369 par @IdrissaD)
+- [Synthèse] Correction de l'affichage de la liste des discussions et signalements d'une observation (par @jacquesfize)
+- [Synthèse] Modification de l'infobulle du bouton d'information de la liste des observations (#4467 par @jacquesfize)
+- [Occtax] Le composant de saisie des individus d'un dénombrement n'est affiché que si le module Occtax gère les individus, ce qui évite une erreur HTTP (#4394 par @jacquesfize)
+- [Occtax] Le contrôle des profils de taxons est désactivé lorsque l'altitude n'est pas renseignée ; tri par défaut de la liste des taxons saisis (#4467 par @jacquesfize)
+- [Validation] Correction du chemin vers le composant `WarningHiddenObservations` dans la popup de validation (#4496 par @PaulLabruyere)
+- [Métadonnées] Correction du rafraîchissement des filtres de la liste des métadonnées (#4467 par @jacquesfize)
+- [Profils] Correction de la route des statistiques d'un module lorsqu'aucune observation n'est présente (#4467 par @jacquesfize)
+- [Import] L'étape de correspondance des nomenclatures est désormais ignorée lorsque `ALLOW_VALUE_MAPPING = false` (et non plus `ALLOW_USER_MAPPING`) ([GINCO-DEPOBIO#691](https://github.com/PnX-SI/GINCO-DEPOBIO/issues/691), #4445 par @christophe-ramet)
+- [Import] Correction du code d'objet du bouton d'import, qui n'était pas générique (#4477 par @jacquesfize)
+- [Authentification] Correction du positionnement du message d'erreur de la page de connexion (#4563 par @jacquesfize)
+- [Formulaires] Correction de la validation des UUID, alignée sur le format accepté par PostgreSQL (#3881, #4434 par @jacquesfize)
+- [Formulaires] Correction de la sélection multiple dans le composant de sélection des zonages et des communes (#4476 par @Pierre-Narcisi)
+- [Formulaires] Correction de l'activation des contrôles et d'incohérences dans les formulaires dynamiques et les champs additionnels (#4487 par @jacquesfize, #4490 par @Pierre-Narcisi)
+- [Interface] Amélioration de l'affichage responsive (hauteur de la barre d'outils et du contenu) et masquage du message d'accessibilité « n résultats disponibles » en bas de page (#4477 par @jacquesfize)
+- [Traductions] Correction de références à des clés de traduction inexistantes dans Occtax et Import (#4515, #4528 par @IdrissaD)
+- [Configuration] Les fichiers TOML sont lus avec `tomli` (`tomllib` à partir de Python 3.15), `toml` tronquant une liste contenant une apostrophe dans une table en ligne (#3081, #4449 par @IdrissaD)
+- [Installation] Correction de la détection de l'absence de la table `gn_commons.t_modules` à l'installation (#4423 par @amandine-sahl)
+
+### 💻 Développement
+
+- [Import] Refactorisation et tests liés à la correspondance des nomenclatures et à l'import d'entités enfants dans des parents existants (#4568 par @jacquesfize)
+- Amélioration du hook pre-commit `prettier` (écriture directe et limitation aux fichiers modifiés) (#4351 par @christophe-ramet) et passage à `black` 26 (#4308 par @christophe-ramet)
+- Suppression des tests de performance `pytest-benchmark`, remplacés par Locust (https://github.com/PnX-SI/geonature_benchmark) (#4319 par @jacquesfize)
+- Suppression du dossier `data/scripts/import_mtd` (#4309 par @christophe-ramet) et du dossier `backend/geonature/tests/data` (par @VincentCauchois)
+- Correction des tests lorsque la configuration contient un préfixe d'URL (#4412 par @bouttier)
+- [Synthèse] Ajout de `id_digitizer` comme synonyme de `id_digitiser` dans le modèle `Synthese` (#4196 par @bouttier)
+- [Docker] Ajout de cibles au `Makefile` pour construire les images Docker (#4371 par @bouttier)
+- [Docker] Ajout d'une étape de développement dans le Dockerfile frontend et corrections diverses (par @bouttier)
+- [Docker] Correction de l'image backend de développement : l'environnement Python est installé dans un venv avec `uv sync` (#4552 par @bouttier)
+- [Docker] Correction de la construction des sous-modules et régénération forcée de l'URL de l'API (#4161, #4151 par @bouttier)
+- [Docker] Prise en charge des variables d'environnement suffixées par `_FILE` dans l'entrypoint du backend, permettant l'usage des secrets Docker (#4386 par @bouttier)
+- [Docker] Ajout de l'exécution de `supergrant` dans l'entrypoint (si `GEONATURE_SUPERGRANT_ARGS` est défini) et création du fichier `/tmp/ready` pour le healthcheck de l'installation de la base de données (#4391 par @bouttier)
+- [Frontend] Passage de Node.js 20 à Node.js 24 (#4374 par @bouttier)
+- [Frontend] Amélioration et correction du composant `pnx-taxa` permettant de sélectionner plusieurs taxons (#4203 par @jpm-cbna)
+- [Frontend] Ajout d'une propriété `placeholder` au composant `pnx-observers` (#4174 par @CynthiaBorotPNV)
+- [Frontend] Ajout d'une option `preserveControls` au composant `pnx-dynamic-form-generator` pour ne supprimer que les contrôles obsolètes lors de la régénération du formulaire (#4514 par @jacquesfize)
+- [Installation] Utilisation de `uv` pour installer l'environnement Python du backend, remplacement des fichiers `setup.py` par des fichiers `pyproject.toml` et réduction des fichiers de requirements à un seul fichier `requirements.in` (#4320 par @jacquesfize)
+- [CI/CD] Suppression de Debian 11 de la CI et correction de l'envoi de la couverture de code vers Codecov (#4185 par @amandine-sahl)
+- [CI/CD] Le workflow de génération du dump du modèle de données ne commite et ne pousse le résultat que lors de la publication d'une release (#4564 par @jacquesfize)
+- [CI/CD] Dependabot : vérification hebdomadaire, regroupement des mises à jour mineures et correctives, et prise en charge des images Docker et des GitHub Actions (#4564 par @jacquesfize)
+- [Documentation] Correction de la syntaxe RST dans la section "Arborescence" de la documentation développeur (#4304 par @raphj) et correction de la compilation de la documentation (#4340 par @jacquesfize)
+- [Documentation] Ajout de la documentation de l'authentification externe (#4393 par @TheoLechemia), accélération de la compilation de la documentation et relégation des résultats de l'API en fin de recherche (par @jacquesfize)
+- [Général] Ajout des traductions manquantes des modèles migrés vers SQLAlchemy 2 (#4321 par @jacquesfize) et compatibilité avec la dernière version de Flask-Admin (par @jacquesfize)
+- [Tests] Suppression des avertissements levés lors de l'exécution des tests (requêtes sans produit cartésien, dates en UTC, séparateur de `version_locations` dans `alembic.ini`) (#4432 par @jacquesfize)
+- [Tests] Suppression des dépendances et du code inutiles dans les migrations de données d'exemple (par @jacquesfize)
+- [Monitoring] Déclaration de la clé étrangère manquante dans le modèle `TBaseVisits` (#4486 par @bouttier)
+- [Docker] Ajout de l'option `--serve-path` à l'image frontend de développement (#4377 par @bouttier)
+- [Docker] La variable `NGINX_LOCATION` de l'image frontend de production est renommée `GEONATURE_FRONTEND_PREFIX` (l'ancien nom reste pris en charge) (#4389 par @bouttier)
+- [Docker] Passage de l'image backend à Python 3.13 (Debian Trixie) (#4437 par @bouttier) et possibilité de lancer manuellement la construction des images (par @christophe-ramet)
+- [Installation] Ajout d'une cible `setup-env` au `Makefile` pour faciliter la mise en place de l'environnement de développement (par @jacquesfize) et limitation de `watchdog` à une version < 7 pour corriger le mode développement (par @jacquesfize)
+- [CI/CD] Ajout d'un workflow testant le script `install_all.sh` sur Debian 12 et 13 (#4418 par @jacquesfize)
+- [Dépendances] Mise à jour de TaxHub (2.5.0), UsersHub-authentification-module (3.3.3), Habref-api-module, RefGeo, Utils-Flask-SQLAlchemy et Utils-Flask-SQLAlchemy-Geo (#4346, #4387, #4433, #4482, #4483, #4498, #4502 par @christophe-ramet, @bouttier, @jacquesfize et @Pierre-Narcisi)
+- Suppression d'un `print` de débogage dans `geonature/utils/module.py` (#4397 par @VincentCauchois)
+
+### ⚠️ Notes de version
+
+- Debian 11 n'est plus supporté. Vérifiez la version de votre serveur pour passer en Debian 12 ou 13.
+- Votre version de Redis doit être supérieur à 7.2 (vérifiable avec la commande `redis-server --version`, [voir documentation officielle](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/))
+- SQLAlchemy a été mis à jour en version 2.0. Si vous utilisez des modules externes spécifiques, vérifiez qu'ils disposent d'une version compatible avec GeoNature 2.18.0 (et donc SQLAlchemy 2.0). C'est le cas pour les modules Dashboard, Monitoring et Export que vous devez donc mettre à jour en même temps que GeoNature.
+- Les paramètres de configuration globaux de GeoNature `IMPLEMENTED_MODULES` et `IMPLEMENTED_OBJECTS` de la section `ADDITIONAL_FIELDS` sont supprimés. Les modules et objets pouvant avoir des champs additionnels sont désormais gérés en base de données avec les champs `support_additional_fields` des tables `gn_commons.t_modules` et `gn_permissions.t_objects` (la migration Alembic gère automatiquement la rétro-compatibilité) (#4306)
+- La valeur par défaut du paramètre `HELP_CONTACT_URL` passe à `#`. Renseignez-le avec l'URL ou l'email de contact de votre structure (ou videz-le) (#4405)
+- Le fichier `logo_sidebar.jpg` devient `logo_sidebar.png`. Si vous aviez surcouché le logo de l'application, renommez (et convertissez) votre fichier `custom/images/logo_sidebar.jpg` en `custom/images/logo_sidebar.png` (#4405)
+- La valeur par défaut du paramètre `AUTO_VALIDATION_CRONTAB` du module Validation passe de `* 1 * * *` à `0 * * * *`. Vérifiez votre configuration si vous l'aviez surcouchée (#4355)
+- La fonction de base de données `gn_commons.is_in_period` est supprimée (#4315)
+- Le champ `utilisateurs.t_roles.active` devient obligatoire : les valeurs `NULL` existantes sont migrées à `false`, ce qui désactive les comptes concernés. Vérifiez avant la mise à jour les utilisateurs dont le champ `active` est vide et passez-le à `true` pour ceux qui doivent pouvoir se connecter ([UsersHub-authentification-module#188](https://github.com/PnX-SI/UsersHub-authentification-module/pull/188))
+- Les routes `/users/roles` et `/synthese/observation_count_per_column/<column>` sont supprimées, les routes `/synthese/observer_{stats,medias,overview}` ne prennent plus d'observateur en paramètre et les routes `/meta/acquisition_framework/{open,publish}/<id>` passent en méthode POST. Si vous les utilisez depuis un module externe ou un outil tiers, adaptez vos appels (#4439, #4446, #4448)
+- Les routes des médias nécessitent désormais d'être authentifié (#4427)
+
 ## 2.17.6 (2026-11-23)
 
 - [Sécurité] Mise à jour de nginx en version 1.31.9 dans l'image Docker de GeoNature (#4558 par @christophe-ramet)
@@ -33,6 +207,7 @@
   - Impossibilité d'importer des données dans des JDD de CA fermés.
 - [Métadonnées] Ajout d'un bouton de création de jeu de données directement depuis la fiche du cadre d'acquisition (#4142 par @jacquesfize)
 - [Métadonnées] La date de création de la source n'est plus affichée (#4096 par @christophe-ramet)
+- [Métadonnées] Ajout de la propriété `TDatasets.nb_observations` qui somme le nombre d'observations et d'habitats saisies dans un JDD (#3958 par @VincentCauchois)
 - [Authentification] Hiérarchisation des fournisseurs d'identité sur la page de connexion. Si un _provider_ est configuré avec `is_secondary=true`, ce dernier sera accessible depuis un bloc déroulant. (#3912 par @IdrissaD)
 - [Authentification] Ajout d'une fonctionnalité d'affichage/masquage du mot de passe dans le formulaire de connexion (#3974 par @jacquesfize)
 - [Authentification] Gestion des erreurs de connexion via les paramètres de requête (#3976 par @edelclaux)
@@ -938,7 +1113,7 @@ Si vous mettez à jour GeoNature :
       AREA_AGGREGATION_ENABLED = true
       AREA_AGGREGATION_TYPE = "M10"
       AREA_AGGREGATION_BY_DEFAULT = false    # affichage groupé par défaut
-      AREA_AGGREGATION_LEGEND_CLASSES = .   # voir fichier de configuration d’exemple
+      # AREA_AGGREGATION_LEGEND_CLASSES : voir fichier de configuration d’exemple
   ```
 - Synthèse : Possibilité de définir des filtres par défaut avec le paramètre `SYNTHESE.DEFAULT_FILTERS` (#2261)
 - Métadonnées : Chargement des jeux de données seulement quand on clique sur un cadre d'acquisition dans la liste des métadonnées, pour améliorer les performances du module, en ne chargeant pas tous les jeux de données par défaut (#2004)
@@ -1323,6 +1498,7 @@ GeoNature :
 ### ⚠️ Notes de version
 
 - **Avant** de mettre à jour GeoNature :
+
   - Mettre à jour les versions de TaxHub (1.10.4) et UsersHub
     (2.3.1), sans la partie migration de la base de données avec
     Alembic (elle sera faite lors de la mise à jour de GeoNature)
@@ -1340,6 +1516,7 @@ GeoNature :
   - Supprimer les paramètres de configuration qui ont disparu s'ils
     sont présents dans votre fichier de configuration
     `geonature_config.toml` :
+
     - `LOCAL_SRID`
     - `CRUVED_SEARCH_WITH_OBSERVER_AS_TXT`
     - `id_area_type_municipality`
@@ -1829,6 +2006,7 @@ dépendances et ses modules principaux est disponible](https://geonature.fr/docu
   anciennes régions (branche Alembic `ref_geo_fr_regions_1970`) --
   l'installation de ces référentiels est automatique avec
   l’installation des règles de sensibilité.
+
   - Si vous possédez déjà le référentiel, vous pouvez l'indiquer à
     Alembic :
 
@@ -1971,6 +2149,7 @@ passage à la version 3 de Marshmallow.
   les schémas `taxonomie` et `utilisateurs`)
 
 - Suppression de `supervisor` :
+
   - Stopper GeoNature : `sudo supervisorctl stop geonature2`
   - Supprimer le fichier de configuration supervisor de GeoNature :
     `sudo rm /etc/supervisor/conf.d/geonature-service.conf`
@@ -1982,6 +2161,7 @@ passage à la version 3 de Marshmallow.
   (<http://docs.geonature.fr/installation-standalone.html#mise-a-jour-de-l-application>)
 
 - Passage à `systemd` :
+
   - Copier le fichier `install/assets/geonature.service` dans
     `/etc/systemd/system/`
   - Éditer `/etc/systemd/system/geonature.service` et remplacer les
@@ -2019,6 +2199,7 @@ passage à la version 3 de Marshmallow.
   configuration : `sudo systemctl reload apache2`
 
 - Passage à Alembic :
+
   - S'assurer d'avoir une base de données de GeoNature en version
     2.7.5
   - Si vous avez UsersHub installé, ajoutez dans votre configuration
@@ -2686,7 +2867,7 @@ Si vous mettez à jour GeoNature :
   évolution de mise en cohérence puisque les modules héritaient déjà
   des permissions de GeoNature, mais pas leurs objets. Si vous avez
   défini des permissions particulières aux niveaux des objets,
-  vérifier leur cohérence avec le nouveau fonctionnement. NB : si vous
+  leur cohérence avec le nouveau fonctionnement. NB : si vous
   aviez mis des droits R=0 pour un groupe au module ’ADMIN’, les
   utilisateurs de ce groupe ne pourront pas accéder aux sous-modules
   ’permissions’ et ’nomenclatures’.
@@ -2920,7 +3101,7 @@ Si vous mettez à jour GeoNature :
   script SQL de mise à jour de la BDD de GeoNature pour s’adapter aux
   évolutions du standard Occtax en version 2.0.0. Révisez
   éventuellement ces vues avant et/ou après la mise à jour. Le script
-  SQL de mise à jour vérifiera aussi si vous avez d’autres vues (dans
+  SQL de mise à jour a aussi si vous avez d’autres vues (dans
   le module Export notamment) qui utilisent le champs
   `id_nomenclature_obs_technique` qui doit être renommé et
   l’indiquera dès le début de l’exécution du script, en l’arrêtant
@@ -2988,7 +3169,7 @@ Si vous mettez à jour GeoNature :
 - Vous pouvez alors lancer le script d’insertion des départements de
   France métropole dans le réferentiel géographique (optionnel) :
   <https://github.com/PnX-SI/GeoNature/blob/master/data/migrations/2.4.0to2.4.1_insert_departments.sh>.
-  Vérifier le déroulement de l’import dans le fichier
+  le déroulement de l’import dans le fichier
   `var/log/insert_departements.log`
 
 ## 2.4.0 - Fiches de métadonnées (2020-06-22)
@@ -3382,7 +3563,7 @@ version. Compatibilité dans la 2.3.1.
   ./2.2.1to2.3.0.sh
   ```
 
-Vérifier que la migration s’est bien déroulée dans le fichier
+que la migration s’est bien déroulée dans le fichier
 `var/log/2.2.1to2.3.0.log`.
 
 - Lancer le script SQL de mise à jour de la BDD de GeoNature

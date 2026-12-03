@@ -13,7 +13,6 @@ from sqlalchemy.sql import table, column
 from sqlalchemy.dialects.postgresql import JSON
 from sqlalchemy.ext.mutable import MutableDict
 
-
 # revision identifiers, used by Alembic.
 revision = "650f1d749b3b"
 down_revision = "bd73fa82a3f4"
@@ -22,7 +21,7 @@ depends_on = "e43b01a18850"
 
 
 def get_models(conn):
-    metadata = sa.MetaData(bind=conn)
+    metadata = sa.MetaData()
     MappingTemplate = sa.Table("t_mappings", metadata, schema="gn_imports", autoload_with=conn)
     FieldMapping = sa.Table("t_fieldmappings", metadata, schema="gn_imports", autoload_with=conn)
     return MappingTemplate, FieldMapping

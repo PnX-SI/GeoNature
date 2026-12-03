@@ -1,7 +1,97 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geonature"
+description = "Application de saisie et de synthèse des observations faune et flore"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Parcs nationaux des Écrins et des Cévennes", email = "geonature@ecrins-parcnational.fr" },
+]
+urls = { Homepage = "https://github.com/PnX-SI/GeoNature/" }
+classifiers = [
+  "Framework :: Flask",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+dynamic = ["version", "dependencies"]
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+
+[project.scripts]
+geonature = "geonature.core.command:main"
+
+[tool.setuptools]
+package-dir = { "" = "backend" }
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["geonature*"]
+
+[tool.setuptools.package-data]
+geonature = ["**/templates/**/*.html"]
+"geonature.tests" = ["data/*.sql"]
+"geonature.migrations" = ["alembic.ini", "script.py.mako", "data/**/*.sql"]
+
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
+dependencies = { file = "backend/requirements.in" }
+
+# usershub is not on PyPI: pin the version resolved for the `tests` extra when the
+# UsersHub submodule (uv workspace) is not used.
+[tool.uv]
+override-dependencies = [
+  "usershub @ git+https://github.com/PnX-SI/UsersHub@2.4.8"
+]
+
+[tool.uv.workspace]
+members = [
+  "backend/dependencies/UsersHub-authentification-module",
+  "backend/dependencies/Nomenclature-api-module",
+  "backend/dependencies/Habref-api-module",
+  "backend/dependencies/Utils-Flask-SQLAlchemy",
+  "backend/dependencies/TaxHub",
+  "backend/dependencies/Utils-Flask-SQLAlchemy-Geo",
+  "backend/dependencies/RefGeo",
+  "backend/dependencies/UsersHub",
+]
+exclude = ["backend/dependencies/*/dependencies/*"]
+
+[tool.uv.sources]
+pypnusershub = { workspace = true }
+pypnnomenclature = { workspace = true }
+pypn_habref_api = { workspace = true }
+utils-flask-sqlalchemy-geo = { workspace = true }
+utils-flask-sqlalchemy = { workspace = true }
+taxhub = { workspace = true }
+pypn-ref-geo = { workspace = true }
+usershub = { workspace = true }
+
+[project.optional-dependencies]
+tests = [
+  # UsersHub Alembic revisions (`utilisateurs` schema) for the test database. Not a production
+  # dependency: in production, GeoNature uses the revisions of the deployed UsersHub application
+  # through [ALEMBIC] VERSION_LOCATIONS (see install/install_all/install_all.sh), so that they
+  # always match the UsersHub version actually running.
+  "usershub",
+  "pytest",
+  "pytest-flask",
+  "pytest-benchmark",
+  "pytest-cov",
+  "jsonschema",
+]
+dev = ["pre-commit", "watchdog<7"]
+doc = ["sphinx", "furo", "myst-parser", "sphinx-autoapi", "sphinx-copybutton"]
+lint = ["black>=26.1.0"]
+
 [tool.pytest.ini_options]
 minversion = "6.0"
 testpaths = ["backend/geonature/tests/"]
-addopts = "--benchmark-skip"
 
 [tool.coverage.run]
 source = [

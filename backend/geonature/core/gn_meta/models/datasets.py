@@ -1,18 +1,20 @@
 import datetime
+from typing import Any, Optional
 
 from flask import g
 import sqlalchemy as sa
-from sqlalchemy import ForeignKey, or_, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, Unicode, or_, func
 from sqlalchemy.sql import select, func
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB, UUID as UUIDType
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.schema import FetchedValue
+from utils_flask_sqla.fulltext import fts_document, fts_query, ts_rank
 from utils_flask_sqla.models import qfilter
 import marshmallow as ma
 
 from pypnnomenclature.models import TNomenclatures
-from pypnusershub.db.models import User
+from pypnusershub.db.models import User, Organisme
 from utils_flask_sqla.serializers import serializable
 
 from geonature.utils.env import DB, db
@@ -28,10 +30,12 @@ class TDatasets(db.Model):
     __tablename__ = "t_datasets"
     __table_args__ = {"schema": "gn_meta"}
 
-    id_dataset = DB.Column(DB.Integer, primary_key=True)
-    unique_dataset_id = DB.Column(UUIDType(as_uuid=True), default=select(func.uuid_generate_v4()))
-    id_acquisition_framework = DB.Column(
-        DB.Integer,
+    id_dataset: Mapped[int] = mapped_column(Integer, primary_key=True)
+    unique_dataset_id: Mapped[Any] = mapped_column(
+        UUIDType(as_uuid=True), default=select(func.uuid_generate_v4())
+    )
+    id_acquisition_framework: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("gn_meta.t_acquisition_frameworks.id_acquisition_framework"),
     )
     acquisition_framework = DB.relationship(
@@ -39,51 +43,50 @@ class TDatasets(db.Model):
         back_populates="datasets",
         #   lazy="joined"
     )  # join AF as required for permissions checks
-    dataset_name = DB.Column(DB.Unicode)
-    dataset_shortname = DB.Column(DB.Unicode)
-    dataset_desc = DB.Column(DB.Unicode)
-    id_nomenclature_data_type = DB.Column(
-        DB.Integer,
+    dataset_name: Mapped[str] = mapped_column(Unicode)
+    dataset_shortname: Mapped[str] = mapped_column(Unicode)
+    dataset_desc: Mapped[str] = mapped_column(Unicode)
+    id_nomenclature_data_type: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("DATA_TYP"),
     )
-    keywords = DB.Column(DB.Unicode)
-    marine_domain = DB.Column(DB.Boolean)
-    terrestrial_domain = DB.Column(DB.Boolean)
-    id_nomenclature_dataset_objectif = DB.Column(
-        DB.Integer,
-        ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
-        default=lambda: TNomenclatures.get_default_nomenclature("JDD_OBJECTIFS"),
-    )
-    bbox_west = DB.Column(DB.Float)
-    bbox_east = DB.Column(DB.Float)
-    bbox_south = DB.Column(DB.Float)
-    bbox_north = DB.Column(DB.Float)
-    id_nomenclature_collecting_method = DB.Column(
-        DB.Integer,
+    keywords: Mapped[Optional[str]] = mapped_column(Unicode)
+    marine_domain: Mapped[bool] = mapped_column(Boolean)
+    terrestrial_domain: Mapped[bool] = mapped_column(Boolean)
+    bbox_west: Mapped[Optional[float]] = mapped_column(Float)
+    bbox_east: Mapped[Optional[float]] = mapped_column(Float)
+    bbox_south: Mapped[Optional[float]] = mapped_column(Float)
+    bbox_north: Mapped[Optional[float]] = mapped_column(Float)
+    id_nomenclature_collecting_method: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("METHO_RECUEIL"),
     )
-    id_nomenclature_data_origin = DB.Column(
-        DB.Integer,
+    id_nomenclature_data_origin: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("DS_PUBLIQUE"),
     )
-    id_nomenclature_source_status = DB.Column(
-        DB.Integer,
+    id_nomenclature_source_status: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("STATUT_SOURCE"),
     )
-    id_nomenclature_resource_type = DB.Column(
-        DB.Integer,
+    id_nomenclature_resource_type: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("RESOURCE_TYP"),
     )
-    meta_create_date = DB.Column(DB.DateTime, server_default=FetchedValue())
-    meta_update_date = DB.Column(DB.DateTime, server_default=FetchedValue())
-    active = DB.Column(DB.Boolean, default=True)
-    validable = DB.Column(DB.Boolean, server_default=FetchedValue())
-    id_digitizer = DB.Column(DB.Integer, ForeignKey(User.id_role))
+    meta_create_date: Mapped[datetime.datetime] = mapped_column(
+        DateTime, server_default=FetchedValue()
+    )
+    meta_update_date: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime, server_default=FetchedValue()
+    )
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    validable: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=FetchedValue())
+    id_digitizer: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey(User.id_role))
     digitizer = DB.relationship(
         User,
         # lazy="joined",
@@ -93,18 +96,14 @@ class TDatasets(db.Model):
         # lazy="joined",
         overlaps="digitizer",
     )  # overlaps as alias of digitizer
-    id_taxa_list = DB.Column(DB.Integer)
+    id_taxa_list: Mapped[Optional[int]] = mapped_column(Integer)
     modules = DB.relationship("TModules", secondary=cor_module_dataset, backref="datasets")
 
-    additional_data = db.Column(JSONB, nullable=True, server_default="{}")
+    additional_data: Mapped[Optional[Any]] = mapped_column(JSONB, server_default="{}")
 
     nomenclature_data_type = DB.relationship(
         TNomenclatures,
         foreign_keys=[id_nomenclature_data_type],
-    )
-    nomenclature_dataset_objectif = DB.relationship(
-        TNomenclatures,
-        foreign_keys=[id_nomenclature_dataset_objectif],
     )
     nomenclature_collecting_method = DB.relationship(
         TNomenclatures,
@@ -121,6 +120,13 @@ class TDatasets(db.Model):
     nomenclature_resource_type = DB.relationship(
         TNomenclatures,
         foreign_keys=[id_nomenclature_resource_type],
+    )
+
+    cor_objectifs = DB.relationship(
+        TNomenclatures,
+        secondary=cor_dataset_objectif,
+        # TODO: check what is the use of the following / no reference to "objectif_dataset" needed elsewhere
+        backref=DB.backref("objectif_dataset"),
     )
 
     cor_territories = DB.relationship(
@@ -263,14 +269,20 @@ class TDatasets(db.Model):
         if name:
             query = query.where(cls.dataset_name.ilike(f"%{name}%"))
 
+        create_date = sa.cast(cls.meta_create_date, sa.DATE)
         date = params.get("date")
         if date:
-            query = query.where(sa.cast(cls.meta_create_date, sa.DATE) == date)
+            query = query.where(create_date == date)
+        if params.get("date_min"):
+            query = query.where(create_date >= params["date_min"])
+        if params.get("date_max"):
+            query = query.where(create_date <= params["date_max"])
 
         actors = []
         person = params.get("person")
         if person:
             actors.append(cls.cor_dataset_actor.any(CorDatasetActor.id_role == person))
+            actors.append(cls.id_digitizer == person)
         organism = params.get("organism")
         if organism:
             actors.append(cls.cor_dataset_actor.any(CorDatasetActor.id_organism == organism))
@@ -283,54 +295,53 @@ class TDatasets(db.Model):
 
         search = params.get("search")
         if search:
-            search = search.strip()
-            # Where clauses to include other matching possibilities (id, uuid)
-            where_clauses = []
-            if search.isdigit():  # ID AF match
-                where_clauses.append(cls.id_dataset == int(search))
-
-            if len(search) >= MIN_LENGTH_UUID_OR_DATE_SEARCH_STRING:  # UUID match
-                where_clauses.append(sa.cast(cls.unique_dataset_id, sa.String).ilike(f"{search}%"))
-
-            # if name search include acquisition framework
-            if _af_search:
-                where_clauses.append(
-                    cls.acquisition_framework.has(
-                        TAcquisitionFramework.filter_by_params(
-                            {"search": search},
-                            _ds_search=False,
-                        ).whereclause
-                    ),
-                )
-
-            # Dataset name matching
-            search_words_dataset_cte = select(
-                func.unnest(func.string_to_array(search, " ")).label("word")
-            ).cte("search_words_dataset_cte")
-            matched_words_dataset_cte = (
-                select(
-                    cls.id_dataset,
-                    func.count().label("match_count"),
-                )
-                .join(
-                    search_words_dataset_cte,
-                    sa.or_(
-                        cls.dataset_name.ilike(
-                            func.concat("%", search_words_dataset_cte.c.word, "%")
-                        ),
-                        *where_clauses,
-                    ),
-                )
-                .group_by(
-                    cls.id_dataset,
-                )
-            ).cte("matched_words_dataset_cte")
-
-            query = query.where(cls.id_dataset == matched_words_dataset_cte.c.id_dataset).order_by(
-                matched_words_dataset_cte.c.match_count.desc()
-            )
+            query = cls._filter_by_search(search.strip(), query=query, af_search=_af_search)
 
         return query
+
+    @classmethod
+    def _filter_by_search(cls, search, *, query, af_search):
+        """Full text search on the name, description, keywords, digitizer and actors, plus the
+        beginning of the UUID. Results are ordered by relevance."""
+        from .aframework import TAcquisitionFramework
+
+        tsquery = fts_query(search)
+        if tsquery is None:
+            return query
+        document = fts_document(
+            cls.dataset_name,
+            cls.dataset_shortname,
+            cls.dataset_desc,
+            cls.keywords,
+        )
+        matches = [
+            document.op("@@")(tsquery),
+            cls.digitizer.has(fts_document(User.nom_complet).op("@@")(tsquery)),
+            cls.cor_dataset_actor.any(
+                sa.or_(
+                    CorDatasetActor.organism.has(
+                        fts_document(Organisme.nom_organisme).op("@@")(tsquery)
+                    ),
+                    CorDatasetActor.role.has(fts_document(User.nom_complet).op("@@")(tsquery)),
+                )
+            ),
+        ]
+        # the beginning of the UUID, as typed: as words, its groups would match any prefix
+        matches.append(
+            func.lower(sa.cast(cls.unique_dataset_id, sa.String)).startswith(
+                search.lower(), autoescape=True
+            )
+        )
+        # the acquisition framework of the dataset can match too
+        if af_search:
+            matches.append(
+                cls.acquisition_framework.has(
+                    TAcquisitionFramework.filter_by_params(
+                        {"search": search}, _ds_search=False
+                    ).whereclause
+                )
+            )
+        return query.where(sa.or_(*matches)).order_by(ts_rank(document, tsquery).desc())
 
     @qfilter(query=True)
     def filter_by_readable(cls, query, user=None):
@@ -375,9 +386,7 @@ class TDatasets(db.Model):
 
         from geonature.utils.module import is_module_installed
 
-        is_module_OCCHAB_installed = is_module_installed(
-            "gn_module_occhab", check_if_all_revisions_have_been_applied=False
-        )
+        is_module_OCCHAB_installed = is_module_installed("gn_module_occhab")
         if is_module_OCCHAB_installed:
             from gn_module_occhab.models import OccurenceHabitat, Station
 

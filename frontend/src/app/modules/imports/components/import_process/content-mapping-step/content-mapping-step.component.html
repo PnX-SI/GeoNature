@@ -145,7 +145,7 @@
             *ngIf="mappedFields.size == 0"
             class="alert alert-danger"
           >
-            {{ 'Import.ContentMapping.Messsages.NoNomenclatureValueCouldBeMapped' | translate }}
+            {{ 'Import.ContentMapping.Messages.NoNomenclatureValueCouldBeMapped' | translate }}
           </div>
         </div>
         <div
@@ -230,12 +230,17 @@
                 >
                   <i
                     *ngIf="value == null || value == ''"
-                    matTooltip="Nomenclature à utiliser pour les cellules sans valeur (N/A, null)"
+                    matTooltip="{{
+                      (isNoValueAllowed(value)
+                        ? 'Import.ContentMapping.EmptyValueNoValueTooltip'
+                        : 'Import.ContentMapping.EmptyValueTooltip'
+                      ) | translate
+                    }}"
                     matTooltipClass="custom-tooltip"
                     class="fa fa-info-circle mr-1"
                     aria-hidden="true"
                   ></i>
-                  {{ value || 'Valeur vide' }} :
+                  {{ value || ('Import.ContentMapping.EmptyValue' | translate) }} :
                 </label>
                 <div class="col-sm-8">
                   <select
@@ -247,6 +252,14 @@
                     [attr.data-qa]="'import-contentmapping-theme-' + targetField.key"
                   >
                     <option [ngValue]="null"></option>
+                    <option
+                      *ngIf="isNoValueAllowed(value)"
+                      [ngValue]="noValueOption"
+                      class="font-italic"
+                      data-qa="import-contentmapping-no-value-option"
+                    >
+                      {{ 'Import.ContentMapping.NoValue' | translate }}
+                    </option>
                     <option
                       *ngFor="let nomenclature of targetField.value.nomenclatures"
                       [ngValue]="nomenclature"

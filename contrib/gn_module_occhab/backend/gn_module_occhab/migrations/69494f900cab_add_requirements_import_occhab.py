@@ -9,7 +9,6 @@ Create Date: 2024-06-19 14:54:51.374462
 from alembic import op
 import sqlalchemy as sa
 
-
 # revision identifiers, used by Alembic.
 revision = "69494f900cab"
 down_revision = "295861464d84"
@@ -19,11 +18,11 @@ depends_on = None
 
 def upgrade():
     conn = op.get_bind()
-    meta = sa.MetaData(bind=conn)
+    meta = sa.MetaData()
     destination = sa.Table("bib_destinations", meta, autoload_with=conn, schema="gn_imports")
     id_dest_occhab = (
         op.get_bind()
-        .execute(sa.select([destination.c.id_destination]).where(destination.c.code == "occhab"))
+        .execute(sa.select(destination.c.id_destination).where(destination.c.code == "occhab"))
         .scalar()
     )
     field = sa.Table("bib_fields", meta, autoload_with=conn, schema="gn_imports")
@@ -55,11 +54,11 @@ def upgrade():
 
 def downgrade():
     conn = op.get_bind()
-    meta = sa.MetaData(bind=conn)
+    meta = sa.MetaData()
     destination = sa.Table("bib_destinations", meta, autoload_with=conn, schema="gn_imports")
     id_dest_occhab = (
         op.get_bind()
-        .execute(sa.select([destination.c.id_destination]).where(destination.c.code == "occhab"))
+        .execute(sa.select(destination.c.id_destination).where(destination.c.code == "occhab"))
         .scalar()
     )
     field = sa.Table("bib_fields", meta, autoload_with=conn, schema="gn_imports")

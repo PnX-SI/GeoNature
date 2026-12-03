@@ -301,10 +301,39 @@ export class MapService {
     });
   }
 
-  loadGeometryReleve(data, isDraggable) {
-    const coordinates = data.geometry.coordinates;
+  /**
+   * Convert a GeoJSON geometry into the corresponding Leaflet layer, using
+   * L.GeoJSON.coordsToLatLngs for the coordinates -> LatLng conversion (so Multi*
+   * variants of LineString/Polygon are supported the same way as simple ones).
+   * The Point marker built here is a sane default (non-draggable, GeoNature icon);
+   * callers needing custom marker behavior (draggable, popups, specific zoom handling, ...)
+   * are free to build/configure their own marker instead of using this default.
+   * @returns the created layer, or null if the geometry type isn't supported
+   */
+  geometryToLayer(geometry: any, isDraggable = false): L.Layer | null {
+    if (geometry.type === 'Point') {
+      return this.createMarker(geometry.coordinates[0], geometry.coordinates[1], isDraggable);
+    }
+    if (geometry.type === 'LineString' || geometry.type === 'MultiLineString') {
+      const latLngs = L.GeoJSON.coordsToLatLngs(
+        geometry.coordinates,
+        geometry.type === 'LineString' ? 0 : 1
+      );
+      return L.polyline(latLngs);
+    }
+    if (geometry.type === 'Polygon' || geometry.type === 'MultiPolygon') {
+      const latLngs = L.GeoJSON.coordsToLatLngs(
+        geometry.coordinates,
+        geometry.type === 'Polygon' ? 1 : 2
+      );
+      return L.polygon(latLngs);
+    }
+    return null;
+  }
+
+  loadGeometryOnMap(data, isDraggable) {
     if (data.geometry.type === 'Point') {
-      this.marker = this.createMarker(coordinates[0], coordinates[1], isDraggable);
+      this.marker = this.geometryToLayer(data.geometry, isDraggable) as L.Marker;
       // send observable
       let markerCoord = this.marker.getLatLng();
       let geojson = {
@@ -328,22 +357,16 @@ export class MapService {
       // zoom to the layer
       this.map.setView(this.marker.getLatLng(), 15);
     } else {
-      let layer;
-      if (data.geometry.type === 'LineString') {
-        const myLatLong = coordinates.map((point) => {
-          return L.latLng(point[1], point[0]);
-        });
-        layer = L.polyline(myLatLong);
-        this.leafletDrawFeatureGroup.addLayer(layer);
+      const layer = this.geometryToLayer(data.geometry);
+      if (!layer) {
+        this._commonService.translateToaster(
+          'error',
+          `Le type de géométrie "${data.geometry.type}" n'est pas supporté.`
+        );
+        return;
       }
-      if (data.geometry.type === 'Polygon') {
-        const myLatLong = coordinates[0].map((point) => {
-          return L.latLng(point[1], point[0]);
-        });
-        layer = L.polygon(myLatLong);
-        this.leafletDrawFeatureGroup.addLayer(layer);
-      }
-      this.map.fitBounds(layer.getBounds());
+      this.leafletDrawFeatureGroup.addLayer(layer);
+      this.map.fitBounds((layer as L.Polyline | L.Polygon).getBounds());
       // disable point event on the map
       this.setEditingMarker(false);
       // send observable
@@ -384,23 +407,34 @@ export class MapService {
    * @param stroke string
    * @returns
    */
-  getLegendBox({ title, fillColor, fillOpacity, color, weight, legendUrl }) {
-    let padding = 'padding-left:10px';
+  getLegendBox({ title, fill, fillColor, fillOpacity, color, weight, dashArray, legendUrl }) {
+    const label = `<span data-qa="title-overlay">${title}</span>`;
     if (!fillColor && !color && !legendUrl) {
-      return title;
+      return label;
     }
     if (legendUrl) {
-      return `<span class="title-overlay" >${title}</span> </br> <img style="${padding}" src="${legendUrl}">`;
+      // Boxed below the label: a GetLegendGraphic image carries its own class labels.
+      // Drop the box with the img if the server has no legend.
+      const box =
+        'display:block;width:fit-content;margin:3px 0 3px 20px;padding:3px;' +
+        'border:1px solid #ccc;border-radius:3px';
+      return `${label}<span style="${box}"><img src="${legendUrl}" alt="" style="max-width:100%;display:block" onerror="this.parentNode.remove()"></span>`;
     }
     fillColor = fillColor || 'rgba(255,255,255)';
-    fillOpacity = fillOpacity || 1;
+    // `fill: false` and `fillOpacity: 0` both mean "outline only" — keep them, hence ??
+    fillOpacity = fill === false ? 0 : (fillOpacity ?? 1);
     color = color || 'grey';
-    weight = weight + 2 || 3;
+    // Cap the stroke width in the legend
+    weight = Math.min(weight || 1, 4);
 
-    let svgSquare = `<svg width="16" height="16">
-      <rect width="300" height="100" style="fill:${fillColor};fill-opacity:${fillOpacity};stroke-width:${weight};stroke:${color}" />
+    // Stroke and fill should appear in the 16x16 square
+    const inset = weight / 2;
+    const side = 16 - weight;
+    let svgSquare = `<svg width="16" height="16" style="vertical-align:middle;margin-right:6px">
+      <rect x="${inset}" y="${inset}" width="${side}" height="${side}" stroke-dasharray="${dashArray || 'none'}"
+        style="fill:${fillColor};fill-opacity:${fillOpacity};stroke-width:${weight};stroke:${color}" />
     </svg>`;
-    return `<span data-qa="title-overlay">${title}</span> <br/> <span style="${padding}">${svgSquare}</span>`;
+    return `${svgSquare}${label}`;
   }
 
   /**
@@ -409,7 +443,7 @@ export class MapService {
    */
   createOverLayers(map) {
     const OVERLAYERS = JSON.parse(JSON.stringify(this.config.MAPCONFIG.REF_LAYERS));
-    const overlaysLayers = {};
+    const overlaysLayers: { [legend: string]: any } = {};
     OVERLAYERS.map((lyr) => [lyr, this.getLayerCreator(lyr.type)(lyr)])
       .filter((l) => l[1])
       .forEach((lyr) => {

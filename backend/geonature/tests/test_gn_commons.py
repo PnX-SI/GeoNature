@@ -1,5 +1,6 @@
 from pathlib import Path
 import tempfile
+from unittest.mock import patch, MagicMock
 
 import pytest
 import json
@@ -21,9 +22,11 @@ from geonature.core.gn_permissions.models import PermObject
 from geonature.utils.env import db
 from geonature.utils.errors import GeoNatureError
 from geonature.core.gn_commons.schemas import CastableField
+from geonature.tests.fixtures import fake_smtp
+from geonature.utils.config import config
 
-from .fixtures import *
 from .utils import set_logged_user
+from ..utils.utilsmails import send_mail
 
 
 class DummySchema(Schema):
@@ -55,12 +58,16 @@ def additional_field(app, datasets):
         field_values=[100, 200, 300],
         default_value="100",
         id_widget=1,
-        modules=[module],
-        objects=[obj],
-        datasets=datasets,
     )
     with db.session.begin_nested():
+        # Add before assigning relationships to already-persistent objects:
+        # SQLAlchemy 2.0 removed cascade_backrefs, so a transient object is no
+        # longer auto-added to the session as a side effect of being appended
+        # to a persistent object's relationship collection.
         db.session.add(additional_field)
+        additional_field.modules = [module]
+        additional_field.objects = [obj]
+        additional_field.datasets = datasets
     return additional_field
 
 
@@ -99,9 +106,15 @@ def media_repository(medium):
     return TMediaRepository(id_media=medium.id_media)
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 class TestMedia:
-    def test_get_medias(self, medium):
+    def test_get_medias(self, medium, users):
+        response = self.client.get(
+            url_for("gn_commons.get_medias", uuid_attached_row=str(medium.uuid_attached_row))
+        )
+        assert response.status_code == Unauthorized.code
+
+        set_logged_user(self.client, users["user"])
         response = self.client.get(
             url_for("gn_commons.get_medias", uuid_attached_row=str(medium.uuid_attached_row))
         )
@@ -109,7 +122,11 @@ class TestMedia:
         assert response.status_code == 200
         assert response.json[0]["id_media"] == medium.id_media
 
-    def test_get_media(self, medium):
+    def test_get_media(self, medium, users):
+        response = self.client.get(url_for("gn_commons.get_media", id_media=medium.id_media))
+        assert response.status_code == Unauthorized.code
+
+        set_logged_user(self.client, users["user"])
         response = self.client.get(url_for("gn_commons.get_media", id_media=medium.id_media))
 
         assert response.status_code == 200
@@ -122,9 +139,13 @@ class TestMedia:
 
         assert response.status_code == 404
 
-    def test_delete_media(self, app, medium):
+    def test_delete_media(self, app, medium, users):
         id_media = int(medium.id_media)
 
+        response = self.client.delete(url_for("gn_commons.delete_media", id_media=id_media))
+        assert response.status_code == Unauthorized.code
+
+        set_logged_user(self.client, users["user"])
         response = self.client.delete(url_for("gn_commons.delete_media", id_media=id_media))
 
         assert response.status_code == 200
@@ -134,7 +155,7 @@ class TestMedia:
         media_path = medium.base_dir() / medium.media_path
         media_path.rename(media_path.parent / media_path.name[len("deleted_") :])
 
-    def test_create_media(self, medium):
+    def test_create_media(self, medium, users):
         title_fr = "test_test"
         image = Image.new("RGBA", size=(1, 1), color=(155, 0, 0))
         with tempfile.NamedTemporaryFile() as f:
@@ -145,6 +166,11 @@ class TestMedia:
                 "id_nomenclature_media_type": medium.id_nomenclature_media_type,
                 "id_table_location": medium.id_table_location,
             }
+            response = self.client.post(url_for("gn_commons.insert_or_update_media"), json=payload)
+            assert response.status_code == Unauthorized.code
+
+            set_logged_user(self.client, users["user"])
+
             # Test route with JSON Data
             response = self.client.post(url_for("gn_commons.insert_or_update_media"), json=payload)
 
@@ -173,7 +199,7 @@ class TestMedia:
             # assert response.status_code == 200
             # assert response.json["title_fr"] == title_fr
 
-    def test_update_media(self, medium):
+    def test_update_media(self, medium, users):
         title_fr = "New title"
         author = "New author"
         payload = {
@@ -186,12 +212,18 @@ class TestMedia:
         response = self.client.put(
             url_for("gn_commons.delete_media", id_media=medium.id_media), json=payload
         )
+        assert response.status_code == Unauthorized.code
+
+        set_logged_user(self.client, users["user"])
+        response = self.client.put(
+            url_for("gn_commons.delete_media", id_media=medium.id_media), json=payload
+        )
         assert response.status_code == 200
         resp_json = response.json
         assert resp_json["title_fr"] == title_fr
         assert resp_json["author"] == author
 
-    def test_update_media_error(self, medium):
+    def test_update_media_error(self, medium, users):
         payload = {
             "media_path": "",
         }
@@ -199,10 +231,22 @@ class TestMedia:
         response = self.client.put(
             url_for("gn_commons.delete_media", id_media=medium.id_media), json=payload
         )
+        assert response.status_code == Unauthorized.code
+
+        set_logged_user(self.client, users["user"])
+        response = self.client.put(
+            url_for("gn_commons.delete_media", id_media=medium.id_media), json=payload
+        )
         # FIXME: should not return 500
         assert response.status_code == 500
 
-    def test_get_media_thumb(self, medium):
+    def test_get_media_thumb(self, medium, users):
+        response = self.client.get(
+            url_for("gn_commons.get_media_thumb", id_media=medium.id_media, size=300)
+        )
+        assert response.status_code == Unauthorized.code
+
+        set_logged_user(self.client, users["user"])
         response = self.client.get(
             url_for("gn_commons.get_media_thumb", id_media=medium.id_media, size=300)
         )
@@ -210,7 +254,13 @@ class TestMedia:
         # Redirection
         assert response.status_code == 302
 
-    def test_get_media_thumb_not_found(self, nonexistent_media):
+    def test_get_media_thumb_not_found(self, nonexistent_media, users):
+        response = self.client.get(
+            url_for("gn_commons.get_media_thumb", id_media=nonexistent_media, size=300)
+        )
+        assert response.status_code == Unauthorized.code
+
+        set_logged_user(self.client, users["user"])
         response = self.client.get(
             url_for("gn_commons.get_media_thumb", id_media=nonexistent_media, size=300)
         )
@@ -219,7 +269,7 @@ class TestMedia:
         assert response.json["description"] == "Media introuvable"
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 class TestTMediaRepository:
     def test__init__(self, medium, media_repository):
         assert media_repository.media.id_media == medium.id_media
@@ -374,8 +424,8 @@ class TestTMediaRepositoryHeader:
         assert not test
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
-class TestCommons:
+@pytest.mark.usefixtures("client_class")
+class TestModules:
     def test_list_modules(self, users):
         response = self.client.get(url_for("gn_commons.list_modules", exclude="GEONATURE"))
         assert response.status_code == Unauthorized.code
@@ -415,6 +465,15 @@ class TestCommons:
         assert response.status_code == 200
         assert response.json["module_code"] == module_code
 
+    def test_get_module_not_found(self):
+        response = self.client.get(
+            url_for("gn_commons.get_module", module_code="NOT_A_REAL_MODULE_CODE")
+        )
+        assert response.status_code == 404
+
+
+@pytest.mark.usefixtures("client_class")
+class TestParameters:
     def test_get_parameters_list(self, parameter):
         response = self.client.get(url_for("gn_commons.get_parameters_list"))
 
@@ -430,6 +489,15 @@ class TestCommons:
         assert response.status_code == 200
         assert response.json[0]["id_parameter"] == parameter.id_parameter
 
+    def test_get_parameter_not_found(self):
+        response = self.client.get(
+            url_for("gn_commons.get_one_parameter", param_name="NOT_A_REAL_PARAM")
+        )
+        assert response.status_code == 404
+
+
+@pytest.mark.usefixtures("client_class")
+class TestPlaces:
     def test_list_places(self, place, users):
         response = self.client.get(url_for("gn_commons.list_places"))
         assert response.status_code == Unauthorized.code
@@ -486,6 +554,9 @@ class TestCommons:
         assert response.status_code == 204
         assert not db.session.scalar(exists().where(TPlaces.id_place == place.id_place).select())
 
+
+@pytest.mark.usefixtures("client_class")
+class TestAdditionalFields:
     def test_get_additional_fields(self, datasets, additional_field):
         id_dataset = datasets["own_dataset"].id_dataset
         query_string = {"module_code": "SYNTHESE", "object_code": "ALL", "id_dataset": id_dataset}
@@ -570,12 +641,16 @@ class TestCommons:
         )
 
         assert response.status_code == 200
-        assert len(response.json) == 0
+        data = response.json
+        assert additional_field.id_field not in [f["id_field"] for f in data]
+        # every field genuinely returned by this filter must have no dataset attached
+        assert all(len(f["datasets"]) == 0 for f in data)
 
     def test_additional_field_admin(self, app, users, module, perm_object):
+        anon_req = self.client.get("/admin/tadditionalfields/new/?url=/admin/tadditionalfields/")
+        assert anon_req.status_code == Unauthorized.code
+
         set_logged_user(self.client, users["admin_user"])
-        app.config["ADDITIONAL_FIELDS"]["IMPLEMENTED_MODULES"] = [module.module_code]
-        app.config["ADDITIONAL_FIELDS"]["IMPLEMENTED_OBJECTS"] = [perm_object.code_object]
         form_values = {
             "field_label": "pytest_valid",
             "field_name": "pytest_valid",
@@ -615,13 +690,17 @@ class TestCommons:
         )
 
     @pytest.mark.parametrize(
-        "value, expected_type", [("1", int), ("1.0", float), ("1 ans", str), ("1,0", str)]
+        "value, expected_type",
+        [("1", int), ("1.0", int), ("1.5", float), ("1 ans", str), ("1,0", str)],
     )
     def test_castable_field(self, value, expected_type):
         # test the serialization of a model using CastableField
         result = DummySchema().dump({"test": value})
-        assert type(result["test"] == expected_type)
+        assert type(result["test"]) == expected_type
 
+
+@pytest.mark.usefixtures("client_class")
+class TestMobileApps:
     def test_get_t_mobile_apps(self, mobile_app):
         import os, shutil, time
         from pathlib import Path
@@ -642,20 +721,24 @@ class TestCommons:
 
             assert response.status_code == 200
             assert type(response.json) == list
+            assert app_code in [a["app_code"] for a in response.json]
+            assert all("providers" in a for a in response.json)
 
             response = self.client.get(
                 url_for("gn_commons.get_t_mobile_apps"), data=dict(app_code=app_code)
             )
             assert response.status_code == 200
             assert type(response.json) == list
-
-        except Exception as e:
-            raise Exception()
+            assert app_code in [a["app_code"] for a in response.json]
+            assert all(a["app_code"].lower() == app_code.lower() for a in response.json)
 
         finally:
             if path_app_in_geonature.exists():
                 shutil.rmtree(path_app_in_geonature.absolute())
 
+
+@pytest.mark.usefixtures("client_class")
+class TestTableLocation:
     def test_api_get_id_table_location(self):
         schema = "gn_commons"
         table = "t_medias"
@@ -684,7 +767,6 @@ class TestCommons:
         assert response.json is None
 
 
-@pytest.mark.usefixtures("temporary_transaction")
 class TestTasks:
     def test_clean_attachements(self, monkeypatch, celery_eager, medium):
         # Monkey patch the __before_commit_delete not to remove file
@@ -702,3 +784,150 @@ class TestTasks:
 
         # File should be removed
         assert not Path(medium.media_path).is_file()
+
+
+@pytest.mark.usefixtures("client_class")
+class TestSendMail:
+    def test_send_mail_unauthorized(self):
+        url = url_for("gn_commons.send_mail_to_user", id_user=1)
+        payload = {"subject": "Test", "message": "Test"}
+        resp = self.client.post(url, json=payload)
+        assert resp.status_code == 401
+
+    def test_send_mail_form_disabled(self, users, fake_smtp):
+        set_logged_user(self.client, users["admin_user"])
+        url = url_for("gn_commons.send_mail_to_user", id_user=users["user"].id_role)
+
+        with patch.dict(config, {"SYNTHESE": {"ENABLE_USER_MAIL_FORM": []}}):
+            payload = {"subject": "Test", "message": "Test"}
+            resp = self.client.post(url, json=payload)
+            assert resp.status_code == 400
+            assert resp.json["description"] == "Mail form must be enabled in at least one module"
+
+    def test_send_mail_recipient_not_found(self, users, fake_smtp):
+        set_logged_user(self.client, users["admin_user"])
+        url = url_for("gn_commons.send_mail_to_user", id_user=99999)
+
+        payload = {"subject": "Test", "message": "Test"}
+        resp = self.client.post(url, json=payload)
+        assert resp.status_code == 404
+
+    def test_send_mail_recipient_no_email(self, users, fake_smtp):
+        sender = users["admin_user"]
+        recipient = users["user"]
+        sender.email = "sender@example.com"
+        recipient.email = None
+
+        with db.session.begin_nested():
+            db.session.add(sender)
+            db.session.add(recipient)
+
+        set_logged_user(self.client, sender)
+        url = url_for("gn_commons.send_mail_to_user", id_user=recipient.id_role)
+
+        payload = {"subject": "Test", "message": "Test"}
+        resp = self.client.post(url, json=payload)
+        assert resp.status_code == 400
+        assert resp.json["description"] == "This user has no email"
+
+    def test_send_mail_sender_no_email(self, users, fake_smtp):
+        sender = users["admin_user"]
+        recipient = users["user"]
+        sender.email = None
+        recipient.email = "recipient@example.com"
+
+        with db.session.begin_nested():
+            db.session.add(sender)
+            db.session.add(recipient)
+
+        set_logged_user(self.client, sender)
+        url = url_for("gn_commons.send_mail_to_user", id_user=recipient.id_role)
+
+        payload = {"subject": "Test", "message": "Test"}
+        resp = self.client.post(url, json=payload)
+        assert resp.status_code == 400
+        assert resp.json["description"] == "You must have an email configured"
+
+    def test_send_mail_success(self, users, fake_smtp):
+        sender = users["admin_user"]
+        recipient = users["user"]
+        sender.email = "sender@example.com"
+        recipient.email = "recipient@example.com"
+
+        with db.session.begin_nested():
+            db.session.add(sender)
+            db.session.add(recipient)
+
+        set_logged_user(self.client, sender)
+        url = url_for("gn_commons.send_mail_to_user", id_user=recipient.id_role)
+
+        payload = {"subject": "Test Subject", "message": "Test Message"}
+        resp = self.client.post(url, json=payload)
+
+        assert resp.status_code == 204
+        assert fake_smtp.called
+
+    def test_send_mail_function_no_content_raises_error(self, app):
+        """Test que ValueError est levée si ni msg_body ni msg_html"""
+        with app.app_context():
+            with pytest.raises(ValueError, match="Either msg_body or msg_html must be supplied"):
+                send_mail(
+                    recipients=["test@example.com"],
+                    subject="Test Subject",
+                    msg_html=None,
+                    msg_body=None,
+                )
+
+    def test_send_mail_function_success(self, app):
+        """Test avec contenu texte uniquement"""
+        with app.app_context():
+            app.config["MAIL_DEFAULT_SENDER"] = "test@example.com"
+            with patch("geonature.utils.utilsmails.MAIL.connect") as mock_connect:
+                mock_conn = MagicMock()
+                mock_connect.return_value.__enter__.return_value = mock_conn
+
+                send_mail(
+                    recipients=["test@example.com"],
+                    subject="Test Subject",
+                    msg_body="Test body",
+                    msg_html="<p>HTML</p>",
+                )
+
+                mock_conn.send.assert_called_once()
+                msg = mock_conn.send.call_args[0][0]
+                assert msg.body == "Test body"
+                assert msg.html == "<p>HTML</p>"
+
+    def test_send_mail_function_fallback_to_mail_username(self, app):
+        """Test fallback sur MAIL_USERNAME si MAIL_DEFAULT_SENDER non défini"""
+        with app.app_context():
+            app.config["MAIL_DEFAULT_SENDER"] = None
+            app.config["MAIL_USERNAME"] = "user@example.com"
+
+            with patch("geonature.utils.utilsmails.MAIL.connect") as mock_connect:
+                mock_conn = MagicMock()
+                mock_connect.return_value.__enter__.return_value = mock_conn
+
+                send_mail(recipients=["test@example.com"], subject="Test", msg_html="<p>Test</p>")
+
+                msg = mock_conn.send.call_args[0][0]
+                assert msg.sender == "user@example.com"
+
+    def test_send_mail_function_with_reply_to_string(self, app):
+        """Test avec reply_to en tant que chaîne"""
+        with app.app_context():
+            app.config["MAIL_USERNAME"] = "user@example.com"
+
+            with patch("geonature.utils.utilsmails.MAIL.connect") as mock_connect:
+                mock_conn = MagicMock()
+                mock_connect.return_value.__enter__.return_value = mock_conn
+
+                send_mail(
+                    recipients=["test@example.com"],
+                    subject="Test",
+                    msg_html="<p>Test</p>",
+                    reply_to="support@example.com",
+                )
+
+                msg = mock_conn.send.call_args[0][0]
+                assert msg.reply_to == "support@example.com"

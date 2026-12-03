@@ -10,7 +10,6 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.schema import Table, MetaData
 
-
 # revision identifiers, used by Alembic.
 revision = "8c31693c2183"
 down_revision = "ea261b6185b3"
@@ -267,8 +266,10 @@ MODIFICATIONS = {
 
 
 def upgrade():
-    metadata = MetaData(bind=op.get_bind())
-    import_user_error = Table("bib_errors_types", metadata, schema="gn_imports", autoload=True)
+    metadata = MetaData()
+    import_user_error = Table(
+        "bib_errors_types", metadata, schema="gn_imports", autoload_with=op.get_bind()
+    )
     for error_name in MODIFICATIONS:
         op.execute(
             sa.update(import_user_error)
@@ -278,8 +279,10 @@ def upgrade():
 
 
 def downgrade():
-    metadata = MetaData(bind=op.get_bind())
-    import_user_error = Table("bib_errors_types", metadata, schema="gn_imports", autoload=True)
+    metadata = MetaData()
+    import_user_error = Table(
+        "bib_errors_types", metadata, schema="gn_imports", autoload_with=op.get_bind()
+    )
     for error_name in MODIFICATIONS:
         op.execute(
             sa.update(import_user_error)

@@ -1,6 +1,8 @@
 import datetime
-from sqlalchemy.orm import relationship
-from sqlalchemy import ForeignKey
+from typing import Optional
+
+from sqlalchemy.orm import relationship, Mapped, mapped_column
+from sqlalchemy import Column, ForeignKey, Integer, Table, Unicode
 from sqlalchemy.ext.hybrid import hybrid_property
 import marshmallow as ma
 
@@ -10,8 +12,6 @@ from pypnusershub.db.models import User, Organisme
 from utils_flask_sqla.serializers import serializable
 
 from geonature.utils.env import DB, db
-
-MIN_LENGTH_UUID_OR_DATE_SEARCH_STRING = 5
 
 
 class DateFilterSchema(ma.Schema):
@@ -27,6 +27,8 @@ class MetadataFilterSchema(ma.Schema):
     uuid = ma.fields.UUID(allow_none=True)
     name = ma.fields.String()
     date = ma.fields.Nested(DateFilterSchema)
+    date_min = ma.fields.Nested(DateFilterSchema)
+    date_max = ma.fields.Nested(DateFilterSchema)
     person = ma.fields.Integer()
     organism = ma.fields.Integer()
     areas = ma.fields.List(ma.fields.Integer())
@@ -36,28 +38,31 @@ class MetadataFilterSchema(ma.Schema):
 
     @ma.post_load(pass_collection=False)
     def convert_date(self, data, **kwargs):
-        if "date" in data:
-            date = data["date"]
+        for field_name in ("date", "date_min", "date_max"):
+            if field_name not in data:
+                continue
+            date = data[field_name]
             try:
-                data["date"] = datetime.date(
+                data[field_name] = datetime.date(
                     year=date["year"], month=date["month"], day=date["day"]
                 )
-            except TypeError as exc:
-                raise ma.ValidationError(*exc.args, field_name="date") from exc
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ma.ValidationError(*exc.args, field_name=field_name) from exc
         return data
 
 
-cor_acquisition_framework_objectif = db.Table(
+cor_acquisition_framework_objectif = Table(
     "cor_acquisition_framework_objectif",
-    db.Column(
+    DB.metadata,
+    Column(
         "id_acquisition_framework",
-        db.Integer,
+        Integer,
         ForeignKey("gn_meta.t_acquisition_frameworks.id_acquisition_framework"),
         primary_key=True,
     ),
-    db.Column(
+    Column(
         "id_nomenclature_objectif",
-        db.Integer,
+        Integer,
         ForeignKey(TNomenclatures.id_nomenclature),
         primary_key=True,
     ),
@@ -65,17 +70,18 @@ cor_acquisition_framework_objectif = db.Table(
 )
 
 
-cor_acquisition_framework_voletsinp = db.Table(
+cor_acquisition_framework_voletsinp = Table(
     "cor_acquisition_framework_voletsinp",
-    db.Column(
+    DB.metadata,
+    Column(
         "id_acquisition_framework",
-        db.Integer,
+        Integer,
         ForeignKey("gn_meta.t_acquisition_frameworks.id_acquisition_framework"),
         primary_key=True,
     ),
-    db.Column(
+    Column(
         "id_nomenclature_voletsinp",
-        db.Integer,
+        Integer,
         ForeignKey(TNomenclatures.id_nomenclature),
         primary_key=True,
     ),
@@ -83,17 +89,18 @@ cor_acquisition_framework_voletsinp = db.Table(
 )
 
 
-cor_acquisition_framework_territory = db.Table(
+cor_acquisition_framework_territory = Table(
     "cor_acquisition_framework_territory",
-    db.Column(
+    DB.metadata,
+    Column(
         "id_acquisition_framework",
-        db.Integer,
+        Integer,
         ForeignKey("gn_meta.t_acquisition_frameworks.id_acquisition_framework"),
         primary_key=True,
     ),
-    db.Column(
+    Column(
         "id_nomenclature_territory",
-        db.Integer,
+        Integer,
         ForeignKey(TNomenclatures.id_nomenclature),
         primary_key=True,
     ),
@@ -105,15 +112,15 @@ cor_acquisition_framework_territory = db.Table(
 class CorAcquisitionFrameworkActor(DB.Model):
     __tablename__ = "cor_acquisition_framework_actor"
     __table_args__ = {"schema": "gn_meta"}
-    id_cafa = DB.Column(DB.Integer, primary_key=True)
-    id_acquisition_framework = DB.Column(
-        DB.Integer,
+    id_cafa: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_acquisition_framework: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("gn_meta.t_acquisition_frameworks.id_acquisition_framework"),
     )
-    id_role = DB.Column(DB.Integer, ForeignKey(User.id_role))
-    id_organism = DB.Column(DB.Integer, ForeignKey(Organisme.id_organisme))
-    id_nomenclature_actor_role = DB.Column(
-        DB.Integer,
+    id_role: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey(User.id_role))
+    id_organism: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey(Organisme.id_organisme))
+    id_nomenclature_actor_role: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("ROLE_ACTEUR"),
     )
@@ -139,13 +146,13 @@ class CorAcquisitionFrameworkActor(DB.Model):
 class CorDatasetActor(DB.Model):
     __tablename__ = "cor_dataset_actor"
     __table_args__ = {"schema": "gn_meta"}
-    id_cda = DB.Column(DB.Integer, primary_key=True)
-    id_dataset = DB.Column(DB.Integer, ForeignKey("gn_meta.t_datasets.id_dataset"))
-    id_role = DB.Column(DB.Integer, ForeignKey(User.id_role))
-    id_organism = DB.Column(DB.Integer, ForeignKey(Organisme.id_organisme))
+    id_cda: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_dataset: Mapped[int] = mapped_column(Integer, ForeignKey("gn_meta.t_datasets.id_dataset"))
+    id_role: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey(User.id_role))
+    id_organism: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey(Organisme.id_organisme))
 
-    id_nomenclature_actor_role = DB.Column(
-        DB.Integer,
+    id_nomenclature_actor_role: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("ROLE_ACTEUR"),
     )
@@ -179,22 +186,45 @@ class CorDatasetProtocol(DB.Model):
     # TODO: replace with table used as secondary in relationships
     __tablename__ = "cor_dataset_protocol"
     __table_args__ = {"schema": "gn_meta"}
-    id_cdp = DB.Column(DB.Integer, primary_key=True)
-    id_dataset = DB.Column(DB.Integer, ForeignKey("gn_meta.t_datasets.id_dataset"))
-    id_protocol = DB.Column(DB.Integer, ForeignKey("gn_meta.sinp_datatype_protocols.id_protocol"))
+    id_dataset: Mapped[int] = mapped_column(
+        Integer, ForeignKey("gn_meta.t_datasets.id_dataset"), primary_key=True
+    )
+    id_protocol: Mapped[int] = mapped_column(
+        Integer, ForeignKey("gn_meta.sinp_datatype_protocols.id_protocol"), primary_key=True
+    )
 
 
-cor_dataset_territory = db.Table(
-    "cor_dataset_territory",
-    db.Column(
+cor_dataset_objectif = Table(
+    "cor_dataset_objectif",
+    DB.metadata,
+    Column(
         "id_dataset",
-        db.Integer,
+        Integer,
         ForeignKey("gn_meta.t_datasets.id_dataset"),
         primary_key=True,
     ),
-    db.Column(
+    Column(
+        "id_nomenclature_objectif",
+        Integer,
+        ForeignKey(TNomenclatures.id_nomenclature),
+        primary_key=True,
+    ),
+    schema="gn_meta",
+)
+
+
+cor_dataset_territory = Table(
+    "cor_dataset_territory",
+    DB.metadata,
+    Column(
+        "id_dataset",
+        Integer,
+        ForeignKey("gn_meta.t_datasets.id_dataset"),
+        primary_key=True,
+    ),
+    Column(
         "id_nomenclature_territory",
-        db.Integer,
+        Integer,
         ForeignKey(TNomenclatures.id_nomenclature),
         primary_key=True,
     ),
@@ -206,10 +236,10 @@ cor_dataset_territory = db.Table(
 class TBibliographicReference(db.Model):
     __tablename__ = "t_bibliographical_references"
     __table_args__ = {"schema": "gn_meta"}
-    id_bibliographic_reference = DB.Column(DB.Integer, primary_key=True)
-    id_acquisition_framework = DB.Column(
-        DB.Integer,
+    id_bibliographic_reference: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_acquisition_framework: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("gn_meta.t_acquisition_frameworks.id_acquisition_framework"),
     )
-    publication_url = DB.Column(DB.Unicode)
-    publication_reference = DB.Column(DB.Unicode)
+    publication_url: Mapped[Optional[str]] = mapped_column(Unicode)
+    publication_reference: Mapped[str] = mapped_column(Unicode)

@@ -11,7 +11,6 @@ from pypnnomenclature.models import TNomenclatures
 import sqlalchemy as sa
 from sqlalchemy.orm.session import Session
 
-
 # revision identifiers, used by Alembic.
 revision = "c1a6b0793360"
 down_revision = "aed662bbd88a"
@@ -22,7 +21,7 @@ depends_on = ("5e882af04ff6",)
 def upgrade():
 
     conn = op.get_bind()
-    metadata = sa.MetaData(bind=conn)
+    metadata = sa.MetaData()
 
     # ADD new column
     op.add_column(
@@ -45,10 +44,12 @@ def upgrade():
         )
     )
     destination = sa.Table("bib_destinations", metadata, schema="gn_imports", autoload_with=conn)
-    entity = sa.Table("bib_entities", metadata, autoload=True, schema="gn_imports")
-    theme = sa.Table("bib_themes", metadata, autoload=True, schema="gn_imports")
+    entity = sa.Table("bib_entities", metadata, autoload_with=conn, schema="gn_imports")
+    theme = sa.Table("bib_themes", metadata, autoload_with=conn, schema="gn_imports")
     station = sa.Table("t_stations", metadata, schema="pr_occhab", autoload_with=conn)
-    cor_entity_field = sa.Table("cor_entity_field", metadata, autoload=True, schema="gn_imports")
+    cor_entity_field = sa.Table(
+        "cor_entity_field", metadata, autoload_with=conn, schema="gn_imports"
+    )
 
     id_theme_general = session.execute(
         sa.select(theme.c.id_theme).where(theme.c.name_theme == "general_info")
@@ -70,13 +71,11 @@ def upgrade():
         .values(id_nomenclature_type_mosaique_habitat=id_default_type_mosaique_habitat)
     )
     op.drop_column("t_stations", "is_habitat_complex", schema="pr_occhab")
-    op.execute(
-        """
+    op.execute("""
         ALTER TABLE pr_occhab.t_stations ADD CONSTRAINT 
         check_t_stations_type_mosaique_habitat CHECK
         (ref_nomenclatures.check_nomenclature_type_by_mnemonique(id_nomenclature_type_mosaique_habitat, 'MOSAIQUE_HAB'::character varying)) NOT VALID
-        """
-    )
+        """)
     ## UPDATE Transient table
     op.add_column(
         "t_imports_occhab",
@@ -137,7 +136,7 @@ def upgrade():
 
 def downgrade():
     conn = op.get_bind()
-    metadata = sa.MetaData(bind=conn)
+    metadata = sa.MetaData()
 
     session = Session(bind=op.get_bind())
 

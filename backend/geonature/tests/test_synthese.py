@@ -28,6 +28,7 @@ from geonature.core.gn_synthese.utils.query_select_sqla import remove_accents
 from geonature.core.sensitivity.models import cor_sensitivity_area_type
 from geonature.core.gn_meta.models import TDatasets
 from geonature.core.gn_synthese.models import Synthese, TSources, VSyntheseForWebApp
+from geonature.core.gn_monitoring.models import TIndividuals
 from geonature.core.gn_synthese.synthese_config import MANDATORY_COLUMNS
 
 from geonature.core.gn_synthese.schemas import SyntheseSchema
@@ -41,9 +42,6 @@ from pypnusershub.db.models import User
 from pypnusershub.tests.utils import logged_user_headers, set_logged_user
 
 from utils_flask_sqla_geo.schema import GeoModelConverter, GeoAlchemyAutoSchema
-
-from .fixtures import *
-from .fixtures import create_synthese, create_module, synthese_with_protected_status
 
 csv.field_size_limit(sys.maxsize)
 
@@ -88,7 +86,7 @@ def synthese_for_observers(source, datasets):
     insert in cor_observers_synthese and run a trigger which override the observers_txt field
     """
     now = datetime.datetime.now()
-    taxon = db.session.scalars(select(Taxref)).first()
+    taxon = db.session.scalars(select(Taxref).limit(1)).first()
     point = Point(5.486786, 42.832182)
     geom = from_shape(point, srid=4326)
     with db.session.begin_nested():
@@ -163,7 +161,7 @@ class GroupedGeoJSONSchema(GeoJSONSchema):
     feature_schema = GroupedFeatureSchema
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 class TestSynthese:
     def test_required_fields_and_format(self, app, users):
         # Test required fields base on VSyntheseForWebAppSchema surrounded by a custom converter : CustomRequiredConverter
@@ -322,6 +320,11 @@ class TestSynthese:
         assert r.status_code == 200
         assert len(r.json["features"]) >= 2  # FIXME
 
+    def test_get_observations_for_web_status_filters(self, users, synthese_data):
+
+        set_logged_user(self.client, users["self_user"])
+        url = url_for("gn_synthese.synthese.get_observations_for_web")
+
         # test status lr
         filters = {"regulations_protection_status": ["REGLLUTTE"]}
         r = self.client.get(url, json=filters)
@@ -333,8 +336,6 @@ class TestSynthese:
         # test status protection
         filters = {"protections_protection_status": ["PN"]}
         r = self.client.get(url, json=filters)
-        # doit au moins contenir une donnée de gypaète (protection nationale)
-        assert len(r.json["features"]) >= 1
         assert r.status_code == 200
         # test status protection and znieff
         filters = {"protections_protection_status": ["PN"], "znief_protection_status": True}
@@ -353,6 +354,47 @@ class TestSynthese:
         filters = {"regional_red_lists": ["LC"]}
         r = self.client.get(url, json=filters)
         assert r.status_code == 200
+
+    def test_get_observations_for_web_status_filters_or_and_and(self, users, synthese_data):
+        """
+        Vérifie le OR entre valeurs d'un même champ de filtre de statut, combiné
+        au AND entre champs différents, dans une seule et même requête.
+
+        Le gypaète (obs1, situé en Savoie) a les statuts PN, LRN=EN, ZDET et REGL.
+        """
+        set_logged_user(self.client, users["self_user"])
+        url = url_for("gn_synthese.synthese.get_observations_for_web")
+
+        # 4 champs de filtre combinés (AND entre eux), dont un avec 2 valeurs (OR entre elles) :
+        #   - protections_protection_status: ["PN", "PD"] -> le gypaète n'a que PN, doit matcher (OR)
+        #   - national_red_lists: ["EN"], znief_protection_status: True, regulations: ["REGL"]
+        #     -> tous vrais pour le gypaète en Savoie, où se trouve obs1 (AND satisfait)
+        filters = {
+            "protections_protection_status": ["PN", "PD"],
+            "national_red_lists": ["EN"],
+            "znief_protection_status": True,
+            "regulations_protection_status": ["REGL"],
+        }
+        r = self.client.get(url, json=filters)
+        assert r.status_code == 200
+        assert synthese_data["obs1"].id_synthese in {
+            f["properties"]["id_synthese"] for f in r.json["features"]
+        }
+
+        # Même requête, mais avec une des 4 conditions du AND devenue fausse pour le gypaète
+        # (il a LRN=EN, pas LRN=CR) : il ne doit plus ressortir, ce qui prouve que les 4
+        # champs sont bien combinés en AND et pas seulement le premier qui matche.
+        filters = {
+            "protections_protection_status": ["PN", "PD"],
+            "national_red_lists": ["CR"],
+            "znief_protection_status": True,
+            "regulations_protection_status": ["REGL"],
+        }
+        r = self.client.get(url, json=filters)
+        assert r.status_code == 200
+        assert synthese_data["obs1"].id_synthese not in {
+            f["properties"]["id_synthese"] for f in r.json["features"]
+        }
 
     def test_get_observations_for_web_filter_comment(self, users, synthese_data, taxon_attribut):
         set_logged_user(self.client, users["self_user"])
@@ -373,6 +415,18 @@ class TestSynthese:
         assert id_synthese in (
             feature["properties"]["id_synthese"] for feature in r.json["features"]
         )
+
+    def test_filter_individual(self, synthese_data, users, individuals):
+        set_logged_user(self.client, users["self_user"])
+        url = url_for("gn_synthese.synthese.get_observations_for_web")
+        filters = {"individuals": [individuals[0].id_individual]}
+        r = self.client.get(url, json=filters)
+
+        assert r.status_code == 200
+
+        for synthese in r.json["features"]:
+            syn = db.session.get(Synthese, synthese["properties"]["id_synthese"])
+            assert syn.id_individual == individuals[0].id_individual
 
     def test_get_observations_for_web_filter_id_source(self, users, synthese_data, source):
         set_logged_user(self.client, users["self_user"])
@@ -446,6 +500,42 @@ class TestSynthese:
                 ), feature["properties"]["observers"]
         else:
             assert r.json["features"] == []
+
+    @pytest.mark.parametrize(
+        "period_start,period_end,expect_obs1",
+        [
+            # normal range (start <= end), containing obs1's date (2024-10-02)
+            ("01/10", "03/10", True),
+            # normal range (start <= end), not containing obs1's date
+            ("10/10", "20/10", False),
+            # wrap-around range (start > end, e.g. Oct 1st -> Jan 1st), containing obs1's date
+            ("01/10", "01/01", True),
+            # wrap-around range (start > end), not containing obs1's date
+            ("01/11", "01/03", False),
+        ],
+    )
+    def test_get_observations_for_web_filter_period(
+        self, users, synthese_data, period_start, period_end, expect_obs1
+    ):
+        set_logged_user(self.client, users["self_user"])
+        filters = {"period_start": period_start, "period_end": period_end}
+        r = self.client.get(url_for("gn_synthese.synthese.get_observations_for_web"), json=filters)
+        assert r.status_code == 200
+        response_ids = {f["properties"]["id_synthese"] for f in r.json["features"]}
+        if expect_obs1:
+            assert synthese_data["obs1"].id_synthese in response_ids
+        else:
+            assert synthese_data["obs1"].id_synthese not in response_ids
+
+    def test_get_observations_for_web_filter_period_matches_date_max(self, users, synthese_data):
+        # p1_af1 spans date_min=2024-10-02 to date_max=2024-10-04: a period containing only
+        # date_max (Oct 4th) must still match it, since the filter ORs date_min and date_max.
+        set_logged_user(self.client, users["self_user"])
+        filters = {"period_start": "04/10", "period_end": "04/10"}
+        r = self.client.get(url_for("gn_synthese.synthese.get_observations_for_web"), json=filters)
+        assert r.status_code == 200
+        response_ids = {f["properties"]["id_synthese"] for f in r.json["features"]}
+        assert synthese_data["p1_af1"].id_synthese in response_ids
 
     def test_get_synthese_data_cruved(self, app, users, synthese_data, datasets):
         set_logged_user(self.client, users["self_user"])
@@ -1132,6 +1222,31 @@ class TestSynthese:
         assert data["nb_observers"] == 1
         assert data["nb_species"] == 1
 
+    def test_general_stat_user_with_areas_filter(
+        self, synthese_data, users, add_synthese_read_permissions
+    ):
+        """A geographic permission must neither duplicate nor discard observations
+        granted by another permission of the same user."""
+        user = users["noright_user"]
+        add_synthese_read_permissions(user, scope_value=None, sensitivity_filter=True)
+        set_logged_user(self.client, user)
+
+        response = self.client.get(url_for("gn_synthese.synthese_statistics.general_stats"))
+        assert response.status_code == 200
+        nb_data = response.get_json()["nb_data"]
+
+        # not comparable to the first one, so both permissions remain
+        chambery = db.session.execute(
+            sa.select(LAreas).where(LAreas.area_name == "Chambéry")
+        ).scalar_one()
+        add_synthese_read_permissions(
+            user, scope_value=None, sensitivity_filter=False, areas_filter=[chambery]
+        )
+
+        response = self.client.get(url_for("gn_synthese.synthese_statistics.general_stats"))
+        assert response.status_code == 200
+        assert response.get_json()["nb_data"] == nb_data
+
     def test_taxon_stats(self, synthese_data, users):
         set_logged_user(self.client, users["stranger_user"])
 
@@ -1205,7 +1320,6 @@ class TestSynthese:
         set_logged_user(self.client, users["admin_user"])
         url = url_for(
             "gn_synthese.synthese_observer_info.observer_stats",
-            observer=users["admin_user"].nom_complet,
         )
 
         # area_type required
@@ -1229,18 +1343,6 @@ class TestSynthese:
                     "observer": "TO_REPLACE",
                     "observation_count": 0,
                     "taxa_count": 0,
-                },
-            ),
-            (
-                "stranger_user",  # logged
-                "user",  # stats
-                {
-                    "area_count": 4,
-                    "date_max": "Sat, 05 Oct 2024 22:22:22 GMT",
-                    "date_min": "Wed, 02 Oct 2024 11:22:33 GMT",
-                    "observer": "TO_REPLACE",
-                    "observation_count": 7,
-                    "taxa_count": 3,
                 },
             ),
             (
@@ -1270,7 +1372,6 @@ class TestSynthese:
         response = self.client.get(
             url_for(
                 "gn_synthese.synthese_observer_info.observer_stats",
-                observer=users[observer_user_name].nom_complet,
                 area_type=AREA_TYPE_VALID,
             ),
         )
@@ -1352,7 +1453,6 @@ class TestSynthese:
         set_logged_user(self.client, users[logged_user_name])
         url = url_for(
             "gn_synthese.synthese_observer_info.observer_overview",
-            observer=users[logged_user_name].nom_complet,
         )
         response = self.client.get(
             url, query_string={"per_page": overview["per_page"], "page": overview["page"]}
@@ -1386,7 +1486,6 @@ class TestSynthese:
         set_logged_user(self.client, users[logged_user_name])
         url = url_for(
             "gn_synthese.synthese_observer_info.observer_medias",
-            observer=users[logged_user_name].nom_complet,
         )
         response = self.client.get(
             url, query_string={"per_page": medias["per_page"], "page": medias["page"]}
@@ -1468,6 +1567,28 @@ class TestSynthese:
             )
         )
         assert response.status_code == Forbidden.code
+
+    def test_synthese_schema_individual(self, users, synthese_data):
+        synthese_obs = synthese_data["obs1"]
+
+        individual = TIndividuals(
+            individual_name="Test schema individual",
+            cd_nom=synthese_obs.cd_nom,
+            digitiser=users["admin_user"],
+        )
+        with db.session.begin_nested():
+            db.session.add(individual)
+        with db.session.begin_nested():
+            synthese_obs.individual = individual
+
+        dumped = SyntheseSchema().dump(synthese_obs)
+        assert dumped["id_individual"] == individual.id_individual
+
+        with db.session.begin_nested():
+            synthese_obs.individual = None
+
+        dumped = SyntheseSchema().dump(synthese_obs)
+        assert dumped["id_individual"] is None
 
     def test_taxon_observer(self, synthese_data, users):
         set_logged_user(self.client, users["stranger_user"])
@@ -1744,62 +1865,6 @@ class TestSynthese:
         assert response.status_code == 204
         assert response.json is None
 
-    def test_observation_count_per_column(self, users, synthese_data):
-        column_name_dataset = "id_dataset"
-        column_name_cd_nom = "cd_nom"
-        set_logged_user(self.client, users["self_user"])
-
-        response_dataset = self.client.get(
-            url_for(
-                "gn_synthese.synthese_statistics.observation_count_per_column",
-                column=column_name_dataset,
-            )
-        )
-        response_cd_nom = self.client.get(
-            url_for(
-                "gn_synthese.synthese_statistics.observation_count_per_column",
-                column=column_name_cd_nom,
-            )
-        )
-
-        ds_keyfunc = lambda s: s.id_dataset
-        partial_expected_ds_resp = [
-            {
-                "id_dataset": k,
-                "count": len(list(g)),
-            }
-            for k, g in itertools.groupby(
-                sorted(synthese_data.values(), key=ds_keyfunc), key=ds_keyfunc
-            )
-        ]
-
-        cn_keyfunc = lambda s: s.cd_nom
-        partial_expected_cn_resp = [
-            {
-                "cd_nom": k,
-                "count": len(list(g)),
-            }
-            for k, g in itertools.groupby(
-                sorted(synthese_data.values(), key=cn_keyfunc), key=cn_keyfunc
-            )
-        ]
-
-        resp_json = response_dataset.json
-        assert resp_json
-        for test_dataset in partial_expected_ds_resp:
-            assert test_dataset["id_dataset"] in [item["id_dataset"] for item in resp_json]
-            for item in resp_json:
-                if item["id_dataset"] == test_dataset["id_dataset"]:
-                    assert item["count"] == test_dataset["count"]
-
-        resp_json = response_cd_nom.json
-        assert resp_json
-        for test_cd_nom in partial_expected_cn_resp:
-            assert test_cd_nom["cd_nom"] in [item["cd_nom"] for item in resp_json]
-            for item in resp_json:
-                if item["cd_nom"] == test_cd_nom["cd_nom"]:
-                    assert item["count"] >= test_cd_nom["count"]
-
     def test_get_autocomplete_taxons_synthese(self, synthese_data, users):
         seach_name = synthese_data["obs1"].nom_cite
 
@@ -1818,14 +1883,14 @@ class TestSynthese:
 def synthese_export_permissions(synthese_module):
     def _synthese_export_permissions(role, scope_value, action="E", **kwargs):
         action = PermAction.query.filter_by(code_action=action).one()
-        perm = Permission(
-            role=role,
-            action=action,
-            module=synthese_module,
-            scope_value=scope_value,
-            **kwargs,
-        )
         with db.session.begin_nested():
+            perm = Permission(
+                role=role,
+                action=action,
+                module=synthese_module,
+                scope_value=scope_value,
+                **kwargs,
+            )
             db.session.add(perm)
         return perm
 
@@ -1885,7 +1950,7 @@ def assert_blurred_synthese(geojson, obs):
     )
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 class TestSyntheseBlurring:
     def test_split_blurring_precise_permissions(
         self, app, users, synthese_module, add_synthese_read_permissions
@@ -2190,7 +2255,7 @@ class TestSyntheseBlurring:
         assert len(response.json["features"]) == 0
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 class TestMediaTaxon:
     def test_taxon_medias(self, add_synthese_read_permissions, users):
         set_logged_user(self.client, users["self_user"])
@@ -2282,7 +2347,7 @@ class TestSyntheseGeographicFilter:
         assert synthese_data["obs3"].id_synthese in response_ids
 
 
-@pytest.mark.usefixtures("client_class", "temporary_transaction")
+@pytest.mark.usefixtures("client_class")
 class TestSyntheseTaxonomicFilter:
     @pytest.mark.parametrize("sensitivity_activated", (True, False))
     def test_taxonomic_filter_get_obs(

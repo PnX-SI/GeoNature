@@ -59,11 +59,19 @@ COOKIE_EXPIRATION = 7200
 # Activer (=true) ou pas (=false) le renouvellement automatique du cookie
 COOKIE_AUTORENEW = true
 
+# Header dans lequel GeoNature lit son propre token, au lieu d'Authorization
+# (utile derrière une passerelle qui monopolise ce header)
+AUTH_TOKEN_HEADER = "Authorization"
+
 # Capturer toutes les exceptions (=true) ou pas (=false)
 TRAP_ALL_EXCEPTIONS = false
 
 # Configuration de l'accès sans authentication. Renseigner l’identifiant de l’utilisateur public.
 PUBLIC_ACCESS_USERNAME = ""
+
+# Lien de contact (URL, mailto:, etc.) affiché sur la page de connexion en cas de problème de connexion.
+# Laisser vide (ou ne pas renseigner) pour ne pas afficher ce lien.
+HELP_CONTACT_URL = ""
 
 # Active (=true) ou pas (=false) l'envoi d'email pour chaque erreur du backend de GeoNature
 # Attention : si activé, il est nécessaire de remplir la secetion 'MAIL_CONFIG'.
@@ -168,9 +176,6 @@ MEDIA_CLEAN_CRONTAB = "0 1 * * *"
     # Zoom à partir duquel on peut pointer un relevé
     ZOOM_LEVEL_RELEVE = 15
 
-    # Zoom appliqué sur la carte lors du clic sur une liste
-    ZOOM_ON_CLICK = 16
-
     # activation d'un boutton de géolocalisation sur la carte
     GEOLOCATION = false
 
@@ -184,34 +189,18 @@ MEDIA_CLEAN_CRONTAB = "0 1 * * *"
 
 # Liste des fonds de carte proposés sur les cartes de GeoNature
 # chaque section [[MAPCONFIG.BASEMAP]] définit un fond de carte
-# l'option service est obligatoire uniquement pour les wms
-# l'ensemble des paramètre WMS peuvent être passé dans cette section
 [[MAPCONFIG.BASEMAP]]
     name = "OpenStreetMap"
     url = "//{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
+    maxNativeZoom = 16
     attribution = "<a href='https://www.openstreetmap.org/copyright' target='_blank'>© OpenStreetMap contributors</a>"
+
 [[MAPCONFIG.BASEMAP]]
-    name = "IGN Plan v2"
-    url = "https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png&STYLE=normal"
-    attribution = "&copy IGN"
-[[MAPCONFIG.BASEMAP]]
-    name = "IGN Ortho"
-    url = "https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg&STYLE=normal"
-    attribution = "&copy IGN"
-[[MAPCONFIG.BASEMAP]]
-    name = "IGN Scan 25"
-    url = "https://data.geopf.fr/private/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&apikey=ign_scan_ws&LAYER=GEOGRAPHICALGRIDSYSTEMS.MAPS&EXCEPTIONS=text/xml&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg&STYLE=normal"
-    attribution = "&copy IGN"
-[[MAPCONFIG.BASEMAP]]
-    name = "IGN Cadastre"
-    url = "https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=CADASTRALPARCELS.PARCELS&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png&STYLE=normal"
-    attribution = "&copy IGN"
-[[MAPCONFIG.BASEMAP]]
-    name = "WMS"
-    url = "https://mon_flux_wms"
-    service = "wms"
-    layers = 'ma_layer'
-    attribution = 'lala'
+    name = "OpenTopoMap"
+    url = "//a.tile.opentopomap.org/{z}/{x}/{y}.png"
+    maxNativeZoom = 17
+    attribution = "Map data: © <a href='https://www.openstreetmap.org/copyright' target='_blank'>OpenStreetMap contributors</a>, SRTM | Map style: © <a href='https://opentopomap.org' target='_blank'>OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank'>CC-BY-SA</a>)"
+
 [[MAPCONFIG.BASEMAP]]
     attribution = "&copy Google Maps"
     name = "google"
@@ -405,6 +394,7 @@ MEDIA_CLEAN_CRONTAB = "0 1 * * *"
     DISCUSSION_MAX_LENGTH = 1500
     ALERT_MODULES = ["SYNTHESE","VALIDATION"]
     PIN_MODULES = ["SYNTHESE","VALIDATION"]
+    ENABLE_USER_MAIL_FORM = ["SYNTHESE","VALIDATION"]
     # Configuration des filtres de listes rouges affichées dans la fenêtre avancée de la SYNTHESE
     # Voir la documentation Manuel Administrateur > Module SYNTHESE > 5. Configurer les filtres des statuts de protection et des listes rouges
     RED_LISTS_FILTERS = [
@@ -439,6 +429,102 @@ MEDIA_CLEAN_CRONTAB = "0 1 * * *"
         { min = 1, color = "#FED976" },
         { min = 0, color = "#FFEDA0" }
     ]
+    # Liste des critères d'affichage des observations sur la carte de la Synthese
+    # Choix des couleurs pour la carto : https://colorbrewer2.org/
+    # Ex.:
+    # Add display criteria
+    [SYNTHESE.MAP_CRITERIA_LIST.precision]
+        label = "Précision localisation"
+        type = "classes"
+        field = "precision"
+        default = false
+        [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+            value = 250
+            label = "Supérieur à 250m"
+            description = "Observations dont la précision est supérieure ou égale à 250m."
+            color = "#ff8faa"
+        [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+            value = 25
+            label = "Entre 25 et 250m"
+            description = "Observations dont la précision est supérieure ou égale à 25m et inférieure à 250m."
+            color = "#f95e9c"
+        [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+            value = 0
+            label = "Inférieur à 25m"
+            description = "Observations dont la précision est supérieure ou égale à 0m et inférieure à 25m."
+            color = "#b000bb"
+        [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+            value = "*"
+            description = "Observations sur une même géométrie avec des précisions différentes."
+            color = "#e6dc36"
+        [[SYNTHESE.MAP_CRITERIA_LIST.precision.values]]
+            value = "?"
+            description = "Observations dont la valeur de précision n'est pas reconnue."
+            color = "#dd102bcc"
+    [SYNTHESE.MAP_CRITERIA_LIST.period]
+        label = "Périodes"
+        type = "dates"
+        field = "date_max"
+        default = false
+        [[SYNTHESE.MAP_CRITERIA_LIST.period.values]]
+            value = "1999-12-31T00:00:00"
+            label = "Après 2000"
+            description = "Observations dont la date de fin est égale ou supérieure au 1er janvier 2000."
+            color = "#225ea8"
+        [[SYNTHESE.MAP_CRITERIA_LIST.period.values]]
+            value = "0000-01-01T00:00:00"
+            label = "Avant 2000"
+            description = "Observations dont la date de fin est avant le 1er janvier 2000."
+            color = "#2ca25f"
+        [[SYNTHESE.MAP_CRITERIA_LIST.period.values]]
+            value = "*"
+            description = "Observations sur une même géométrie avec des périodes de dates d'observation différentes."
+            color = "#e6dc36"
+    [SYNTHESE.MAP_CRITERIA_LIST.valid_status]
+        label = "Status de validation"
+        type = "nomenclatures"
+        field = "id_nomenclature_valid_status"
+        mnemonic = "STATUT_VALID"
+        # Disable temporary this criterion with "activate" field:
+        activate = false
+        default = false
+        [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+            value = ["1", "2"]
+            label = "Probable"
+            description = "Certain à probable"
+            color = "#44ce1b"
+        [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+            value = "3"
+            label = "Douteux"
+            color = "#f2a134"
+        [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+            value = "4"
+            label =  "Invalide"
+            color = "#e51f1f"
+        [[SYNTHESE.MAP_CRITERIA_LIST.valid_status.values]]
+            value = ["5", "6", "0"]
+            label = "Indéterminé"
+            description = "Non réalisable, Inconnu ou en attente de validation"
+            color = "#f3f6f4"
+    [SYNTHESE.MAP_CRITERIA_LIST.observation_status]
+        label = "Statut de l'observation"
+        type = "nomenclatures"
+        mnemonic = "STATUT_OBS"
+        field = "id_nomenclature_observation_status"
+        default = true
+        [[SYNTHESE.MAP_CRITERIA_LIST.observation_status.values]]
+            value = "Pr"
+            label = "Présent"
+            color = "#44ce1b"
+        [[SYNTHESE.MAP_CRITERIA_LIST.observation_status.values]]
+            value = "No"
+            label = "Non observé"
+            color = "#e51f1f"
+        [[SYNTHESE.MAP_CRITERIA_LIST.observation_status.values]]
+            value = "NSP"
+            label = "Non renseigné"
+            color = "#f3f6f4"
+
 
     [SYNTHESE.DEFAULT_FILTERS]
         # Tous les statuts de validation sauf invalide '4'
@@ -603,12 +689,6 @@ MEDIA_CLEAN_CRONTAB = "0 1 * * *"
     MEDIAS_SIZE_MAX = 10000
 
 
-# Champs additionnels
-[ADDITIONAL_FIELDS]
-    IMPLEMENTED_MODULES = ["OCCTAX", "METADATA"]
-    IMPLEMENTED_OBJECTS = ["OCCTAX_RELEVE", "OCCTAX_OCCURENCE", "OCCTAX_DENOMBREMENT", "METADATA_CADRE_ACQUISITION"]
-
-
 # Module métadonnées
 [METADATA]
     # Nombre de cadre d'acquisition affiché sur la liste
@@ -618,7 +698,7 @@ MEDIA_CLEAN_CRONTAB = "0 1 * * *"
     DS_PDF_TITLE = ""
     URL_FRAMEWORK_DOWNLOAD = ""
     CLOSED_MODAL_LABEL = "Dépôt d'un cadre d'acquisition"
-    CLOSED_MODAL_CONTENT = "La fermeture du cadre d'acquisition entraînera l'inactivation de tous les jeux de données associés."
+    CLOSED_MODAL_CONTENT = "La fermeture du cadre d'acquisition entraînera la désactivation de tous les jeux de données associés."
     # liste des types de role à afficher sur les formulaires JDD et CA
     CD_NOMENCLATURE_ROLE_TYPE_DS = ["2"]
     CD_NOMENCLATURE_ROLE_TYPE_AF = ["3"]
