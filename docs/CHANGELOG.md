@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 2.18.0 - Sempervivum arachnoideum 🌱 (unreleased)
+## 2.18.0 - Sempervivum arachnoideum 🌱 (2026-12-03)
 
 ### ▶️ En bref
 
@@ -93,7 +93,7 @@
 - [Nginx] Ajout de `absolute_redirect off` pour éviter les redirections erronées derrière un proxy ou sur un port non standard (#4379 par @bouttier)
 - [Import] Corrections diverses du module Import, notamment pour l'import d'entités enfants dans des parents existants (#4568 par @jacquesfize) :
   - une entité parente existante peut désormais être référencée par son seul UUID, sans erreur sur ses champs obligatoires ou ses nomenclatures ;
-  - l'insertion par lots n'ignore plus la ou les dernières lignes du fichier lorsque leur nombre était supérieur à la valeur du paramètre `INSERT_BATCH_SIZE` (défini à 1000 lignes par défaut) : Synthèse, Occhab et Monitoring ([gn_module_monitoring#813](https://github.com/PnX-SI/gn_module_monitoring/pull/813)) ;
+  - l'insertion par lots n'ignore plus la ou les dernières lignes du fichier lorsque leur nombre était supérieur à la valeur du paramètre `INSERT_BATCH_SIZE` (défini à 1000 lignes par défaut) : Synthèse, Occhab et Monitoring ([gn_module_monitoring#813](https://github.com/PnX-SI/gn_module_monitoring/pull/813)) (#4583 par @cedricroy)
   - amélioration des performances des contrôles et de l'insertion de données
 - [Import] Correction d'une erreur 500 lors des contrôles lorsqu'une entité n'est présente sur aucune ligne du fichier (ex. : import Occhab ne contenant que des habitats rattachés à des stations existantes) (#4472 par @jacquesfize)
 
