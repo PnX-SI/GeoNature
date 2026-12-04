@@ -17,12 +17,12 @@ const JDD_LIST = [
   {
     jdd_name: 'JDD-TEST-IMPORT-ADMIN',
     jdd_is_active: true,
-    url_on_click_edit: Cypress.env('urlApplication') + 'import/occhab/process/1001',
+    url_on_click_edit: Cypress.config('baseUrl') + '/#/import/occhab/process/1001',
   },
   {
     jdd_name: 'JDD-TEST-IMPORT-INACTIF',
     jdd_is_active: false,
-    url_on_click_edit: Cypress.env('urlApplication') + 'import',
+    url_on_click_edit: Cypress.config('baseUrl') + '/#/import',
   },
 ];
 
