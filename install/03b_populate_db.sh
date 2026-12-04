@@ -18,38 +18,34 @@ then
     geonature db upgrade geonature-samples@head
 fi
 
-if [ "$install_sig_layers" = true ];
-then
+# sig layers
+if [ "$install_sig_layers" = true ] || [ "$install_fr_departments" = true ]; then
     geonature db upgrade ref_geo_fr_departments@head
+fi
+if [ "$install_sig_layers" = true ] || [ "$install_fr_municipalities" = true ]; then
     geonature db upgrade ref_geo_fr_municipalities@head
+fi
+if [ "$install_sig_layers" = true ] || [ "$install_fr_regions" = true ]; then
     geonature db upgrade ref_geo_fr_regions@head
 fi
 
-if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_1" = true ];
-then
+# grid layers
+if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_1" = true ]; then
     geonature db upgrade ref_geo_inpn_grids_1@head
 fi
-if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_5" = true ];
-then
+if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_5" = true ]; then
     geonature db upgrade ref_geo_inpn_grids_5@head
 fi
-if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_10" = true ];
-then
+if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_10" = true ]; then
     geonature db upgrade ref_geo_inpn_grids_10@head
 fi
-
-if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_2" = true ];
-then
+if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_2" = true ]; then
     geonature db upgrade ref_geo_inpn_grids_2@head
 fi
-
-if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_20" = true ];
-then
+if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_20" = true ]; then
     geonature db upgrade ref_geo_inpn_grids_20@head
 fi
-
-if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_50" = true ];
-then
+if [ "$install_grid_layer" = true ] || [ "$install_grid_layer_50" = true ]; then
     geonature db upgrade ref_geo_inpn_grids_50@head
 fi
 
