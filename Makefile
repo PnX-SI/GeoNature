@@ -5,6 +5,7 @@ SHELL := /bin/bash
 #############################################################################
 
 -include geonature.local.env
+-include config.mk
 
 # defaultValues - if not defined in .env
 PORT_USERSHUB ?= 5001
@@ -227,14 +228,20 @@ setup-env:
 ##############################
 
 GEONATURE_IMAGE_PREFIX ?= geonature-
+GEONATURE_PROD_IMAGE_PREFIX ?= $(GEONATURE_IMAGE_PREFIX)
+GEONATURE_DEV_IMAGE_PREFIX ?= $(GEONATURE_IMAGE_PREFIX)
 TAG ?= $(shell git describe --tags --always --dirty)
+DEV_TAG ?= $(shell git describe --tags --always --dirty)-dev
+ifeq ($(DEV_TAG),)
+DEV_TAG := $(TAG)-dev
+endif
 
-GEONATURE_BACKEND_IMAGE ?= $(GEONATURE_IMAGE_PREFIX)backend:$(TAG)
-GEONATURE_BACKEND_DEV_IMAGE ?= $(GEONATURE_BACKEND_IMAGE)-dev
-GEONATURE_FRONTEND_IMAGE ?= $(GEONATURE_IMAGE_PREFIX)frontend:$(TAG)
+GEONATURE_BACKEND_IMAGE ?= $(GEONATURE_PROD_IMAGE_PREFIX)backend:$(TAG)
+GEONATURE_BACKEND_DEV_IMAGE ?= $(GEONATURE_DEV_IMAGE_PREFIX)backend:$(DEV_TAG)
+GEONATURE_FRONTEND_IMAGE ?= $(GEONATURE_PROD_IMAGE_PREFIX)frontend:$(TAG)
 GEONATURE_FRONTEND_NGINX_IMAGE ?= $(GEONATURE_FRONTEND_IMAGE)-nginx
 GEONATURE_FRONTEND_SOURCE_IMAGE ?= $(GEONATURE_FRONTEND_IMAGE)-source
-GEONATURE_FRONTEND_DEV_IMAGE ?= $(GEONATURE_FRONTEND_IMAGE)-dev
+GEONATURE_FRONTEND_DEV_IMAGE ?= $(GEONATURE_PROD_IMAGE_PREFIX)frontend:${DEV_TAG}
 
 docker-list-images:
 	@printf "%25s: %s\n" "backend" "${GEONATURE_BACKEND_IMAGE}"

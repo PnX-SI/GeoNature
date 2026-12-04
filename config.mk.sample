@@ -1,0 +1,18 @@
+### Images prefixes ###
+
+# Define the build images prefix
+GEONATURE_IMAGE_PREFIX := my-project-geonature-
+
+# Use these variables set a different prefix between prod and dev
+# For instance, the prod prefix will contains your registry uri whereas dev prefix is local only
+# GEONATURE_PROD_IMAGE_PREFIX := my-project-prod-geonature-
+# GEONATURE_DEV_IMAGE_PREFIX := my-project-dev-geonature-
+
+### Images tags ###
+
+# Default tags are computed using git describe. You can manually override them here.
+
+# Prod tag, default to {git describe} (not recommanded to override).
+# TAG = v1
+# Dev tag, default to {git describe}-dev. If empty, use $(TAG)-dev.
+# DEV_TAG = dev
