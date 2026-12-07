@@ -266,6 +266,12 @@ export const DYNAMIC_FORM_DEF = [
   },
   {
     type_widget: 'text',
+    attribut_label: 'Nom cité',
+    attribut_name: 'nom_cite',
+    required: false,
+  },
+  {
+    type_widget: 'text',
     attribut_label: 'UUID observation (unique_id_sinp)',
     attribut_name: 'unique_id_sinp',
     required: false,

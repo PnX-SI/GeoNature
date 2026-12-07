@@ -416,6 +416,26 @@ class TestSynthese:
             feature["properties"]["id_synthese"] for feature in r.json["features"]
         )
 
+    def test_get_observations_for_web_filter_nom_cite(self, users, synthese_data):
+        set_logged_user(self.client, users["admin_user"])
+        # Partial and case-insensitive search on nom_cite
+        search = synthese_data["obs1"].nom_cite[1:-1].swapcase()
+
+        url = url_for("gn_synthese.synthese.get_observations_for_web")
+        r = self.client.get(url, json={"nom_cite": search})
+        assert r.status_code == 200
+
+        response_ids = {f["properties"]["id_synthese"] for f in r.json["features"]}
+        expected_ids = {
+            s.id_synthese for s in synthese_data.values() if search.lower() in s.nom_cite.lower()
+        }
+        excluded_ids = {s.id_synthese for s in synthese_data.values()} - expected_ids
+        assert excluded_ids  # the fixture must contain observations that do not match
+        assert expected_ids <= response_ids
+        assert not (excluded_ids & response_ids)
+        for id_synthese in response_ids:
+            assert search.lower() in db.session.get(Synthese, id_synthese).nom_cite.lower()
+
     def test_filter_individual(self, synthese_data, users, individuals):
         set_logged_user(self.client, users["self_user"])
         url = url_for("gn_synthese.synthese.get_observations_for_web")
