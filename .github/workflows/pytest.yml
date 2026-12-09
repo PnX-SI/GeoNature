@@ -5,6 +5,9 @@ on:
     paths:
       - "backend/**"
       - "contrib/**/backend/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/pytest.yml"
     branches:
       - master
       - hotfixes
@@ -13,6 +16,9 @@ on:
     paths:
       - "backend/**"
       - "contrib/**/backend/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/pytest.yml"
     branches:
       - master
       - hotfixes
@@ -24,18 +30,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        debian-version: ["12", "13"]
+        debian-version: ["13"]
+        python-version: ["3.13", "3.14"]
         include:
-          - debian-version: "12"
-            python-version: "3.11"
-            postgres-version: "15"
-            postgis-version: "3.3"
           - debian-version: "13"
-            python-version: "3.13"
             postgres-version: "17"
             postgis-version: "3.5"
 
-    name: Debian ${{ matrix.debian-version }}
+    name: Debian ${{ matrix.debian-version }} - Python ${{ matrix.python-version }}
 
     services:
       postgres:
@@ -117,7 +119,7 @@ jobs:
         env:
           GEONATURE_CONFIG_FILE: config/test_config.toml
       - name: Upload coverage to Codecov
-        if: ${{ matrix.debian-version == '12' }}
+        if: ${{ matrix.python-version == '3.13' }}
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
