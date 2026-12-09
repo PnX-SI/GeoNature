@@ -52,7 +52,7 @@ WORKDIR /build/
 RUN npm run build
 
 
-FROM nginx:1.31.9 AS prod-base
+FROM nginx:1.31.10 AS prod-base
 
 ENV NGINX_PORT=80
 ENV NGINX_HOST=localhost
