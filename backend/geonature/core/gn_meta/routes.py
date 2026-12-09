@@ -8,7 +8,7 @@ import logging
 
 from flask import Blueprint, current_app, request, Response, g, render_template, jsonify
 
-from geonature.utils.module import is_module_installed
+from geonature.utils.module import is_module_loaded
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.sql import select
 from sqlalchemy.sql.functions import func
@@ -881,16 +881,15 @@ def get_dataset_stats(id_dataset):
     from geonature.utils.module import iter_modules_dist
 
     for module_dist in iter_modules_dist():
-        module_name = module_dist.name
-        is_current_module_installed = is_module_installed(module_name)
-        if is_current_module_installed:
+        module_code = module_dist.entry_points["code"].load()
+        if is_module_loaded(module_code):
             module_statistics = None
             try:
                 module_statistics = module_dist.entry_points["statistics"]
             except KeyError:
                 pass
             if module_statistics:
-                statistics = __import__(module_name + ".statistics", fromlist=["statistics"])
+                statistics = __import__(module_dist.name + ".statistics", fromlist=["statistics"])
                 nb_observations = statistics.MetadataStatistics.get_dataset_nb_observations(
                     id_dataset
                 )
