@@ -64,7 +64,9 @@ export class LoginComponent implements OnInit {
       this.errorMsg = loginError;
     }
     this._authService.getAuthProviders().subscribe((providers) => {
-      this.authProviders = providers;
+      // is_hidden providers have no browser login
+      // flow and must not be shown on the login page.
+      this.authProviders = providers.filter((p) => !p.is_hidden);
 
       // Redirect if the only provider declared isn't the local provider
       if (
