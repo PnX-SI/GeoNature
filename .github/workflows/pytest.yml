@@ -108,7 +108,10 @@ jobs:
           GEONATURE_CONFIG_FILE: config/test_config.toml
       - name: Show database status
         run: |
-          geonature db status --dependencies
+          geonature db status
+          geonature ref_geo info
+          geonature taxref info
+          geonature sensitivity info
         env:
           GEONATURE_CONFIG_FILE: config/test_config.toml
       - name: Test with pytest
