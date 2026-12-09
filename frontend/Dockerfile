@@ -85,7 +85,7 @@ COPY ./frontend/package.json .
 COPY ./frontend/package-lock.json .
 
 RUN --mount=type=cache,target=/root/.npm \
-  npm ci
+  CYPRESS_INSTALL_BINARY=0 npm ci
 
 COPY ./frontend/tsconfig.json .
 COPY ./frontend/angular.json .

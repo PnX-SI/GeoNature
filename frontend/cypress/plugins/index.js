@@ -1,8 +1,10 @@
 const fs = require('fs');
 const path = require('path');
+// Ajoute le '/' final à l'API, sans le doubler s'il est déjà présent.
+const apiEndpoint = (url) => url.replace(/\/?$/, '/');
+
 module.exports = (on, config) => {
-  config.env.apiEndpoint = process.env.API_ENDPOINT || 'http://localhost:8000/';
-  config.env.urlApplication = process.env.URL_APPLICATION || 'http://127.0.0.1:4200/#/';
+  config.env.apiEndpoint = apiEndpoint(process.env.API_ENDPOINT || 'http://localhost:8000/');
 
   // Define the deleteFile task
   on('task', {
