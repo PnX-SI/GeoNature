@@ -18,7 +18,7 @@
 - [ ] J'ai ajouté des tests qui garantissent que mon développement est fonctionnel et sera maintenable dans le temps (pytest et Cypress)
 - [ ] J'ai documenté/commenté les nouvelles fonctions, classes ou bloc de codes complexes
 - [ ] Si nouvelle(s) fonctionnalité(s), j'ai apporté les modifications correspondantes à la documentation
-- [ ] Les nouvelles migrations fonctionnent sans droits super-utilisateur PostgreSQL et n'utilisent les modèles SQLAlchemy.
+- [ ] Les nouvelles migrations fonctionnent sans droits super-utilisateur PostgreSQL et n'utilisent pas les modèles SQLAlchemy.
 - [ ] Le code est formaté (`black .` et `npm run format`)
 - [ ] Le titre de ma PR mentionne le ticket associé
 
