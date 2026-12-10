@@ -11,33 +11,13 @@ remains the detailed reference.
   using the "Rapport de bug" template (GeoNature version, description, steps to reproduce).
 - **Proposing a feature or an enhancement**: discuss it first in an issue before you start
   coding, so the approach can be validated with the maintainers.
-- Every pull request (PR) must be linked to an issue .
+- Every pull request (PR) must be linked to an issue.
 
 ## Setting up the development environment
 
 Follow the
 [development mode section](https://docs.geonature.fr/development.html#passer-en-mode-developpement)
-of the documentation. In short:
-
-```bash
-git clone https://github.com/PnX-SI/GeoNature.git
-cd GeoNature
-git submodule init && git submodule update   # dependencies (TaxHub, UsersHub-auth, RefGeo...)
-
-# Backend: dependencies installed in editable mode through the uv workspace
-cd backend
-source venv/bin/activate
-uv sync --project .. --active --extra tests --extra lint
-
-# Frontend
-cd ../frontend
-nvm use
-npm install
-
-# Run the install scripts
-```
-
-If you favor Docker, there is a Docker dev stack available in https://github.com/PnX-SI/GeoNature-Docker-services .
+of the documentation.
 
 ## Git workflow
 
