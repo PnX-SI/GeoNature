@@ -4,7 +4,7 @@
 
 ### 🚀 Nouveautés
 
-- [Cartographie] Organisation des couches `REF_LAYERS` en arborescence (#4375 par @bouttier)
+- [Cartographie] Organisation possible des couches additionnelles `REF_LAYERS` en arborescence (#4375 par @bouttier)
 - [Admin des permissions] Ajout d'un libellé aux objets des permissions (#4170 par @bouttier)
 - [Installation] Installation possible des départements, communes ou régions séparément (#4580 par @bouttier)
 
@@ -16,7 +16,7 @@
 ### 💻 Développement
 
 - [Dépendances] Passage à Python 3.13 minimum et mise à jour des requirements (par @jacquesfize)
-- [Tests] Compatibilité des tests Cypress avec les modules externes et Docker (#4573 par @bouttier)
+- [Tests] Compatibilité des tests frontend Cypress avec les modules externes et Docker (#4573 par @bouttier)
 - [Tests] Affichage des référentiels installés dans la CI pytest (#4577 par @bouttier)
 - [Docker] Mise à jour de `nginx` en 1.31.10 (#4603)
 
