@@ -4,7 +4,7 @@ ARG NGINX_IMAGE="nginx:1.31.9"
 
 FROM ${NODE_IMAGE} AS occhab-node-modules
 
-WORKDIR /dist/gn_module_occhab
+WORKDIR /sources/GeoNature/contrib/gn_module_occhab/frontend
 
 COPY ./contrib/gn_module_occhab/frontend/package.json .
 COPY ./contrib/gn_module_occhab/frontend/package-lock.json .
@@ -34,7 +34,7 @@ COPY ./contrib/occtax/frontend/ .
 
 WORKDIR /build/external_modules/occhab
 COPY ./contrib/gn_module_occhab/frontend/ .
-COPY --from=occhab-node-modules /dist/gn_module_occhab/node_modules node_modules
+COPY --from=occhab-node-modules /sources/GeoNature/contrib/gn_module_occhab/frontend/node_modules node_modules
 
 WORKDIR /build/external_modules/validation
 COPY ./contrib/gn_module_validation/frontend/ .
@@ -79,7 +79,9 @@ COPY --from=build /build/dist /usr/share/nginx/html
 
 FROM ${NODE_IMAGE} AS dev
 
-WORKDIR /dist/geonature
+# Sources are expected to be mounted at /sources (GeoNature in /sources/GeoNature,
+# external modules in /sources/<module>), only node_modules are provided by the image.
+WORKDIR /sources/GeoNature/frontend
 
 COPY ./frontend/package.json .
 COPY ./frontend/package-lock.json .
@@ -90,14 +92,31 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY ./frontend/tsconfig.json .
 COPY ./frontend/angular.json .
 
-COPY --from=occhab-node-modules /dist/gn_module_occhab /dist/gn_module_occhab
+COPY --from=occhab-node-modules /sources/GeoNature/contrib/gn_module_occhab/frontend/node_modules /sources/GeoNature/contrib/gn_module_occhab/frontend/node_modules
 
 RUN mkdir external_modules \
-  && ln -s /dist/occtax external_modules/occtax \
-  && ln -s /dist/gn_module_occhab external_modules/occhab \
-  && ln -s /dist/gn_module_validation external_modules/validation
+  && ln -s /sources/GeoNature/contrib/occtax/frontend external_modules/occtax \
+  && ln -s /sources/GeoNature/contrib/gn_module_occhab/frontend external_modules/occhab \
+  && ln -s /sources/GeoNature/contrib/gn_module_validation/frontend external_modules/validation
 
-ENV ASSETS_DIRECTORY=/dist/geonature/src/assets
+# Retro-compatibility with the former /dist layout (mounts such as
+# ./frontend/src:/dist/geonature/src, or derived images adding modules in /dist).
+RUN mkdir /dist \
+  && ln -s /sources/GeoNature/frontend /dist/geonature \
+  && ln -s /sources/GeoNature/contrib/occtax/frontend /dist/occtax \
+  && ln -s /sources/GeoNature/contrib/gn_module_occhab/frontend /dist/gn_module_occhab \
+  && ln -s /sources/GeoNature/contrib/gn_module_validation/frontend /dist/gn_module_validation
+
+# Anonymous volumes, populated from the image, so that node_modules and
+# external_modules symlinks are not hidden when mounting the sources on /sources.
+# Derived images may add symlinks in external_modules (requires BuildKit).
+VOLUME [ \
+  "/sources/GeoNature/frontend/node_modules", \
+  "/sources/GeoNature/frontend/external_modules", \
+  "/sources/GeoNature/contrib/gn_module_occhab/frontend/node_modules" \
+]
+
+ENV ASSETS_DIRECTORY=/sources/GeoNature/frontend/src/assets
 RUN mkdir /docker-entrypoint.d/
 COPY ./frontend/docker/19-compat-nginx-location.envsh /docker-entrypoint.d/
 COPY ./frontend/docker/50-set-api-endpoint.sh /docker-entrypoint.d/
