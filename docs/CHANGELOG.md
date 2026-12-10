@@ -15,7 +15,7 @@
 
 ### 💻 Développement
 
-- [Dépendances] Passage à Python 3.13 minimum et mise à jour des requirements (par @jacquesfize)
+- [Dépendances] Passage à Python 3.13 minimum et mise à jour des requirements (#4604 par @jacquesfize)
 - [Tests] Compatibilité des tests frontend Cypress avec les modules externes et Docker (#4573 par @bouttier)
 - [Tests] Affichage des référentiels installés dans la CI pytest (#4577 par @bouttier)
 - [Docker] Mise à jour de `nginx` en 1.31.10 (#4603)
