@@ -19,6 +19,7 @@
 - [Tests] Compatibilité des tests frontend Cypress avec les modules externes et Docker (#4573 par @bouttier)
 - [Tests] Affichage des référentiels installés dans la CI pytest (#4577 par @bouttier)
 - [Docker] Mise à jour de `nginx` en 1.31.10 (#4603)
+- [Contribution] Ajout d'un modèle de pull request et d'un guide de contribution `CONTRIBUTING.md` (#4199 par @camillemonchicourt et @jacquesfize)
 
 ## 2.18.0 - Sempervivum arachnoideum 🌱 (2026-12-03)
 
