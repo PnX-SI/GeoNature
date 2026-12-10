@@ -5,11 +5,25 @@ on:
       - master
       - hotfixes
       - develop
+    paths-ignore:
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "LICENSE"
   pull_request:
     branches:
       - master
       - hotfixes
       - develop
+    paths-ignore:
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "LICENSE"
 
 jobs:
   mount_app_and_run_cypress:
