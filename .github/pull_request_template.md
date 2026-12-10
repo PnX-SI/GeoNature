@@ -15,21 +15,19 @@
 - [ ] J'ai suivi la [documentation de développement](https://docs.geonature.fr/development.html)
 - [ ] Une entrée a été ajoutée à `docs/CHANGELOG.md`
 - [ ] La documentation (`docs/`) a été mise à jour si nécessaire
-- [ ] J'ai ajouté des tests qui garantissent que mon développement est fonctionnel et sera maintenable dans le temps (pytest et Cypress)
+- [ ] J'ai ajouté des tests backend qui garantissent que mon développement est fonctionnel et sera maintenable dans le temps (pytest)
 - [ ] J'ai documenté/commenté les nouvelles fonctions, classes ou bloc de codes complexes
-- [ ] Si nouvelle(s) fonctionnalité(s), j'ai apporté les modifications correspondantes à la documentation
-- [ ] Les nouvelles migrations fonctionnent sans droits super-utilisateur PostgreSQL et n'utilisent pas les modèles SQLAlchemy.
+- [ ] Si des évolutions de la bases de données sont nécessaires, j'utilise le système de migration Alembic
+- [ ] Les nouvelles migrations fonctionnent sans droits super-utilisateur PostgreSQL et n'utilisent pas les modèles SQLAlchemy
 - [ ] Le code est formaté (`black .` et `npm run format`)
-- [ ] Le titre de ma PR mentionne le ticket associé
+- [ ] Ma PR mentionne le ticket associé
 
 ### Utilisation de l'IA
 
 _Ignorez les cases à cocher ci-dessous 👇 si vous n'avez pas utilisé d'IA pour votre contribution._
 
 - [ ] J'ai utilisé une assistance IA pour produire une partie ou la totalité de cette contribution
-- [ ] J'ai lu, revu, compris et je peux expliquer le code que je soumets
-- [ ] Je peux expliquer et discuter de mon travail avec un mainteneur
-- [ ] J'ai collé le prompt utilisé et mentionné le modèle utilisé ci-dessous
+- [ ] J'ai lu, revu, compris et je peux expliquer le code que je soumets avec un mainteneur
 
 <!-- ⚠️ IMPORTANT : Toutes les nouvelles lignes de code doivent être testées -->
 <!-- ⚠️ Les PR sont toujours revues par au moins une personne avant d'être intégrées -->
