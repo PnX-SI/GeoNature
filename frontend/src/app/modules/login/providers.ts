@@ -6,4 +6,5 @@ export interface Provider {
   logout_url: string;
   logo: string;
   is_secondary: boolean;
+  is_hidden: boolean;
 }
