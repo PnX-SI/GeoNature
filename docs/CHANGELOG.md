@@ -20,6 +20,7 @@
 - [Tests] Affichage des référentiels installés dans la CI pytest (#4577 par @bouttier)
 - [Docker] Mise à jour de `nginx` en 1.31.10 (#4603)
 - [Contribution] Ajout d'un modèle de pull request et d'un guide de contribution `CONTRIBUTING.md` (#4199 par @camillemonchicourt et @jacquesfize)
+- [CI] Les tests frontend Cypress ne sont plus lancés quand seule la documentation (`docs/`), les modèles d'issue/PR, `README.md`, `CONTRIBUTING.md` ou `LICENSE` sont modifiés (par @jacquesfize)
 
 ## 2.18.0 - Sempervivum arachnoideum 🌱 (2026-12-03)
 
