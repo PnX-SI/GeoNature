@@ -26,7 +26,7 @@ from geonature.tests.fixtures import fake_smtp
 from geonature.utils.config import config
 
 from .utils import set_logged_user
-from ..utils.utilsmails import send_mail
+from ..utils.mail.utilsmails import send_mail
 
 
 class DummySchema(Schema):
@@ -882,7 +882,7 @@ class TestSendMail:
         """Test avec contenu texte uniquement"""
         with app.app_context():
             app.config["MAIL_DEFAULT_SENDER"] = "test@example.com"
-            with patch("geonature.utils.utilsmails.MAIL.connect") as mock_connect:
+            with patch("geonature.utils.mail.utilsmails.MAIL.connect") as mock_connect:
                 mock_conn = MagicMock()
                 mock_connect.return_value.__enter__.return_value = mock_conn
 
@@ -904,7 +904,7 @@ class TestSendMail:
             app.config["MAIL_DEFAULT_SENDER"] = None
             app.config["MAIL_USERNAME"] = "user@example.com"
 
-            with patch("geonature.utils.utilsmails.MAIL.connect") as mock_connect:
+            with patch("geonature.utils.mail.utilsmails.MAIL.connect") as mock_connect:
                 mock_conn = MagicMock()
                 mock_connect.return_value.__enter__.return_value = mock_conn
 
@@ -918,7 +918,7 @@ class TestSendMail:
         with app.app_context():
             app.config["MAIL_USERNAME"] = "user@example.com"
 
-            with patch("geonature.utils.utilsmails.MAIL.connect") as mock_connect:
+            with patch("geonature.utils.mail.utilsmails.MAIL.connect") as mock_connect:
                 mock_conn = MagicMock()
                 mock_connect.return_value.__enter__.return_value = mock_conn
 
