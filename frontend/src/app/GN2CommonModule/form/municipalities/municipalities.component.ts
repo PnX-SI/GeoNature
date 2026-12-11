@@ -21,9 +21,9 @@ export class MunicipalitiesComponent implements OnInit {
   @Input() multiSelect: boolean = false;
 
   /**
-   * @deprecated Do not use this input
+   * Si vrai, le formControl contient l’objet commune complet au lieu de la valeur de `valueFieldName`.
    */
-  @Input() bindAllItem: false;
+  @Input() bindAllItem: boolean = false;
   /**
    * @deprecated Do not use this input
    */ @Input() debounceTime: number;
