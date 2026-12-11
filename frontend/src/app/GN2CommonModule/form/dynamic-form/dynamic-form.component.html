@@ -80,6 +80,7 @@
       max="{{ formDefComp['max'] }}"
       [attr.step]="formDefComp['step']"
       [attr.data-qa]="'field-number' + '-' + formDefComp['attribut_name']"
+      (input)="onNumberInput($event)"
     />
 
     <textarea
@@ -418,9 +419,28 @@
     <small class="form-text text-muted">{{ formDefComp['help'] }}</small>
     <ul
       class="text-danger small mb-0 pl-3"
-      *ngIf="errors?.length"
+      *ngIf="
+        errors?.length ||
+        (formDefComp['type_widget'] == 'number' &&
+          form.get(formDefComp['attribut_name'])?.errors?.type)
+      "
+      [attr.data-qa]="'field-errors-' + formDefComp['attribut_name']"
     >
-      <li *ngFor="let error of errors">{{ error }}</li>
+      <li
+        *ngIf="
+          formDefComp['type_widget'] == 'number' &&
+          form.get(formDefComp['attribut_name'])?.errors?.type
+        "
+        [attr.data-qa]="'field-error-type-' + formDefComp['attribut_name']"
+      >
+        Saisie invalide : une valeur numérique est attendue
+      </li>
+      <li
+        *ngFor="let error of errors"
+        [attr.data-qa]="'field-error-' + formDefComp['attribut_name']"
+      >
+        {{ error }}
+      </li>
     </ul>
   </div>
 </div>

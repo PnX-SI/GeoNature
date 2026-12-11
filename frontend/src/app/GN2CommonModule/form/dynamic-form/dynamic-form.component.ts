@@ -87,6 +87,14 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
+  /** Saisie dans un champ `number` : une saisie refusée par le navigateur est une erreur de type (voir DynamicFormService). */
+  onNumberInput(event: Event) {
+    this._dynformService.registerNumberInput(
+      this.form.get(this.formDef.attribut_name),
+      event.target as HTMLInputElement
+    );
+  }
+
   /** Cette méthode ne gère que les fichiers uniques. */
   onFileChange(event) {
     const files: FileList = event.target.files;
