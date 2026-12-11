@@ -133,7 +133,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     for (const propName of Object.keys(changes)) {
       // si le composant dynamic - form - generator annonce un update
       //   => on recalcule les propriétés
-      if (propName === 'update' && this.update === true) {
+      if (propName === 'update' && this.update) {
         this.setFormDefComp();
       }
       if (propName !== 'update') {

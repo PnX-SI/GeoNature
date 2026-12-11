@@ -45,10 +45,11 @@ export class GenericFormGeneratorComponent implements OnInit, OnChanges {
   public oldValue = {};
 
   /**
-   * Drapeau transmis aux champs enfants pour leur signaler un changement de valeur du formulaire.
-   * Passe à `true` après un changement puis revient à `false` 500 ms plus tard.
+   * Compteur transmis aux champs enfants pour leur signaler un changement de valeur du formulaire : chaque
+   * changement réel l'incrémente, et les enfants recalculent leurs propriétés à chaque nouvelle valeur (voir
+   * onFormsChange).
    */
-  public update;
+  public update = 0;
 
   /**
    * Groupe de formulaire auquel sont ajoutés les contrôles générés. S'il n'est pas fourni
@@ -302,16 +303,14 @@ export class GenericFormGeneratorComponent implements OnInit, OnChanges {
       // mise à jour des formulaires affichés / cachés
       this.setForms();
 
-      // pour dire aux formulaires qu'il y a un changement;
+      // pour dire aux formulaires qu'il y a un changement : chaque changement réel est une nouvelle valeur du
+      // compteur, même si un changement précédent n'a pas encore été traité (pas de remise à zéro par minuterie,
+      // qui pouvait annuler une notification plus récente).
 
       // fy ExpressionChangedAfterItHasBeenCheckedError
       setTimeout(() => {
-        this.update = true;
+        this.update++;
       });
-
-      setTimeout(() => {
-        this.update = false;
-      }, 500);
 
       this.change.emit(newValue);
       this.oldValue = { ...newValue };
