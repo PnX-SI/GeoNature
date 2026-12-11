@@ -24,6 +24,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   @Input() form: UntypedFormGroup;
 
   @Input() update;
+  @Input() errors: string[];
 
   @Output() change = new EventEmitter<any>();
 
@@ -86,6 +87,14 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
+  /** Saisie dans un champ `number` : une saisie refusée par le navigateur est une erreur de type (voir DynamicFormService). */
+  onNumberInput(event: Event) {
+    this._dynformService.registerNumberInput(
+      this.form.get(this.formDef.attribut_name),
+      event.target as HTMLInputElement
+    );
+  }
+
   /** Cette méthode ne gère que les fichiers uniques. */
   onFileChange(event) {
     const files: FileList = event.target.files;
@@ -132,7 +141,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     for (const propName of Object.keys(changes)) {
       // si le composant dynamic - form - generator annonce un update
       //   => on recalcule les propriétés
-      if (propName === 'update' && this.update === true) {
+      if (propName === 'update' && this.update) {
         this.setFormDefComp();
       }
       if (propName !== 'update') {
