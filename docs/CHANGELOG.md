@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## DEV
+- [Nomenclatures] Suppression de la valeur `NSP` (Ne Sait Pas) de la nomenclature `STATUT_OBS`. La valeur par défaut est `Présent` (`Pr`) à l'import et dans Occtax
+
+### ⚠️ Notes de version
+
+- **Migration de données** : toutes les observations (Synthèse, Occtax, imports en cours) dont le statut d'observation (`STATUT_OBS`) était `NSP` (Ne Sait Pas) passent automatiquement en `Présent` (`Pr`), puis la valeur `NSP` est supprimée. Ce changement est irreversible, un retour en arrière ne recreant que la nomenclature `NSP`.
+
+
 ## 2.18.1 (unreleased)
 
 ### 🚀 Nouveautés
