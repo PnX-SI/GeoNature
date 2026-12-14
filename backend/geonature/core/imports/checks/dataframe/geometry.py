@@ -1,4 +1,3 @@
-import logging
 from functools import partial
 
 from geonature.core.imports.checks.errors import ImportCodeError
@@ -178,7 +177,6 @@ def check_geometry(
                     "column": "WKT",
                     "invalid_rows": invalid_wkt,
                 }
-            logging.error("AAAAAAAAAAAAAAAAAdsqdAAAAaddsdsdqdqddsfAazdsfdssddfsfsfdsffdsfzz")
             # WKT valides but with Z or M dimention
             valid_wkt_mask = wkt_mask & geom.notnull()
             if valid_wkt_mask.any():
@@ -272,6 +270,3 @@ def check_geometry(
             lambda g: ST_Transform(ST_GeomFromWKB(g.wkb, file_srid), local_srid),
         )
         return {geom_4326_col, geom_local_col}
-
-
-# test

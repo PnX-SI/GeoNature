@@ -348,16 +348,7 @@ class TestChecks:
         [
             pytest.param("POINT(600000 7000000)", False, id="2d"),
             pytest.param("POINT Z (600000 7000000 10)", True, id="z"),
-            pytest.param(
-                "POINT M (600000 7000000 5)",
-                True,
-                id="m",
-                # GEOS < 3.12 cannot read XYM WKT: the M is dropped or the WKT is rejected
-                marks=pytest.mark.skipif(
-                    shapely.geos_version < (3, 12, 0),
-                    reason="GEOS >= 3.12 required to parse M coordinates",
-                ),
-            ),
+            pytest.param("POINT M (600000 7000000 5)", True, id="m"),
             pytest.param("POINT ZM (600000 7000000 10 5)", True, id="zm"),
             pytest.param(
                 "LINESTRING Z (600000 7000000 10, 600100 7000100 12)", True, id="linestring_z"
