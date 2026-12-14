@@ -1,11 +1,13 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Optional
 
 from flask import g
 from geoalchemy2 import Geometry
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -14,6 +16,7 @@ from sqlalchemy import (
     Table,
     Unicode,
     and_,
+    false,
     or_,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -264,15 +267,20 @@ class OccurenceHabitat(NomenclaturesMixin, db.Model):
         Nomenclature,
         foreign_keys=[id_nomenclature_sensitivity],
     )
-    id_nomenclature_community_interest: Mapped[Optional[int]] = mapped_column(
-        "id_nomenclature_community_interest",
+    community_interest: Mapped[Optional[bool]] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
+    id_nomenclature_etat_conservation: Mapped[Optional[int]] = mapped_column(
         Integer,
         ForeignKey(Nomenclature.id_nomenclature),
     )
-    nomenclature_community_interest = db.relationship(
+    nomenclature_etat_conservation = db.relationship(
         Nomenclature,
-        foreign_keys=[id_nomenclature_community_interest],
+        foreign_keys=[id_nomenclature_etat_conservation],
     )
+    date_determ: Mapped[Optional[date]] = mapped_column(Date)
+    url_preuve_numerique: Mapped[Optional[str]] = mapped_column(Unicode)
+    commentaire: Mapped[Optional[str]] = mapped_column(Unicode)
 
 
 @serializable
