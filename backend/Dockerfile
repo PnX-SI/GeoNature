@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.2
-ARG PYTHON_IMAGE=python:3.13-trixie
+ARG PYTHON_IMAGE=python:3.13-slim-trixie
 ARG NODE_IMAGE=node:alpine
 
 FROM ${PYTHON_IMAGE} AS build
@@ -103,6 +103,10 @@ RUN --mount=type=cache,target=/root/.npm \
 
 
 FROM ${PYTHON_IMAGE} AS base
+
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends libpq5 libexpat1 libpq-dev gcc libc6-dev libgobject-2.0-0 libpango-1.0-0 libpangoft2-1.0-0 && \
+  rm -rf /var/lib/apt/lists/*
 
 ENV PIP_ROOT_USER_ACTION=ignore
 RUN --mount=type=cache,target=/root/.cache \
