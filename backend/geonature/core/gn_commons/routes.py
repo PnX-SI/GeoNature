@@ -37,7 +37,7 @@ from geoalchemy2.shape import from_shape
 from ...utils.module import get_module_version
 from apptax.taxonomie.models import TMetaTaxref
 
-from ...utils.utilsmails import send_mail_to_user as utils_send_mail_to_user
+from ...utils.mail.utilsmails import send_mail_to_user as utils_send_mail_to_user
 
 routes = Blueprint("gn_commons", __name__)
 
