@@ -1,11 +1,12 @@
 from collections import namedtuple
 from datetime import datetime
-from uuid import UUID
 
 from geonature.core.imports.checks.errors import ImportCodeError
 import pytest
 import pandas as pd
 import numpy as np
+import shapely
+
 from flask import current_app
 
 from geonature.core.gn_commons.models import TModules
@@ -322,6 +323,138 @@ class TestChecks:
                 ),
             ],
         )
+
+    @staticmethod
+    def _check_geometry_on_wkt(imprt, wkt_values):
+        """Run check_geometry on a dataframe holding only a WKT column."""
+        fields = get_fields(imprt, ["the_geom_4326", "the_geom_local", "WKT"])
+        df = pd.DataFrame(
+            [[value] for value in wkt_values],
+            columns=[fields["WKT"].source_field],
+        )
+        errors = list(
+            check_geometry.__wrapped__(
+                df,
+                file_srid=imprt.srid,
+                geom_4326_field=fields["the_geom_4326"],
+                geom_local_field=fields["the_geom_local"],
+                wkt_field=fields["WKT"],
+            )
+        )
+        return df, errors, fields
+
+    @pytest.mark.parametrize(
+        "wkt_value, has_dimension_error",
+        [
+            pytest.param("POINT(600000 7000000)", False, id="2d"),
+            pytest.param("POINT Z (600000 7000000 10)", True, id="z"),
+            pytest.param(
+                "POINT M (600000 7000000 5)",
+                True,
+                id="m",
+                # GEOS < 3.12 cannot read XYM WKT: the M is dropped or the WKT is rejected
+                marks=pytest.mark.skipif(
+                    shapely.geos_version < (3, 12, 0),
+                    reason="GEOS >= 3.12 required to parse M coordinates",
+                ),
+            ),
+            pytest.param("POINT ZM (600000 7000000 10 5)", True, id="zm"),
+            pytest.param(
+                "LINESTRING Z (600000 7000000 10, 600100 7000100 12)", True, id="linestring_z"
+            ),
+            pytest.param(
+                "POLYGON((600000 7000000, 600100 7000000, 600100 7000100, 600000 7000000))",
+                False,
+                id="polygon_2d",
+            ),
+        ],
+    )
+    def test_check_geometry_z_m_dimension(self, imprt, wkt_value, has_dimension_error):
+        df, errors, fields = self._check_geometry_on_wkt(imprt, [wkt_value])
+
+        if has_dimension_error:
+            assert_errors(
+                errors,
+                expected=[
+                    Error(
+                        error_code=ImportCodeError.GEOMETRY_UNSUPPORTED_DIMENSION,
+                        column="WKT",
+                        invalid_rows=frozenset([0]),
+                    ),
+                ],
+            )
+        else:
+            assert_errors(errors, expected=[])
+
+        # A geometry rejected for its dimension must never reach the transient table:
+        # the destination columns are 2D, the INSERT would fail otherwise.
+        geom_local_col = fields["the_geom_local"].dest_field
+        geom_4326_col = fields["the_geom_4326"].dest_field
+        for col in (geom_local_col, geom_4326_col):
+            assert col in df
+            assert df[col].notna().tolist() == [not has_dimension_error]
+
+    def test_check_geometry_z_m_dimension_mixed_rows(self, imprt):
+        # Z, ZM and 2D in the same file: only the rows with a Z/M dimension are reported
+        df, errors, fields = self._check_geometry_on_wkt(
+            imprt,
+            [
+                "POINT(600000 7000000)",  # [0] OK
+                "POINT Z (600000 7000000 10)",  # [1] Z
+                "POINT ZM (600000 7000000 10 5)",  # [2] ZM
+                "POINT(600100 7000100)",  # [3] OK
+                None,  # [4] no WKT
+                "Point(a b)",  # [5] invalid WKT, not a dimension error
+            ],
+        )
+        assert_errors(
+            errors,
+            expected=[
+                Error(
+                    error_code=ImportCodeError.GEOMETRY_UNSUPPORTED_DIMENSION,
+                    column="WKT",
+                    invalid_rows=frozenset([1, 2]),
+                ),
+                Error(
+                    error_code=ImportCodeError.INVALID_WKT,
+                    column="WKT",
+                    invalid_rows=frozenset([5]),
+                ),
+            ],
+        )
+        geom_local_col = fields["the_geom_local"].dest_field
+        assert df[geom_local_col].notna().tolist() == [True, False, False, True, False, False]
+
+    def test_check_geometry_z_m_dimension_wkt_and_xy(self, imprt):
+        # The WKT has priority over X/Y: a rejected WKT must not be silently replaced by X/Y
+        fields = get_fields(
+            imprt, ["the_geom_4326", "the_geom_local", "WKT", "longitude", "latitude"]
+        )
+        df = pd.DataFrame(
+            [
+                ["POINT Z (600000 7000000 10)", "600000", "7000000"],  # [0] Z + XY
+                [None, "600000", "7000000"],  # [1] XY only
+            ],
+            columns=[fields[n].source_field for n in ("WKT", "longitude", "latitude")],
+        )
+        errors = list(
+            check_geometry.__wrapped__(
+                df,
+                file_srid=imprt.srid,
+                geom_4326_field=fields["the_geom_4326"],
+                geom_local_field=fields["the_geom_local"],
+                wkt_field=fields["WKT"],
+                latitude_field=fields["latitude"],
+                longitude_field=fields["longitude"],
+            )
+        )
+        errors_by_code = {
+            error["error_code"]: set(error["invalid_rows"].index.to_list())
+            for error in errors
+            if not error["invalid_rows"].empty
+        }
+        assert errors_by_code[ImportCodeError.GEOMETRY_UNSUPPORTED_DIMENSION] == {0}
+        assert df[fields["the_geom_local"].dest_field].notna().tolist() == [False, True]
 
     def test_check_types(self, imprt):
         entity = imprt.destination.entities[0]
