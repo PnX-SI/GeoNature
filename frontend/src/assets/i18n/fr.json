@@ -450,6 +450,7 @@
       "LandField": "Domaine terrestre",
       "MarineField": "Domaine marin",
       "SourceStatus": "Statut source",
+      "ReferenceSource": "Référence de la source",
       "CollectionMethod": "Méthode de collecte",
       "DataOrigin": "Origine des données",
 
