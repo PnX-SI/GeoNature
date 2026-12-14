@@ -10,6 +10,7 @@
         [formControl]="parentFormControl"
         [multiple]="multiple"
         [required]="required"
+        [compareWith]="compareSelected"
         dense
       >
         <mat-form-field class="example-form-field">
@@ -48,7 +49,7 @@
         </mat-option>
         <mat-option
           *ngFor="let value of filteredValues"
-          [value]="value[keyValue]"
+          [value]="bindAllItem ? value : value[keyValue]"
           [title]="(keyTitle && value[keyTitle]) || ''"
         >
           {{ displayLabel(value) }}
@@ -74,7 +75,8 @@
     <ng-select
       [items]="filteredValues"
       [bindLabel]="keyLabel"
-      [bindValue]="keyValue"
+      [bindValue]="bindAllItem ? null : keyValue"
+      [compareWith]="bindAllItem ? compareWith : undefined"
       [multiple]="multiple"
       [clearable]="false"
       [virtualScroll]="true"

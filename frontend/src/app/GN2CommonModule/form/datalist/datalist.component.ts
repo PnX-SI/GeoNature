@@ -35,6 +35,18 @@ export class DatalistComponent extends GenericFormComponent implements OnInit {
   @Input() dataPath: string; // pour atteindre la liste si elle n'est pas à la racine de la réponse de l'api.
   // si on a 'data/liste' on mettra dataPath='data'
 
+  /**
+   * Si vrai, le formControl contient l’objet complet (ou la liste d’objets) au lieu de `keyValue`.
+   */
+  @Input() bindAllItem: boolean = false;
+
+  /** Comparaison des items ng-select (bootstrap), utilisée seulement avec bindAllItem. */
+  compareWith = (item, selected) => item[this.keyValue] === selected?.[this.keyValue];
+
+  /** Comparaison des valeurs mat-select (material) : identique à `===` sans bindAllItem. */
+  compareSelected = (option, selected) =>
+    this.bindAllItem ? option?.[this.keyValue] === selected?.[this.keyValue] : option === selected;
+
   search = '';
   filteredValues;
 
@@ -54,7 +66,9 @@ export class DatalistComponent extends GenericFormComponent implements OnInit {
 
   onToppingRemoved(val) {
     const value = this.parentFormControl.value;
-    this.parentFormControl.patchValue(value.filter((v) => v !== val));
+    this.parentFormControl.patchValue(
+      value.filter((v) => (this.bindAllItem ? v[this.keyValue] !== val[this.keyValue] : v !== val))
+    );
   }
 
   searchChanged(event) {
@@ -129,6 +143,9 @@ export class DatalistComponent extends GenericFormComponent implements OnInit {
     if (!value) {
       return '';
     }
+    if (this.bindAllItem) {
+      return this.displayLabel(value);
+    }
     const label = '';
     const item = (this.values || []).find((v) => v[this.keyValue] === value);
     if (item) {
@@ -150,7 +167,11 @@ export class DatalistComponent extends GenericFormComponent implements OnInit {
       this.filteredValues.length === 1 &&
       !(this.parentFormControl.value && this.parentFormControl.value.length)
     ) {
-      const val = this.nullDefault ? null : this.values[0][this.keyValue];
+      const val = this.nullDefault
+        ? null
+        : this.bindAllItem
+          ? this.values[0]
+          : this.values[0][this.keyValue];
       this.parentFormControl.patchValue(this.multiple && !this.nullDefault ? [val] : val);
     }
 
@@ -176,7 +197,11 @@ export class DatalistComponent extends GenericFormComponent implements OnInit {
               ) || {})[this.keyValue]
             : val
         );
-        this.parentFormControl.patchValue(this.multiple ? res : res[0]);
+        // avec bindAllItem, le formControl reçoit les objets correspondant aux clés
+        const items = this.bindAllItem
+          ? res.map((key) => this.values.find((v) => v[this.keyValue] === key)).filter((v) => !!v)
+          : res;
+        this.parentFormControl.patchValue(this.multiple ? items : items[0]);
       }
     }
     this.parentFormControl.markAsTouched();
