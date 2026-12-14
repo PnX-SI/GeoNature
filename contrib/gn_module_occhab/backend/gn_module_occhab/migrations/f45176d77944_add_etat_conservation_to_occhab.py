@@ -13,7 +13,7 @@ from sqlalchemy.orm.session import Session
 
 # revision identifiers, used by Alembic.
 revision = "f45176d77944"
-down_revision = "fc6f7f3cb801"
+down_revision = "53e6505aaaa9"
 branch_labels = None
 depends_on = ("b19f75d0e9a3",)
 
