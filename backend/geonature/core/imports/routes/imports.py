@@ -3,6 +3,7 @@ import csv
 import json
 import unicodedata
 from io import BytesIO, StringIO, TextIOWrapper
+from itertools import groupby
 
 # url_quote was deprecated in werkzeug 3.0 https://stackoverflow.com/a/77222063/5807438
 from urllib.parse import quote as url_quote
@@ -384,7 +385,11 @@ def get_import_values(scope, imprt):
     """
     .. :quickref: Import;
 
-    Return all values present in imported file for nomenclated fields
+    Return all values present in imported file for nomenclated fields.
+
+    Each nomenclature type is returned only once (keyed by its mnemonique), whatever the
+    number of nomenclated fields using it: the source values of all these fields are
+    aggregated.
     """
     # check that the user has read permission to this particular import instance:
     if not imprt.has_instance_permission(scope, action_code="C"):
@@ -395,57 +400,68 @@ def get_import_values(scope, imprt):
         select(BibFields)
         .where(BibFields.mnemonique != None, BibFields.destination == imprt.destination)
         .options(joinedload(BibFields.nomenclature_type))
-        .order_by(BibFields.id_field)
+        .order_by(BibFields.mnemonique, BibFields.id_field)  # for groupby
     ).all()
     # Note: response format is validated with jsonschema in tests
     transient_table = imprt.destination.get_transient_table()
     response = {}
-    for field in nomenclated_fields:
-        if field.name_field not in imprt.fieldmapping:
-            # this nomenclated field is not mapped
-            continue
-        source = imprt.fieldmapping[field.name_field]
-        if (
-            source.get("column_src", None) not in imprt.columns
-            and source.get("constant_value", None) is None
-        ):
-            # the file do not contain this field expected by the mapping and there is no constant value
-            continue
-        # TODO: vérifier que l’on a pas trop de valeurs différentes ?
-        column = field.source_column
-        if is_multiple_nomenclature_field(transient_table, field):
-            # One value to map per element of the multi-valued cells. Empty cells mean
-            # "no value": they are not mapped (see do_nomenclatures_mapping).
-            source_values = (
-                multiple_nomenclature_source_values(transient_table, field)
-                .where(transient_table.c.id_import == imprt.id_import)
-                .subquery()
-            )
-            values = list(
-                db.session.scalars(
+    # Fields sharing the same nomenclature type (mnemonique) are aggregated into a single
+    # entry, whatever the number of fields using it: the content mapping is indexed by
+    # nomenclature type, not by field.
+    for mnemonique, fields in groupby(nomenclated_fields, key=lambda f: f.mnemonique):
+        values: dict[str | None, None] = {}  # ordered set of source values
+        nomenclature_type = None
+        for field in fields:
+            # all the fields of the group share the same nomenclature type
+            if nomenclature_type is None:
+                nomenclature_type = field.nomenclature_type
+            if field.name_field not in imprt.fieldmapping:
+                # this nomenclated field is not mapped
+                continue
+            source = imprt.fieldmapping[field.name_field]
+            if (
+                source.get("column_src", None) not in imprt.columns
+                and source.get("constant_value", None) is None
+            ):
+                # the file do not contain this field expected by the mapping and there is no constant value
+                continue
+            # TODO: vérifier que l’on a pas trop de valeurs différentes ?
+            column = field.source_column
+            if is_multiple_nomenclature_field(transient_table, field):
+                # One value to map per element of the multi-valued cells. Empty cells mean
+                # "no value": they are not mapped (see do_nomenclatures_mapping).
+                source_values = (
+                    multiple_nomenclature_source_values(transient_table, field)
+                    .where(transient_table.c.id_import == imprt.id_import)
+                    .subquery()
+                )
+                field_values = db.session.scalars(
                     select(source_values.c.value).distinct().order_by(source_values.c.value)
                 ).all()
-            )
-        else:
-            values = [
-                value
-                for value, in db.session.execute(
-                    select(transient_table.c[column])
-                    .where(transient_table.c.id_import == imprt.id_import)
-                    .distinct(transient_table.c[column])
-                ).fetchall()
-            ]
+            else:
+                field_values = [
+                    value
+                    for value, in db.session.execute(
+                        select(transient_table.c[column])
+                        .where(transient_table.c.id_import == imprt.id_import)
+                        .distinct(transient_table.c[column])
+                    ).fetchall()
+                ]
+            values.update(dict.fromkeys(field_values))
+        if not values:
+            # no field of this nomenclature type is actually usable
+            continue
         set_committed_value(
-            field.nomenclature_type,
+            nomenclature_type,
             "nomenclatures",
-            TNomenclatures.query.filter_by(nomenclature_type=field.nomenclature_type).order_by(
+            TNomenclatures.query.filter_by(nomenclature_type=nomenclature_type).order_by(
                 collate(TNomenclatures.cd_nomenclature, "fr_numeric")
             ),
         )
-        response[field.name_field] = {
-            "nomenclature_type": field.nomenclature_type.as_dict(),
-            "nomenclatures": [n.as_dict() for n in field.nomenclature_type.nomenclatures],
-            "values": values,
+        response[mnemonique] = {
+            "nomenclature_type": nomenclature_type.as_dict(),
+            "nomenclatures": [n.as_dict() for n in nomenclature_type.nomenclatures],
+            "values": list(values),
         }
     return jsonify(response)
 

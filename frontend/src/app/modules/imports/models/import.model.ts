@@ -104,7 +104,7 @@ export interface Nomenclature {
 }
 
 export interface ImportValues {
-  [target_field: string]: {
+  [mnemonique: string]: {
     nomenclature_type: NomenclatureType;
     nomenclatures: [Nomenclature];
     values?: [string];
