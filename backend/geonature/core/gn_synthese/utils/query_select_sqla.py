@@ -66,14 +66,52 @@ class AreaFilterMode(str, Enum):
 
 class SyntheseQuery:
     """
-    class for building synthese query and manage join
+    Build a Synthese select query and manage its joins.
 
-    Attributes:
-        query: SQLA select object
-        filters: dict of query string filters
-        model: a SQLA model
-        _already_joined_table: (private) a list of already joined table. Auto build with 'add_join' method
-        query_joins = SQLA Join object
+    Parameters
+    ----------
+    model : SQLAlchemy ORM model
+        Model used as the query source and to resolve filter and permission columns.
+    query : sqlalchemy.sql.Select
+        Select statement to which filters and joins are applied.
+    filters : dict
+        Filter names and values. Filtering methods may remove entries from this dictionary;
+        pass a copy if the original must be preserved.
+    id_synthese_column : str, default="id_synthese"
+        Model attribute used as the observation identifier.
+    id_dataset_column : str, default="id_dataset"
+        Model attribute used as the dataset identifier in permission filters.
+    observers_column : str, default="observers"
+        Model attribute containing observer information.
+    id_digitiser_column : str, default="id_digitiser"
+        Model attribute used as the digitiser identifier in permission filters.
+    with_generic_table : bool, default=False
+        Resolve the configured column attributes from ``model.columns`` instead of ``model``.
+    query_joins : sqlalchemy.sql.FromClause, optional
+        Initial FROM/join clause. It is used by :meth:`build_query` and indicates that joins
+        have already been started.
+    geom_column : SQLAlchemy column, optional
+        Geometry column used for spatial filters and SRID lookup. Defaults to
+        ``model.the_geom_4326``.
+    blurred_area_column : SQLAlchemy column, optional
+        Current blurred-area identifier. In blurred area-filter mode, it restricts the
+        intersection check to that area.
+    area_filter_mode : AreaFilterMode, default=AreaFilterMode.PRECISE_GEOMETRY
+        Selects which area-link table is used for geographic filters.
+
+    Attributes
+    ----------
+    query
+        Select statement, progressively updated with filters and conditions.
+    model
+        ORM model used to build the query.
+    filters
+        Mutable filter dictionary; filtering methods consume some entries.
+    query_joins
+        FROM/join clause, incrementally assembled by the join helpers and applied to ``query``
+        by :meth:`build_query`.
+    _already_joined_table
+        Tables already added to ``query_joins`` by the join helpers.
     """
 
     def __init__(
