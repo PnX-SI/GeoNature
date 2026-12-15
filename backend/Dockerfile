@@ -167,7 +167,8 @@ RUN --mount=type=cache,target=/root/.cache \
   uv pip install \
   -e contrib/occtax \
   -e contrib/gn_module_occhab \
-  -e contrib/gn_module_validation
+  -e contrib/gn_module_validation\
+  watchfiles
 
 CMD [ "geonature", "dev-back" ]
 
