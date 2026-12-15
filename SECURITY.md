@@ -14,4 +14,4 @@ Pour remonter un problème de sécurité, merci de remplir le formulaire suivant
 Contrairement à une issue classique, le problème remonté ne sera visible que des mainteneurs de GeoNature. Vous serez recontacté 
 dans les plus brefs délais pour accuser réception du problème. Selon la criticité, cela entraînera une nouvelle release de GeoNature dans les plus brefs delais.
 
-Pour des problèmes non liés à la sécurité, merci de créer une Issue classique. 
+Pour des problèmes non liés à la sécurité, merci de créer une issue classique. 
