@@ -1,4 +1,6 @@
-from typing import Dict, Optional, Set, Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Dict, Iterator, Optional, Set, Generator
 from functools import reduce
 
 from geonature.core.imports.checks.errors import ImportCodeError
@@ -13,7 +15,49 @@ from geonature.core.imports.models import BibFields, TImports
 from .utils import dataframe_check, error_replace
 from .cast import is_valid_uuid
 
-__all__ = ["check_required_values", "check_counts", "check_datasets"]
+__all__ = [
+    "check_required_values",
+    "check_counts",
+    "check_datasets",
+    "allow_unavailable_datasets",
+]
+
+# Set by the ``allow_unavailable_datasets`` context manager, read by ``check_datasets``.
+_allow_unavailable_datasets: ContextVar[bool] = ContextVar(
+    "allow_unavailable_datasets", default=False
+)
+
+
+@contextmanager
+def allow_unavailable_datasets() -> Iterator[None]:
+    """
+    Temporarily lift the availability checks performed by ``check_datasets``.
+
+    Within this context, ``check_datasets`` raises neither ``DATASET_NOT_ACTIVE`` nor
+    ``CLOSED_ACQUISITION_FRAMEWORK`` errors: rows whose dataset is inactive or whose
+    acquisition framework is closed are considered valid and get their dataset id. UUID
+    validity, dataset existence and user permission (``DATASET_NOT_AUTHORIZED``) checks remain
+    in force.
+
+    It allows callers that do not call ``check_datasets`` directly (e.g. the destination
+    ``check_transient_data`` actions) to re-check rows of an old import whose dataset or
+    acquisition framework has been deactivated / closed since, without modifying the
+    metadata themselves.
+
+    Yields
+    ------
+    None
+
+    Examples
+    --------
+    >>> with allow_unavailable_datasets():
+    ...     imprt.destination.actions.check_transient_data(task, logger, imprt)
+    """
+    token = _allow_unavailable_datasets.set(True)
+    try:
+        yield
+    finally:
+        _allow_unavailable_datasets.reset(token)
 
 
 @dataframe_check
@@ -208,6 +252,7 @@ def check_datasets(
     Check if datasets exist and are authorized for the user and import. Also check if the acquisition framework linked
     to the dataset is opened.
     It also fill the id_field based on the content of uuid_field
+
     Parameters
     ----------
     imprt : TImports
@@ -233,7 +278,13 @@ def check_datasets(
     Set[str]
         Set of columns updated.
 
+    Notes
+    -----
+    Within ``allow_unavailable_datasets``, the active status of the datasets and the opened
+    status of their acquisition framework are not checked.
     """
+    allow_unavailable = _allow_unavailable_datasets.get()
+
     updated_cols = set()
     uuid_col = uuid_field.source_column
     if uuid_col not in df:
@@ -272,33 +323,36 @@ def check_datasets(
 
     filtered_ds_mask = filtered_ds_mask & valid_ds_mask
     # check dataset active status
-    active_ds = [uuid for uuid, ds in datasets.items() if ds.active]
-    active_ds_mask = df[uuid_col].isin(active_ds)
-    inactive_ds_mask = ~active_ds_mask & filtered_ds_mask
-
-    if inactive_ds_mask.any():
-        yield {
-            "error_code": ImportCodeError.DATASET_NOT_ACTIVE,
-            "column": uuid_field.name_field,
-            "invalid_rows": df[inactive_ds_mask],
-        }
-    filtered_ds_mask = filtered_ds_mask & active_ds_mask
+    if allow_unavailable:
+        active_ds_mask = valid_ds_mask
+    else:
+        active_ds = [uuid for uuid, ds in datasets.items() if ds.active]
+        active_ds_mask = df[uuid_col].isin(active_ds)
+        inactive_ds_mask = ~active_ds_mask & filtered_ds_mask
+        if inactive_ds_mask.any():
+            yield {
+                "error_code": ImportCodeError.DATASET_NOT_ACTIVE,
+                "column": uuid_field.name_field,
+                "invalid_rows": df[inactive_ds_mask],
+            }
+        filtered_ds_mask = filtered_ds_mask & active_ds_mask
 
     # check dataset acquisition framework opened status
-    opened_af_ds = [
-        uuid
-        for uuid, ds in datasets.items()
-        if ds.acquisition_framework and ds.acquisition_framework.opened
-    ]
-    opened_af_mask = df[uuid_col].isin(opened_af_ds)
-    closed_af_mask = ~opened_af_mask & filtered_ds_mask
-    if closed_af_mask.any():
-        yield {
-            "error_code": ImportCodeError.CLOSED_ACQUISITION_FRAMEWORK,
-            "column": uuid_field.name_field,
-            "invalid_rows": df[closed_af_mask],
-        }
-    filtered_ds_mask = filtered_ds_mask & opened_af_mask
+    if not allow_unavailable:
+        opened_af_ds = [
+            uuid
+            for uuid, ds in datasets.items()
+            if ds.acquisition_framework and ds.acquisition_framework.opened
+        ]
+        opened_af_mask = df[uuid_col].isin(opened_af_ds)
+        closed_af_mask = ~opened_af_mask & filtered_ds_mask
+        if closed_af_mask.any():
+            yield {
+                "error_code": ImportCodeError.CLOSED_ACQUISITION_FRAMEWORK,
+                "column": uuid_field.name_field,
+                "invalid_rows": df[closed_af_mask],
+            }
+        filtered_ds_mask = filtered_ds_mask & opened_af_mask
     uuid = df[filtered_ds_mask][uuid_col].unique().tolist()
 
     # check dataset authorized
