@@ -5,7 +5,19 @@ import json
 from enum import IntEnum
 from datetime import datetime, timedelta
 from math import ceil
-from typing import IO, Any, Dict, Iterable, List, Optional, Set, Tuple, Union
+from typing import (
+    IO,
+    Any,
+    Collection,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Union,
+)
 
 from flask import current_app, render_template
 from pypnusershub.db.models import User
@@ -22,7 +34,13 @@ from werkzeug.exceptions import BadRequest
 from geonature.utils.env import db
 
 from geonature.utils.sentry import start_sentry_child
-from geonature.core.imports.models import Entity, ImportUserError, BibFields, TImports
+from geonature.core.imports.models import (
+    BibFields,
+    Destination,
+    Entity,
+    ImportUserError,
+    TImports,
+)
 
 
 class ImportStep(IntEnum):
@@ -339,26 +357,24 @@ def preprocess_value(
     return col_name, col_value
 
 
-def insert_import_data_in_transient_table(imprt: TImports) -> int:
+def read_import_file(imprt: TImports, chunksize: int = 10000) -> Iterator[pd.DataFrame]:
     """
-    Insert the data from the import file into the transient table.
+    Read the source file of an import by chunks.
 
     Parameters
     ----------
     imprt : TImports
-        current import
+        The import whose source file is read.
+    chunksize : int, optional
+        Maximum number of rows per chunk, by default 10000.
 
-    Returns
-    -------
-    int
-        The last line number of the import file that was inserted.
+    Yields
+    ------
+    pd.DataFrame
+        A chunk of the source file, with ``imprt.columns`` as columns, all values as
+        strings (empty values are kept as empty strings), and the line number in the
+        file as index (the header is line 1, so the first data line is line 2).
     """
-    transient_table = imprt.destination.get_transient_table()
-
-    columns = imprt.columns
-    fieldmapping, used_columns = build_fieldmapping(imprt, columns)
-    extra_columns = set(columns) - set(used_columns)
-
     csvfile = TextIOWrapper(BytesIO(imprt.source_file), encoding=imprt.encoding)
     reader = pd.read_csv(
         csvfile,
@@ -369,14 +385,58 @@ def insert_import_data_in_transient_table(imprt: TImports) -> int:
         dtype="str",
         na_filter=False,
         iterator=True,
-        chunksize=10000,
+        chunksize=chunksize,
     )
-
     for chunk in reader:
-        chunk.replace({"": None}, inplace=True)
+        # chunk.index is continuous across chunks and starts at 0:
+        # + 1 for the header, + 1 to start line numbers at 1
+        chunk.index = chunk.index + 2
+        yield chunk
+
+
+def insert_import_data_in_transient_table(
+    imprt: TImports,
+    chunks: Optional[Iterable[pd.DataFrame]] = None,
+) -> int:
+    """
+    Insert the data from the import file into the transient table.
+
+    Parameters
+    ----------
+    imprt : TImports
+        current import
+    chunks : Optional[Iterable[pd.DataFrame]], optional
+        Source of the rows to insert, by default the chunks of the import source file
+        (see `read_import_file`). Each DataFrame must have ``imprt.columns`` as columns
+        and the line number of each row in the source file as index (it is stored as
+        ``line_no`` in the transient table).
+
+    Returns
+    -------
+    int
+        The number of data lines read from the source, i.e. the last line number seen
+        minus one (the header line), 0 if the source contains no data line.
+    """
+    transient_table = imprt.destination.get_transient_table()
+
+    columns = imprt.columns
+    fieldmapping, used_columns = build_fieldmapping(imprt, columns)
+    extra_columns = set(columns) - set(used_columns)
+
+    if chunks is None:
+        chunks = read_import_file(imprt)
+
+    source_count = 0
+    for chunk in chunks:
+        if chunk.empty:
+            continue
+        source_count = max(source_count, int(chunk.index.max()) - 1)  # - 1 for the header
+
+        # not inplace: chunk may be a filtered slice, and is modified by preprocess_value
+        chunk = chunk.replace({"": None})
         data = {
             "id_import": np.full(len(chunk), imprt.id_import),
-            "line_no": 1 + 1 + chunk.index,  # header + start line_no at 1 instead of 0
+            "line_no": chunk.index.to_numpy(),
         }
 
         for dest_field, mapping in fieldmapping.items():
@@ -402,11 +462,11 @@ def insert_import_data_in_transient_table(imprt: TImports) -> int:
                 }
             )
 
-        for col, values in data.items():
-            if isinstance(values, pd.Series):
-                values.reset_index(
-                    drop=True, inplace=True
-                )  # Reset index in-place instead of creating a new Series
+        # Align series on a 0-based index, as the other values of data are plain arrays
+        data = {
+            col: values.reset_index(drop=True) if isinstance(values, pd.Series) else values
+            for col, values in data.items()
+        }
         df = pd.DataFrame(data)
 
         imprt.destination.actions.preprocess_transient_data(imprt, df)
@@ -416,7 +476,7 @@ def insert_import_data_in_transient_table(imprt: TImports) -> int:
 
     analyze_transient_table(imprt)
 
-    return 1 + chunk.index[-1]  # +1 because chunk.index start at 0
+    return source_count
 
 
 def analyze_transient_table(imprt: TImports) -> None:
