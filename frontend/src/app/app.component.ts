@@ -7,7 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ConfigService } from './services/config.service';
 import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
 import { Title } from '@librairies/@angular/platform-browser';
-import { filter, map, mergeMap } from 'rxjs/operators';
+import { filter, map, switchMap } from 'rxjs/operators';
 
 @Component({
   selector: 'pnx-root',
@@ -33,7 +33,7 @@ export class AppComponent implements OnInit {
       .pipe(
         filter((event) => event instanceof NavigationEnd),
         map(() => this.getDeepestChild(this.activatedRoute)),
-        mergeMap((route) => route.data)
+        switchMap((route: ActivatedRoute) => route.data)
       )
       .subscribe((data: { module_label?: string; module_code?: string }) => {
         let title = config.appName;
