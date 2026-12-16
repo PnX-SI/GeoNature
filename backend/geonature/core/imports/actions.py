@@ -21,7 +21,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from geonature.utils.config import config
 
 from geonature.utils.env import db
-from geonature.core.imports.models import Entity, TImports
+from geonature.core.imports.models import BibFields, Entity, TImports
 from geonature.core.imports.utils import count_destination_rows
 from pypnusershub.db.models import User
 
@@ -184,6 +184,28 @@ class ImportActions:
             Always returns "id_dataset" unless overridden.
         """
         return "id_dataset"
+
+    @staticmethod
+    def get_source_identifier_field(entity: Entity) -> typing.Optional[BibFields]:
+        """
+        Return the source identifier field of an entity of the destination.
+
+        The source identifier of an entity is the field identifying it in the source data (e.g.
+        ``id_station_source`` for an OccHab station) whose value is persisted in the entity's
+        destination table. The entities inserted by the imports declared with
+        ``match_existing_entities_in_imports`` are matched on it in the destination.
+
+        Parameters
+        ----------
+        entity : Entity
+            The entity.
+
+        Returns
+        -------
+        BibFields, optional
+            The field, or None if the entity has no source identifier (default).
+        """
+        return None
 
     @staticmethod
     def remove_data_from_destination(imprt: TImports) -> None:

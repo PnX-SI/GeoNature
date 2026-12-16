@@ -83,6 +83,17 @@ class OcchabImportActions(ImportActions):
         ]
 
     @staticmethod
+    def get_source_identifier_field(entity: Entity) -> typing.Optional[BibFields]:
+        if entity.code != "station":
+            return None
+        return db.session.scalars(
+            sa.select(BibFields).where(
+                BibFields.destination == entity.destination,
+                BibFields.name_field == "id_station_source",
+            )
+        ).one_or_none()
+
+    @staticmethod
     def preprocess_transient_data(imprt: TImports, df) -> None:
         date_min_field = db.session.execute(
             sa.select(BibFields)
