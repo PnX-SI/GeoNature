@@ -8,13 +8,13 @@ from pypnnomenclature.models import BibNomenclaturesTypes
 
 from geonature.core.imports.models import (
     Destination,
-    Entity,
     EntityField,
     BibFields,
     BibThemes,
 )
 
 from geonature.core.imports.blueprint import blueprint
+from geonature.core.imports.utils import get_destination_entities
 from geonature.utils.env import db
 
 
@@ -29,9 +29,7 @@ def get_fields(scope, destination: Destination):
     You can find a jsonschema of the returned data in the associated test.
     """
     data = []
-    entities = db.session.scalars(
-        sa.select(Entity).filter_by(destination=destination).order_by(Entity.order)
-    ).all()
+    entities = get_destination_entities(destination)
     for entity in entities:
         entity_fields = db.session.scalars(
             sa.select(EntityField)

@@ -5,9 +5,16 @@ from operator import or_
 from functools import reduce
 import csv
 
+import pandas as pd
+
 from geonature.core.imports.checks.errors import ImportCodeError
 from geonature.core.imports.checks.sql.user import user_matching
-from geonature.core.imports.utils import insert_import_data_in_transient_table
+from geonature.core.imports.utils import (
+    count_destination_rows,
+    get_transient_dataset_ids,
+    insert_import_data_in_transient_table,
+    read_import_file,
+)
 import pytest
 from flask import g, url_for, current_app
 from werkzeug.datastructures import Headers
@@ -34,11 +41,13 @@ from ref_geo.models import LAreas, BibAreasTypes
 from geoalchemy2.elements import WKTElement
 
 from geonature.core.imports.models import (
+    CorImportDataset,
     TImports,
     ContentMapping,
 )
 
 from geonature.core.imports.models import BibFields
+from geonature.core.imports.actions import ImportActions
 
 from .jsonschema_definitions import jsonschema_definitions
 from .utils import assert_import_errors as _assert_import_errors
@@ -262,6 +271,85 @@ class TestImportsSynthese:
         ).all()
 
         assert len(nb_correspondance) >= valid_file_taxa_count
+
+    def test_compute_statistics(self, imported_import):
+        imprt = imported_import
+        actions = imprt.destination.actions
+
+        def distinct_cd_nom():
+            return db.session.scalar(
+                select(func.count(sa.distinct(Synthese.cd_nom))).where(
+                    Synthese.id_import == imprt.id_import
+                )
+            )
+
+        # non-regression: the statistics of a finished import keep the same keys
+        assert set(imprt.statistics) == {"taxa_count", "import_count", "nb_line_valid"}
+        statistics_before = dict(imprt.statistics)
+
+        assert distinct_cd_nom() == valid_file_taxa_count
+        assert actions.compute_statistics(imprt) == {"taxa_count": valid_file_taxa_count}
+        assert actions.compute_statistics(imprt)["taxa_count"] == imprt.statistics["taxa_count"]
+        # imprt.statistics is not modified
+        assert imprt.statistics == statistics_before
+
+        # the default implementation counts the rows of each entity of the destination
+        assert ImportActions.compute_statistics(imprt) == {
+            "observation_count": imprt.statistics["import_count"]
+        }
+
+        # recomputation after the synthese rows of the import changed
+        cd_nom = db.session.scalar(
+            select(Synthese.cd_nom).where(Synthese.id_import == imprt.id_import).limit(1)
+        )
+        db.session.execute(
+            sa.delete(Synthese).where(
+                Synthese.id_import == imprt.id_import, Synthese.cd_nom == cd_nom
+            )
+        )
+        assert distinct_cd_nom() == valid_file_taxa_count - 1
+        assert actions.compute_statistics(imprt) == {"taxa_count": valid_file_taxa_count - 1}
+        assert ImportActions.compute_statistics(imprt) == {
+            "observation_count": db.session.scalar(
+                select(func.count()).where(Synthese.id_import == imprt.id_import)
+            )
+        }
+        assert imprt.statistics == statistics_before
+
+    def test_count_destination_rows(self, imported_import, synthese_import):
+        """The rows of several imports, by import and entity, zero for an import without row."""
+        imprt = imported_import
+        synthese_count = db.session.scalar(
+            select(func.count()).where(Synthese.id_import == imprt.id_import)
+        )
+        assert synthese_count == imprt.statistics["import_count"] > 0
+        assert count_destination_rows(
+            imprt.destination, [imprt.id_import, synthese_import.id_import]
+        ) == {
+            imprt.id_import: {"observation": synthese_count},
+            synthese_import.id_import: {"observation": 0},
+        }
+
+    def test_import_datasets(self, request, prepared_import):
+        """
+        At the end of the insertion, the datasets of the import (``cor_import_datasets``) are
+        those of its transient rows, each once.
+        """
+        transient_datasets = get_transient_dataset_ids(prepared_import)
+        assert transient_datasets
+        imprt = request.getfixturevalue("imported_import")
+        assert imprt is prepared_import
+
+        id_datasets = db.session.scalars(
+            select(CorImportDataset.id_dataset).where(CorImportDataset.id_import == imprt.id_import)
+        ).all()
+        assert sorted(id_datasets) == transient_datasets
+        # the datasets of the observations inserted are among them
+        assert set(
+            db.session.scalars(
+                select(Synthese.id_dataset).where(Synthese.id_import == imprt.id_import)
+            )
+        ) <= set(id_datasets)
 
     def test_list_imports(self, imports, users):
         r = self.client.get(url_for("import.get_import_list"))
@@ -578,6 +666,70 @@ class TestImportsSynthese:
         ).scalar()
         assert transient_rows_count == r.json["source_count"]
 
+    @staticmethod
+    def get_transient_rows(imprt):
+        transient_table = imprt.destination.get_transient_table()
+        rows = db.session.execute(
+            select(transient_table).where(transient_table.c.id_import == imprt.id_import)
+        ).all()
+        return {row.line_no: row._asdict() for row in rows}
+
+    @pytest.mark.parametrize("chunksize", [1, 2, 10000])
+    def test_read_import_file(self, field_mapped_import, chunksize):
+        imprt = field_mapped_import
+        chunks = list(read_import_file(imprt, chunksize=chunksize))
+        assert len(chunks) == -(-valid_file_line_count // chunksize)  # ceil
+        for chunk in chunks:
+            assert list(chunk.columns) == imprt.columns
+            assert len(chunk) <= chunksize
+        line_numbers = [line_no for chunk in chunks for line_no in chunk.index]
+        assert line_numbers == list(range(2, valid_file_line_count + 2))
+
+    @pytest.mark.parametrize("line_numbers", [None, {2}, {3, 7}, set()])
+    def test_insert_transient_line_numbers(self, field_mapped_import, line_numbers):
+        imprt = field_mapped_import
+        transient_table = imprt.destination.get_transient_table()
+        assert insert_import_data_in_transient_table(imprt) == valid_file_line_count
+        full_rows = self.get_transient_rows(imprt)
+        assert sorted(full_rows) == list(range(2, valid_file_line_count + 2))
+        if line_numbers is None:
+            return  # non-regression on the default call only
+
+        db.session.execute(
+            sa.delete(transient_table).where(transient_table.c.id_import == imprt.id_import)
+        )
+        insert_import_data_in_transient_table(
+            imprt,
+            chunks=[chunk[chunk.index.isin(line_numbers)] for chunk in read_import_file(imprt)],
+        )
+        rows = self.get_transient_rows(imprt)
+        assert set(rows) == line_numbers
+        for line_no, row in rows.items():
+            assert row == full_rows[line_no]
+
+    def test_insert_transient_custom_chunks(self, field_mapped_import):
+        imprt = field_mapped_import
+        nom_cite = db.session.scalars(
+            select(BibFields).filter_by(destination=imprt.destination, name_field="nom_cite")
+        ).one()
+        src_col = imprt.fieldmapping["nom_cite"]["column_src"]
+        chunk = next(read_import_file(imprt)).iloc[:2].copy()
+        chunk.index = pd.Index([5, 9])
+        chunk[src_col] = ["nom cité 5", "nom cité 9"]
+
+        assert insert_import_data_in_transient_table(imprt, chunks=[chunk]) == 8
+        rows = self.get_transient_rows(imprt)
+        assert set(rows) == {5, 9}
+        assert rows[5][nom_cite.source_column] == "nom cité 5"
+        assert rows[9][nom_cite.source_column] == "nom cité 9"
+
+    def test_insert_transient_header_only(self, field_mapped_import):
+        imprt = field_mapped_import
+        imprt.source_file = imprt.source_file.split(b"\n", 1)[0] + b"\n"
+        assert all(chunk.empty for chunk in read_import_file(imprt))
+        assert insert_import_data_in_transient_table(imprt) == 0
+        assert self.get_transient_rows(imprt) == {}
+
     def test_import_values(self, users, loaded_import):
         imprt = loaded_import
 
@@ -870,9 +1022,9 @@ class TestImportsSynthese:
         # import_valid_file checks that every valid row was inserted in the synthese
         self.import_valid_file(fieldmapping, import_file_name)
 
-    def test_uuid_generation(self, users, fieldmapping, import_file_name):
+    def test_uuid_generation(self, users, fieldmapping, import_file_name, monkeypatch):
         set_logged_user(self.client, users["user"])
-        current_app.config["IMPORT"]["DEFAULT_GENERATE_MISSING_UUID"] = True
+        monkeypatch.setitem(current_app.config["IMPORT"], "DEFAULT_GENERATE_MISSING_UUID", True)
         field = db.session.execute(
             sa.select(BibFields).filter_by(name_field="unique_id_sinp_generate")
         ).scalar_one()
@@ -891,7 +1043,7 @@ class TestImportsSynthese:
         r = self.client.delete(url_for("import.delete_import", import_id=imprt.id_import))
         assert r.status_code == 200, r.data
 
-        current_app.config["IMPORT"]["DEFAULT_GENERATE_MISSING_UUID"] = False
+        monkeypatch.setitem(current_app.config["IMPORT"], "DEFAULT_GENERATE_MISSING_UUID", False)
         imprt = self.import_valid_file(field_mapping_without_autogenerate, import_file_name)
         synthese_records = db.session.scalars(
             sa.select(Synthese).where(Synthese.id_import == imprt.id_import)

@@ -701,6 +701,51 @@ class TestImportsOcchab:
             ],
         }
 
+    def test_compute_statistics(self, imported_import):
+        """
+        Station and habitat counts are computed from the occhab tables (default
+        ImportActions.compute_statistics), so they can be recomputed after the import is
+        finished (e.g. after lost rows are added, #4583).
+        """
+        imprt = imported_import
+        actions = imprt.destination.actions
+
+        def counts():
+            return {
+                "station_count": db.session.scalar(
+                    sa.select(sa.func.count()).where(Station.id_import == imprt.id_import)
+                ),
+                "habitat_count": db.session.scalar(
+                    sa.select(sa.func.count()).where(OccurenceHabitat.id_import == imprt.id_import)
+                ),
+            }
+
+        statistics_before = dict(imprt.statistics)
+        expected = counts()
+        assert expected == {"station_count": 7, "habitat_count": 11}
+        assert actions.compute_statistics(imprt) == expected
+        # occhab inherits the default implementation
+        assert ImportActions.compute_statistics(imprt) == expected
+        # same values as those stored at the end of the import
+        assert {key: imprt.statistics[key] for key in expected} == expected
+        # imprt.statistics is not modified
+        assert imprt.statistics == statistics_before
+
+        # recomputation after the habitats of the import changed
+        id_habitat = db.session.scalar(
+            sa.select(OccurenceHabitat.id_habitat)
+            .where(OccurenceHabitat.id_import == imprt.id_import)
+            .limit(1)
+        )
+        db.session.execute(
+            sa.delete(OccurenceHabitat).where(OccurenceHabitat.id_habitat == id_habitat)
+        )
+        assert actions.compute_statistics(imprt) == {
+            "station_count": expected["station_count"],
+            "habitat_count": expected["habitat_count"] - 1,
+        }
+        assert imprt.statistics == statistics_before
+
     @pytest.mark.parametrize("import_file_name", ["valid_file.csv"])
     def test_preview_data(self, client, prepared_import):
         valid_numbers = {

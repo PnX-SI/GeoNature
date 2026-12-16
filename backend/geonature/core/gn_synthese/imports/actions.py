@@ -1,4 +1,4 @@
-from typing import List
+from typing import Any, Dict, List
 from math import ceil
 
 import sqlalchemy as sa
@@ -421,13 +421,28 @@ class SyntheseImportActions(ImportActions):
                 ["id_synthese", "id_role"],
             )
 
-        # TODO: Improve this
-        imprt.statistics = {
-            "taxa_count": (
-                db.session.scalar(
-                    sa.select(func.count(distinct(Synthese.cd_nom))).where(
-                        Synthese.id_import == imprt.id_import
-                    )
+        imprt.statistics = SyntheseImportActions.compute_statistics(imprt)
+
+    @staticmethod
+    def compute_statistics(imprt: TImports) -> Dict[str, Any]:
+        """
+        Compute the statistics of an import from the observations it inserted in the Synthese.
+
+        Parameters
+        ----------
+        imprt : TImports
+            The import whose statistics are computed.
+
+        Returns
+        -------
+        dict[str, Any]
+            ``{"taxa_count": <number of distinct cd_nom>}``. The number of imported
+            observations (``import_count``) is computed separately, before insertion.
+        """
+        return {
+            "taxa_count": db.session.scalar(
+                sa.select(func.count(distinct(Synthese.cd_nom))).where(
+                    Synthese.id_import == imprt.id_import
                 )
             ),
         }

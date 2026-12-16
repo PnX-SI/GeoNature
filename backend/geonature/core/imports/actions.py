@@ -22,6 +22,7 @@ from geonature.utils.config import config
 
 from geonature.utils.env import db
 from geonature.core.imports.models import Entity, TImports
+from geonature.core.imports.utils import count_destination_rows
 from pypnusershub.db.models import User
 
 
@@ -140,6 +141,37 @@ class ImportActions:
         """
 
         raise NotImplementedError
+
+    @staticmethod
+    def compute_statistics(imprt: TImports) -> typing.Dict[str, typing.Any]:
+        """
+        Compute the destination-derived statistics of an import.
+
+        Unlike ``import_count`` and ``nb_line_valid`` (computed from the transient table
+        before insertion, see ``do_import_in_destination``), these statistics are computed
+        from the destination tables, using the rows whose ``id_import`` is the one of the
+        import. They can therefore be recomputed at any time after insertion (e.g. after
+        lines have been added to an already finished import).
+
+        Parameters
+        ----------
+        imprt : TImports
+            The import whose statistics are computed.
+
+        Returns
+        -------
+        dict[str, Any]
+            The statistics, by default ``{"<entity code>_count": <number of rows>}`` for
+            each entity of the destination. Override this method if the destination
+            displays other statistics (see `statistics_labels`).
+
+        Notes
+        -----
+        This method does not modify ``imprt.statistics``: the caller decides how to merge
+        its result.
+        """
+        counts = count_destination_rows(imprt.destination, [imprt.id_import])[imprt.id_import]
+        return {f"{entity_code}_count": count for entity_code, count in counts.items()}
 
     @staticmethod
     def get_dataset_transient_column_name() -> str:

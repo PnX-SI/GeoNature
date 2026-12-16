@@ -46,6 +46,7 @@ from geonature.core.imports.utils import (
     detect_encoding,
     detect_separator,
     generate_pdf_from_template,
+    get_destination_entities,
     get_file_size,
     insert_import_data_in_transient_table,
 )
@@ -528,9 +529,7 @@ def preview_valid_data(scope, imprt):
 
     # Retrieve data for each entity from entries in the transient table which are related to the import
     transient_table = imprt.destination.get_transient_table()
-    entities: list[Entity] = db.session.scalars(
-        select(Entity).filter_by(destination=imprt.destination).order_by(Entity.order)
-    ).all()
+    entities: list[Entity] = get_destination_entities(imprt.destination)
 
     for entity in entities:
         fields = (

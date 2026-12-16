@@ -11,7 +11,8 @@ from geonature.utils.celery import celery_app
 
 from geonature.core.notifications.utils import dispatch_notifications
 
-from geonature.core.imports.models import BibFields, Entity, EntityField, TImports, CorImportDataset
+from geonature.core.imports.models import BibFields, EntityField, TImports, CorImportDataset
+from geonature.core.imports.utils import get_destination_entities, get_transient_dataset_ids
 
 logger = get_task_logger(__name__)
 
@@ -80,9 +81,7 @@ def do_import_in_destination(self, import_id):
         self.update_state(state="PROGRESS", meta={"progress": progress})
 
     count_entities = 0
-    entities = db.session.scalars(
-        sa.select(Entity).filter_by(destination=imprt.destination).order_by(Entity.order)
-    ).all()
+    entities = get_destination_entities(imprt.destination)
     for entity in entities:
         fields = db.session.scalars(
             sa.select(BibFields).where(
@@ -125,7 +124,7 @@ def do_import_in_destination(self, import_id):
         .where(sa.or_(*[transient_table.c[entity.validity_column] != False for entity in entities]))
     ).scalar()
 
-    _fill_cor_dataset_import(imprt, transient_table)
+    _fill_cor_dataset_import(imprt)
 
     # Clear transient data
     db.session.execute(
@@ -149,38 +148,17 @@ def do_import_in_destination(self, import_id):
     db.session.commit()
 
 
-def _fill_cor_dataset_import(imprt: TImports, transient_table: sa.sql.schema.Table) -> None:
+def _fill_cor_dataset_import(imprt: TImports) -> None:
     """
-    Fills the correlation dataset for a specific import and its associated transient table.
+    Fills the correlation dataset for a specific import from its transient table.
 
     Parameters
     ----------
     imprt : Import
         The import object containing the ID and destination data needed for dataset correlation.
-    transient_table : sqlalchemy.sql.schema.Table
-        The transient table linked to the import, used to fetch dataset IDs.
 
     """
-    dataset_col_name = imprt.destination.actions.get_dataset_transient_column_name()
-
-    id_dataset_col = transient_table.c[dataset_col_name]
-
-    distinct_dataset_ids = db.session.scalars(
-        select(id_dataset_col)
-        .where(transient_table.c.id_import == imprt.id_import)
-        .where(id_dataset_col.isnot(None))
-        .distinct()
-    ).all()
-
-    db.session.execute(
-        delete(CorImportDataset).where(CorImportDataset.id_import == imprt.id_import)
-    )
-    db.session.bulk_save_objects(
-        [
-            CorImportDataset(id_import=imprt.id_import, id_dataset=ds_id)
-            for ds_id in distinct_dataset_ids
-        ]
-    )
+    distinct_dataset_ids = get_transient_dataset_ids(imprt)
 
     db.session.execute(
         delete(CorImportDataset).where(CorImportDataset.id_import == imprt.id_import)

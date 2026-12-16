@@ -39,6 +39,89 @@ generated_fields = {
 }
 
 
+def get_destination_entities(destination: Destination) -> List[Entity]:
+    """
+    Return the entities of a destination, ordered by ``Entity.order`` (parents first).
+
+    Parameters
+    ----------
+    destination : Destination
+        The destination.
+
+    Returns
+    -------
+    list of Entity
+    """
+    return db.session.scalars(
+        select(Entity).where(Entity.destination == destination).order_by(Entity.order)
+    ).all()
+
+
+def count_destination_rows(
+    destination: Destination, id_imports: Collection[int]
+) -> Dict[int, Dict[str, int]]:
+    """
+    Count the rows of some imports in the destination table of each entity.
+
+    Parameters
+    ----------
+    destination : Destination
+        Destination of the imports.
+    id_imports : Collection[int]
+        Ids of the imports (of this destination).
+
+    Returns
+    -------
+    dict of int to dict of str to int
+        ``{id_import: {entity_code: row_count}}``, with a (possibly zero) count for every
+        given import and every entity of the destination (in ``Entity.order``).
+
+    Notes
+    -----
+    One grouped query per entity, whatever the number of imports.
+    """
+    id_imports = list(id_imports)
+    entities = get_destination_entities(destination)
+    counts = {id_import: {entity.code: 0 for entity in entities} for id_import in id_imports}
+    if not id_imports:
+        return counts
+    for entity in entities:
+        table = entity.get_destination_table()
+        rows = db.session.execute(
+            select(table.c.id_import, func.count())
+            .where(table.c.id_import.in_(id_imports))
+            .group_by(table.c.id_import)
+        ).all()
+        for id_import, row_count in rows:
+            counts[id_import][entity.code] = row_count
+    return counts
+
+
+def get_transient_dataset_ids(imprt: TImports) -> List[int]:
+    """
+    Return the datasets of the transient rows of an import.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import.
+
+    Returns
+    -------
+    list of int
+        Distinct ids of the datasets (column
+        ``ImportActions.get_dataset_transient_column_name``), sorted, without None.
+    """
+    destination = imprt.destination
+    transient_table = destination.get_transient_table()
+    dataset_column = transient_table.c[destination.actions.get_dataset_transient_column_name()]
+    query = select(dataset_column).where(
+        transient_table.c.id_import == imprt.id_import,
+        dataset_column.isnot(None),
+    )
+    return list(db.session.scalars(query.distinct().order_by(dataset_column)))
+
+
 def clean_import(imprt: TImports, step: ImportStep) -> None:
     """
     Clean an import at a specific step.
