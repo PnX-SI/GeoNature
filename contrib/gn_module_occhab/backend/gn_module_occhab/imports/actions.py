@@ -546,7 +546,6 @@ class OcchabImportActions(ImportActions):
             batch_size = current_app.config["IMPORT"]["INSERT_BATCH_SIZE"]
             batches = get_line_no_batches(imprt, batch_size)
             batch_count = len(batches)
-            row_count = 0
             for batch, (min_line_no, max_line_no) in enumerate(batches):
                 insert_stmt = sa.insert(destination_table).from_select(
                     names=names,
@@ -555,9 +554,10 @@ class OcchabImportActions(ImportActions):
                         transient_table.c["line_no"] < max_line_no,
                     ),
                 )
-                row_count += db.session.execute(insert_stmt).rowcount
+                db.session.execute(insert_stmt)
                 yield (batch + 1) / batch_count
-            imprt.statistics.update({f"{entity.code}_count": row_count})
+        # station_count and habitat_count, counted in the destination tables
+        imprt.statistics.update(OcchabImportActions.compute_statistics(imprt))
 
         # To be consistent with the existing behavior
         #  - OBSERVER_AS_TXT is false, observers are stored in correspondance table
