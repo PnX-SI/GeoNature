@@ -127,7 +127,7 @@ def test_check(fake_import, code):
 
 def test_check_entity_statuses(fake_import):
     result = process(fake_import("10_occhab_station_existante"), "check")
-    assert result.details == ["ligne 10 : station déjà présente, habitat perdue"]
+    assert result.details == ["ligne 10 : station déjà présente · habitat perdue"]
 
     result = process(fake_import("07_erreur_a_l_import"), "check")
     assert result.details == [
@@ -168,7 +168,7 @@ def test_check_lines_option(fake_import):
 )
 def test_decide(lost, errors, status, hint):
     result = script.Result(
-        imprt=SimpleNamespace(id_import=42),
+        imprt=SimpleNamespace(id_import=42, full_file_name="obs.csv"),
         missing=1,
         lines=[10],
         lost=Counter(lost),
@@ -178,8 +178,10 @@ def test_decide(lost, errors, status, hint):
     assert result.status == status
     reasons = " ".join(result.reasons)
     assert ("plus d'entités perdues que de manquantes" in reasons) is hint
-    if hint:
-        assert "--id-import 42 --source-file" in reasons
+    actions = " ".join(result.actions)
+    assert ("--id-import 42 --lines 10 --source-file import_42_obs.csv" in actions) is (
+        status == script.ERROR or hint
+    )
 
 
 @pytest.mark.parametrize("code", [code for code, expected in EXPECTED.items() if expected])
@@ -295,7 +297,8 @@ def test_export_source(fake_import, tmp_path, capsys):
     )
     assert output.read_bytes() == imprt.source_file
     out = capsys.readouterr().out
-    assert "{10}" in out and f"--id-import {imprt.id_import} --source-file {output}" in out
+    assert "ligne 10 (taille de lot 5)" in out
+    assert f"--id-import {imprt.id_import} --lines 10 --source-file {output}" in out
 
     # fichier existant : jamais écrasé
     assert (
@@ -313,7 +316,7 @@ def test_export_source(fake_import, tmp_path, capsys):
         (lambda lines: lines.pop(2), "lignes de données au lieu de"),
         (
             lambda lines: lines.__setitem__(2, lines[2].replace(b";ES;1;1;", b";ES;2;2;")),
-            "modifie les lignes {3} déjà importées",
+            "modifie des lignes déjà importées (ligne 3)",
         ),
     ],
     ids=["en-tete", "ligne-supprimee", "autre-ligne-modifiee"],
@@ -345,17 +348,19 @@ def test_run_check_then_apply(fake_import, capsys):
 
     assert run("check") == 0
     out = capsys.readouterr().out
-    assert f"Import {ok.id_import} (synthese, recovery_test_01_uuid_ok.csv, 9 lignes) : ok" in out
-    assert f"Import {erroneous.id_import} " in out and "en erreur" in out
+    assert f"Import {ok.id_import} · synthese · recovery_test_01_uuid_ok.csv (9 lignes)" in out
+    assert "✔ ok" in out and "✖ en erreur" in out and "\033[" not in out  # pas un terminal
+    assert f"export-source --id-import {erroneous.id_import}" in out
+    assert "Rien n'a été écrit en base (check)." in out
     assert destination_count(ok) == ok.statistics["import_count"] - 1
 
     assert run("apply", "--dry-run", "--yes") == 0
-    assert "Transaction annulée (--dry-run)." in capsys.readouterr().out
+    assert "Transaction annulée (--dry-run)" in capsys.readouterr().out
     assert destination_count(ok) == ok.statistics["import_count"] - 1
 
     assert run("apply", "--yes") == 0
     out = capsys.readouterr().out
-    assert "ok → repris" in out and "en erreur → refusé" in out
+    assert "ok → ✔ repris" in out and "en erreur → ⊘ refusé" in out
     assert destination_count(ok) == ok.statistics["import_count"]
 
 

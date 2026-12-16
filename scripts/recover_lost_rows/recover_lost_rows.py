@@ -40,7 +40,10 @@ Voir README.md.
 import argparse
 import copy
 import logging
+import os
+import shutil
 import sys
+import textwrap
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,6 +60,16 @@ CREATION_DATE_COLUMN = "meta_create_date"
 
 OK, TO_CHECK, ERROR = "ok", "à vérifier", "en erreur"
 RECOVERED, REFUSED, FAILED = "repris", "refusé", "échec"
+# Statut -> (symbole, couleur ANSI) ; la couleur n'est utilisée que dans un terminal
+STATUS_STYLES = {
+    OK: ("✔", "32"),
+    RECOVERED: ("✔", "32"),
+    TO_CHECK: ("?", "33"),
+    REFUSED: ("⊘", "33"),
+    ERROR: ("✖", "31"),
+    FAILED: ("✖", "31"),
+}
+COMMAND = "python scripts/recover_lost_rows/recover_lost_rows.py"
 
 
 @dataclass
@@ -70,11 +83,14 @@ class Result:
     lost: Counter = field(default_factory=Counter)
     lost_lines: List[int] = field(default_factory=list)  # lignes ayant une entité perdue
     errors: int = 0
-    details: List[str] = field(default_factory=list)
+    details: List[str] = field(default_factory=list)  # classement des entités, par ligne
+    actions: List[str] = field(default_factory=list)  # étapes à suivre, affichées numérotées
+    recovered: List[str] = field(default_factory=list)  # ce que apply a fait
     unavailable_datasets: List[str] = field(default_factory=list)
     apply_status: Optional[str] = None
     recovery_import: object = None  # import temporaire T
     source_file: Optional[bytes] = None  # fichier corrigé (--source-file), remplace celui de O
+    source_path: Optional[Path] = None  # chemin de ce fichier
 
 
 class NoOpTask:
@@ -120,7 +136,21 @@ def lost_lines_from_batch_size(source_count: int, batch_size: int) -> List[int]:
 
 
 def lines_text(lines) -> str:
-    return "{" + ", ".join(map(str, sorted(lines))) + "}"
+    return ", ".join(map(str, sorted(lines)))
+
+
+def lines_label(lines) -> str:
+    """« ligne 10 », « lignes 10, 11 »."""
+    return f"ligne{'s' if len(lines) > 1 else ''} {lines_text(lines)}"
+
+
+def plural(count: int, singular: str, plural_form: Optional[str] = None) -> str:
+    return f"{count} {singular if count <= 1 else plural_form or singular + 's'}"
+
+
+def export_path(imprt) -> Path:
+    """Fichier écrit par défaut par ``export-source``."""
+    return Path(f"import_{imprt.id_import}_{Path(imprt.full_file_name).name}")
 
 
 # ##################################################################################################
@@ -212,8 +242,8 @@ def load_corrected_file(imprt, path: Path, lines) -> bytes:
     changed = original.index[kept & (original != corrected).any(axis=1)]
     if len(changed):
         raise ValueError(
-            f"{path} modifie les lignes {lines_text(changed)} déjà importées : "
-            f"ne corriger que les lignes {lines_text(lines)}"
+            f"{path} modifie des lignes déjà importées ({lines_label(changed)}) : "
+            f"ne corriger que {lines_label(lines)}"
         )
     return content
 
@@ -291,7 +321,7 @@ def recheck(result: Result) -> None:
     db.session.expire(imprt, ["source_file"])  # ne pas garder le fichier en mémoire
     absent = set(result.lines) - {int(n) for chunk in chunks for n in chunk.index}
     if absent:
-        result.reasons.append(f"lignes {lines_text(absent)} absentes du fichier source")
+        result.reasons.append(f"{lines_label(absent)} absente(s) du fichier source")
 
     def errors_of_import(id_import):
         return db.session.execute(
@@ -360,47 +390,69 @@ def recheck(result: Result) -> None:
                     + ")"
                 )
             statuses.append(f"{entity.code} {status}")
-        result.details.append(f"ligne {line_no} : " + ", ".join(statuses))
+        result.details.append(f"ligne {line_no} : " + " · ".join(statuses))
+
+
+def find_lines_actions(imprt) -> List[str]:
+    """Étapes à suivre quand les lignes perdues sont inconnues ou n'expliquent pas les manquants."""
+    return [
+        "relancer avec la taille de lot à l'époque de l'import : "
+        f"{COMMAND} check --id-import {imprt.id_import} --batch-size <taille>",
+        "ou indiquer les lignes perdues : "
+        f"{COMMAND} check --id-import {imprt.id_import} --lines <n°,n°>",
+    ]
 
 
 def decide(result: Result) -> None:
+    """Fixe le statut de l'import, son motif et les étapes à suivre (``result.actions``)."""
+    imprt = result.imprt
     lost = sum(result.lost.values())
     if not result.lines:
-        result.reasons.append(
-            "aucune ligne perdue attendue d'après la taille de lot "
-            "(indiquer les lignes avec --id-import et --lines)"
-        )
-    elif lost == result.missing:
+        result.reasons.append("aucune ligne perdue attendue pour cette taille de lot")
+        result.actions += find_lines_actions(imprt)
+        return
+    if lost == result.missing:
         result.status = OK
-        result.reasons.append(
-            f"les {lost} entité(s) perdue(s) des lignes {lines_text(result.lines)} expliquent "
-            "les entités manquantes"
-        )
-    elif lost < result.missing <= lost + result.errors:
+        result.reasons.append("les entités perdues expliquent les entités manquantes")
+        return
+
+    source = result.source_path or export_path(imprt)
+    lines = ",".join(map(str, result.lines))
+    rerun = f"--id-import {imprt.id_import} --lines {lines} --source-file {source}"
+    if lost < result.missing <= lost + result.errors:
         result.status = ERROR
         result.reasons.append(
-            f"{lost} entité(s) perdue(s) et {result.errors} en erreur sur les lignes "
-            f"{lines_text(result.lines)} : corriger les données en erreur dans le fichier "
-            f"source (export-source --id-import {result.imprt.id_import}), seulement sur ces "
-            "lignes, puis relancer avec --id-import "
-            f"{result.imprt.id_import} --source-file <fichier corrigé>"
+            "des entités des lignes perdues sont en erreur (voir le détail) : les corriger "
+            "dans le fichier source"
+        )
+        fix = (
+            f"corriger dans {source} seulement les données en erreur ({lines_label(result.lines)})"
         )
     else:
         result.reasons.append(
-            f"{lost} entité(s) perdue(s) et {result.errors} en erreur sur les lignes "
-            f"{lines_text(result.lines)} pour {result.missing} manquante(s) (données "
-            "supprimées après l'import, taille de lot différente ?)"
+            "les lignes perdues n'expliquent pas les entités manquantes (données supprimées "
+            "après l'import, taille de lot différente ?)"
         )
-        if lost > result.missing:
-            result.reasons.append(
-                "plus d'entités perdues que de manquantes : une ligne perdue répète peut-être une "
-                "entité déjà importée (site, visite, station…) que rien ne permet de reconnaître. "
-                "Si le fichier source (export-source --id-import "
-                f"{result.imprt.id_import}) a une colonne UUID mappée pour cette entité, y "
-                "renseigner l'UUID de l'entité existante sur la ligne perdue et relancer avec "
-                f"--id-import {result.imprt.id_import} --source-file <fichier corrigé> ; sinon, "
-                "reprendre ces données à la main"
-            )
+        if lost <= result.missing:
+            result.actions += find_lines_actions(imprt)
+            return
+        result.reasons.append(
+            "plus d'entités perdues que de manquantes : une ligne perdue répète peut-être une "
+            "entité déjà importée (site, visite, station…) que rien ne permet de reconnaître"
+        )
+        fix = (
+            f"dans {source}, renseigner l'UUID de l'entité existante sur la ou les lignes perdues "
+            f"({lines_label(result.lines)}), si une colonne UUID est mappée pour elle ; sinon, "
+            "reprendre ces données à la main"
+        )
+    result.actions += [
+        f"{COMMAND} export-source --id-import {imprt.id_import}",
+        fix,
+        f"{COMMAND} check {rerun}",
+        f"{COMMAND} apply {rerun}",
+    ]
+    if result.source_path:
+        del result.actions[0]  # fichier déjà exporté
 
 
 def unavailable_datasets(recovery_import) -> List[str]:
@@ -507,15 +559,14 @@ def recover(result: Result) -> None:
         values["source_file"] = result.source_file  # O garde le fichier des données importées
     db.session.execute(sa.update(table).where(table.c.id_import == imprt.id_import).values(values))
     db.session.expire(imprt, ["statistics", "date_update_import", "source_file"])
-    result.details.append(
-        f"inséré : {dict(inserted)}, date de création {creation_date}"
-        + (f", JDD ajoutés à l'import : {new_datasets}" if new_datasets else "")
-        + (
-            ", fichier source de l'import remplacé par le fichier corrigé"
-            if result.source_file
-            else ""
-        )
+    result.recovered.append(
+        ", ".join(f"{count} {code}" for code, count in sorted(inserted.items()))
+        + f" (date de création {creation_date:%Y-%m-%d %H:%M:%S})"
     )
+    if new_datasets:
+        result.recovered.append("JDD ajoutés à l'import : " + ", ".join(map(str, new_datasets)))
+    if result.source_file:
+        result.recovered.append("fichier source de l'import remplacé par le fichier corrigé")
 
 
 # ##################################################################################################
@@ -540,6 +591,7 @@ def process(imprt, missing, args) -> Result:
     try:
         if lines and args.source_file:
             result.source_file = load_corrected_file(imprt, args.source_file, result.lines)
+            result.source_path = args.source_file
         if lines:
             recheck(result)
             result.unavailable_datasets = unavailable_datasets(result.recovery_import)
@@ -569,49 +621,171 @@ def process(imprt, missing, args) -> Result:
     return result
 
 
-def report(result: Result, verbose: bool) -> None:
-    imprt = result.imprt
-    status = result.status if result.apply_status != FAILED else FAILED
-    if result.apply_status and result.apply_status != FAILED:
-        status = f"{status} → {result.apply_status}"
-    print(
-        f"Import {imprt.id_import} ({imprt.destination.code}, {imprt.full_file_name}, "
-        f"{imprt.source_count} lignes) : {status} — {result.missing} entité(s) manquante(s), "
-        f"lignes {lines_text(result.lines)}"
+def use_color(args) -> bool:
+    return (
+        not args.no_color
+        and sys.stdout.isatty()
+        and "NO_COLOR" not in os.environ
+        and os.environ.get("TERM") != "dumb"
     )
-    for reason in result.reasons:
-        print(f"    {reason}")
-    if result.unavailable_datasets:
-        print("    JDD indisponibles : " + " ; ".join(result.unavailable_datasets))
-    if verbose or result.status != OK or result.apply_status in (REFUSED, FAILED):
+
+
+def paint(text: str, code: str, color: bool) -> str:
+    return f"\033[{code}m{text}\033[0m" if color else text
+
+
+def status_text(status: str, color: bool) -> str:
+    symbol, code = STATUS_STYLES[status]
+    return paint(f"{symbol} {status}", code, color)
+
+
+def print_field(label: str, value: str = "", indent: int = 2) -> None:
+    """
+    Affiche ``label`` puis ``value`` aligné en colonne, replié à la largeur du terminal ; une
+    commande n'est jamais repliée, pour rester copiable.
+    """
+    prefix = " " * indent + f"{label:<12} "
+    if COMMAND in value:
+        print(prefix + value)
+        return
+    width = max(60, min(shutil.get_terminal_size().columns, 110))
+    print(
+        textwrap.fill(
+            value,
+            width=width,
+            initial_indent=prefix,
+            subsequent_indent=" " * len(prefix),
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+        if value
+        else prefix.rstrip()
+    )
+
+
+def print_item(marker: str, text: str, indent: int = 4) -> None:
+    """Élément de liste (``marker`` : « 1. », « - »…), replié sous son texte sauf commande."""
+    prefix = " " * indent + marker + " "
+    if COMMAND in text:
+        print(prefix + text)
+        return
+    width = max(60, min(shutil.get_terminal_size().columns, 110))
+    print(
+        textwrap.fill(
+            text,
+            width=width,
+            initial_indent=prefix,
+            subsequent_indent=" " * len(prefix),
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+    )
+
+
+def report(result: Result, verbose: bool, color: bool = False) -> None:
+    """Affiche le bloc d'un import : statut, entités, motif, détail, étapes à suivre."""
+    imprt = result.imprt
+    status = status_text(result.status, color)
+    if result.apply_status == FAILED:
+        status = status_text(FAILED, color)
+    elif result.apply_status:
+        status = f"{result.status} → " + status_text(result.apply_status, color)
+    header = (
+        f"Import {imprt.id_import} · {imprt.destination.code} · {imprt.full_file_name} "
+        f"({plural(imprt.source_count, 'ligne')})"
+    )
+    print(paint(header, "1", color))
+    print_field("Statut", status)
+    print_field("Lignes", lines_text(result.lines) or "aucune")
+    lost = sum(result.lost.values())
+    by_entity = (
+        " (" + ", ".join(f"{code} {n}" for code, n in result.lost.items()) + ")"
+        if len(result.lost) > 1
+        else ""
+    )
+    print_field(
+        "Entités",
+        f"{plural(result.missing, 'manquante')} · {plural(lost, 'perdue')}{by_entity}"
+        f" · {result.errors} en erreur",
+    )
+    for i, reason in enumerate(result.reasons):
+        print_field("Motif" if i == 0 else "", reason)
+    for i, dataset in enumerate(result.unavailable_datasets):
+        print_field("JDD indispo." if i == 0 else "", dataset)
+    for i, line in enumerate(result.recovered):
+        print_field("Repris" if i == 0 else "", line)
+    if result.details and (
+        verbose or result.status != OK or result.apply_status in (REFUSED, FAILED)
+    ):
+        print_field("Détail")
         for detail in result.details:
-            print(f"      {detail}")
+            print_item("-", detail)
+    if result.actions and result.apply_status != RECOVERED:
+        print_field("À faire")
+        for i, action in enumerate(result.actions, 1):
+            print_item(f"{i}.", action)
+    print()
+
+
+def progress(message: str = "") -> None:
+    """Message de progression sur stderr, effacé ensuite ; seulement dans un terminal."""
+    if sys.stderr.isatty():
+        print(f"\r\033[K{message}", end="", file=sys.stderr, flush=True)
+
+
+def rerun_options(args) -> str:
+    options = f"--batch-size {args.batch_size}"
+    if args.destination:
+        options += f" --destination {args.destination}"
+    if args.id_import:
+        options += f" --id-import {args.id_import}"
+    return options
 
 
 def run(args) -> int:
     from geonature.utils.env import db
 
+    color = use_color(args)
     results = []
     try:
-        for imprt, missing in find_affected_imports(args.destination, args.id_import):
+        progress("Recherche des imports concernés…")
+        affected = find_affected_imports(args.destination, args.id_import)
+        for i, (imprt, missing) in enumerate(affected, 1):
+            progress(f"Contrôle de l'import {imprt.id_import} ({i}/{len(affected)})…")
             result = process(imprt, missing, args)
-            report(result, args.verbose)
+            progress()
+            report(result, args.verbose, color)
             results.append(result)
     except BaseException:
+        progress()
         db.session.rollback()
         raise
+    progress()
     if args.command == "apply" and not args.dry_run:
         db.session.commit()
     else:
         db.session.rollback()
 
-    print()
     if not results:
         print("Aucun import avec des entités manquantes.")
+        return 0
     counts = Counter(r.apply_status or r.status for r in results)
-    print("Bilan : " + ", ".join(f"{n} {status}" for status, n in counts.items()))
-    if args.command == "apply":
-        print("Transaction annulée (--dry-run)." if args.dry_run else "Transaction validée.")
+    print(paint(f"Bilan ({plural(len(results), 'import')})", "1", color))
+    for status, count in counts.items():
+        print(f"  {status_text(status, color):<{14 + (9 if color else 0)}} {count}")
+    print()
+    if args.command == "check":
+        print("Rien n'a été écrit en base (check).")
+        if counts[OK]:
+            print(f"Reprendre les imports ok : {COMMAND} apply {rerun_options(args)}")
+    elif args.dry_run:
+        print("Transaction annulée (--dry-run) : rien n'a été écrit en base.")
+        if counts[RECOVERED]:
+            print(f"Reprendre pour de bon : {COMMAND} apply {rerun_options(args)}")
+    else:
+        print(
+            f"Transaction validée : {plural(counts[RECOVERED], 'import repris', 'imports repris')}."
+        )
     return 1 if counts[FAILED] else 0
 
 
@@ -622,29 +796,47 @@ def export_source(args) -> int:
 
     imprt = db.session.get(TImports, args.id_import)
     if imprt is None or imprt.source_file is None:
-        print(f"Import {args.id_import} introuvable ou sans fichier source.", file=sys.stderr)
+        print(
+            f"Erreur : import {args.id_import} introuvable ou sans fichier source.", file=sys.stderr
+        )
         return 1
-    output = args.output or Path(f"import_{imprt.id_import}_{Path(imprt.full_file_name).name}")
+    output = args.output or export_path(imprt)
     if output.exists():
-        print(f"{output} existe déjà : choisir un autre fichier avec --output.", file=sys.stderr)
+        print(
+            f"Erreur : {output} existe déjà.\nChoisir un autre fichier avec --output.",
+            file=sys.stderr,
+        )
         return 1
     output.write_bytes(imprt.source_file)
     lines = lost_lines_from_batch_size(imprt.source_count or 0, args.batch_size)
-    print(
-        f"Fichier source de l'import {imprt.id_import} écrit dans {output} (encodage "
-        f"{imprt.encoding}, séparateur « {imprt.separator} », {imprt.source_count} lignes de "
-        f"données, en-tête en ligne 1)."
+    print(f"Fichier source de l'import {imprt.id_import} écrit dans {output}")
+    print_field("Encodage", imprt.encoding)
+    print_field("Séparateur", f"« {imprt.separator} »")
+    print_field("Lignes", f"{plural(imprt.source_count, 'ligne')} de données, en-tête en ligne 1")
+    print_field(
+        "Perdues",
+        (
+            f"{lines_label(lines)} (taille de lot {args.batch_size})"
+            if lines
+            else f"aucune pour une taille de lot de {args.batch_size}"
+        ),
     )
+    rerun = f"--id-import {imprt.id_import}"
     if lines:
-        print(
-            f"Lignes perdues attendues pour une taille de lot de {args.batch_size} : "
-            f"{lines_text(lines)}."
-        )
-    print(
-        "Corriger seulement les lignes signalées par check, sans changer l'encodage, le "
-        "séparateur ni l'en-tête et sans ajouter ni supprimer de ligne, puis relancer check et "
-        f"apply avec --id-import {imprt.id_import} --source-file {output}"
-    )
+        rerun += " --lines " + ",".join(map(str, lines))
+    rerun += f" --source-file {output}"
+    print()
+    print("À faire")
+    for i, action in enumerate(
+        [
+            "corriger seulement les lignes signalées par check, sans changer l'encodage, le "
+            "séparateur ni l'en-tête et sans ajouter ni supprimer de ligne",
+            f"{COMMAND} check {rerun}",
+            f"{COMMAND} apply {rerun}",
+        ],
+        1,
+    ):
+        print_item(f"{i}.", action, indent=2)
     return 0
 
 
@@ -684,7 +876,15 @@ def parse_args(argv=None):
     parser.add_argument(
         "--yes", action="store_true", help="apply : confirmer les JDD inactifs / CA fermés"
     )
-    parser.add_argument("-v", "--verbose", action="store_true")
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="détail de chaque ligne, même pour les imports ok",
+    )
+    parser.add_argument(
+        "--no-color", action="store_true", help="sans couleur (aussi avec la variable NO_COLOR)"
+    )
     args = parser.parse_args(argv)
     if args.command == "export-source" and not args.id_import:
         parser.error("export-source demande --id-import")

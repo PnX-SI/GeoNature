@@ -134,17 +134,49 @@ Les commandes sont à lancer depuis le répertoire de GeoNature, avec son enviro
 
       ``--batch-size`` doit être la valeur de ``INSERT_BATCH_SIZE`` **au moment des imports**, et non la valeur actuelle de la configuration, utilisée par défaut. Avec une mauvaise valeur, le script teste d'autres lignes que celles perdues : les imports concernés sont classés « à vérifier » ou ne sont pas repris. Si la valeur a changé entre deux imports, lancez le script une fois par valeur.
 
-3. **Lire le rapport.** Chaque import concerné occupe une ligne (identifiant, destination, fichier, nombre de lignes de données, statut, nombre d'entités manquantes, lignes testées), suivie des raisons du statut. Le détail ligne par ligne est affiché pour les imports qui ne sont pas « ok » (pour tous avec ``-v``). Un bilan termine le rapport :
+3. **Lire le rapport.** Chaque import concerné forme un bloc :
+
+   - **Statut** : ✔ ok, ✖ en erreur ou ? à vérifier (en couleur dans un terminal) ;
+   - **Lignes** : les lignes testées ;
+   - **Entités** : le nombre d'entités manquantes, perdues et en erreur ;
+   - **Motif** : la raison du statut ;
+   - **Détail** : le classement des entités de chaque ligne testée, affiché pour les imports qui ne sont pas « ok » (pour tous avec ``-v``) ;
+   - **À faire** : les étapes et commandes à lancer pour un import qui n'est pas « ok ». Les commandes sont complètes (numéro d'import, lignes, fichier) et peuvent être copiées telles quelles.
+
+   Un bilan, puis la commande pour reprendre les imports « ok », terminent le rapport :
 
    .. code-block:: text
 
-       Import 42 (synthese, observations.csv, 2000 lignes) : ok — 2 entité(s) manquante(s), lignes {2000, 2001}
-           les 2 entité(s) perdue(s) des lignes {2000, 2001} expliquent les entités manquantes
-       Import 57 (synthese, releves.csv, 999 lignes) : en erreur — 1 entité(s) manquante(s), lignes {1000}
-           0 entité(s) perdue(s) et 1 en erreur sur les lignes {1000} : corriger les données en erreur […]
-             ligne 1000 : observation en erreur (COUNT_MIN_SUP_COUNT_MAX [nombre_min])
+       Import 42 · synthese · observations.csv (2000 lignes)
+         Statut       ✔ ok
+         Lignes       2000, 2001
+         Entités      2 manquantes · 2 perdues · 0 en erreur
+         Motif        les entités perdues expliquent les entités manquantes
 
-       Bilan : 1 ok, 1 en erreur
+       Import 57 · synthese · releves.csv (999 lignes)
+         Statut       ✖ en erreur
+         Lignes       1000
+         Entités      1 manquante · 0 perdue · 1 en erreur
+         Motif        des entités des lignes perdues sont en erreur (voir le détail) :
+                      les corriger dans le fichier source
+         Détail
+           - ligne 1000 : observation en erreur (COUNT_MIN_SUP_COUNT_MAX [nombre_min])
+         À faire
+           1. python scripts/recover_lost_rows/recover_lost_rows.py export-source --id-import 57
+           2. corriger dans import_57_releves.csv seulement les données en erreur (ligne 1000)
+           3. python scripts/recover_lost_rows/recover_lost_rows.py check --id-import 57 --lines 1000 --source-file import_57_releves.csv
+           4. python scripts/recover_lost_rows/recover_lost_rows.py apply --id-import 57 --lines 1000 --source-file import_57_releves.csv
+
+       Bilan (2 imports)
+         ✔ ok           1
+         ✖ en erreur    1
+
+       Rien n'a été écrit en base (check).
+       Reprendre les imports ok : python scripts/recover_lost_rows/recover_lost_rows.py apply --batch-size 1000
+
+   .. note::
+
+      La couleur est désactivée hors terminal (sortie redirigée vers un fichier), avec ``--no-color`` ou avec la variable d'environnement ``NO_COLOR``.
 
    Seuls les imports « ok » seront repris. Les autres sont traités dans :ref:`Traiter les imports non repris <reprise-imports-non-repris>`.
 
@@ -164,7 +196,7 @@ Les commandes sont à lancer depuis le répertoire de GeoNature, avec son enviro
 
        python scripts/recover_lost_rows/recover_lost_rows.py apply --batch-size 1000
 
-   Chaque import affiche son résultat (par ex. ``ok → repris``, ``en erreur → refusé``), puis viennent le bilan et « Transaction validée. ». Le script peut être relancé : un import repris n'est plus analysé.
+   Le statut de chaque import affiche son résultat (par ex. ``ok → ✔ repris``, ``en erreur → ⊘ refusé``) et, pour un import repris, une ligne **Repris** (entités insérées et date de création). Le rapport se termine par le bilan et « Transaction validée : N imports repris. ». Le script peut être relancé : un import repris n'est plus analysé.
 
 .. _reprise-imports-non-repris:
 
@@ -176,7 +208,7 @@ Traiter les imports non repris
 Import « en erreur » : corriger le fichier source
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Un import est « en erreur » lorsqu'au moins une de ses lignes perdues, valide lors de l'import, ne passe plus les contrôles (par exemple après une mise à jour d'un référentiel). Le rapport indique, pour chaque ligne, les entités en erreur, le code de l'erreur et la colonne concernée. Pour reprendre cet import, fournissez au script une version corrigée de son fichier source :
+Un import est « en erreur » lorsqu'au moins une de ses lignes perdues, valide lors de l'import, ne passe plus les contrôles (par exemple après une mise à jour d'un référentiel). Le rapport indique, pour chaque ligne, les entités en erreur, le code de l'erreur et la colonne concernée. Pour reprendre cet import, fournissez au script une version corrigée de son fichier source. La rubrique **À faire** du rapport reprend ces étapes avec les commandes exactes de l'import :
 
 1. **Récupérer le fichier source** de l'import, exactement tel qu'il a été enregistré en base lors de l'import :
 
@@ -230,7 +262,7 @@ Un import est « à vérifier » lorsque les entités perdues retrouvées n'expl
    * - Indice dans le rapport
      - Cause probable
      - Action
-   * - « aucune ligne perdue attendue d'après la taille de lot », ou moins d'entités perdues que de manquantes
+   * - « aucune ligne perdue attendue pour cette taille de lot », ou moins d'entités perdues que de manquantes
      - ``--batch-size`` différent de la taille de lot utilisée lors de cet import
      - Relancer avec la bonne ``--batch-size``, ou indiquer les lignes avec ``--id-import`` et ``--lines`` (par ex. ``check --id-import 42 --lines 2000,2001``).
    * - Moins d'entités perdues que de manquantes, avec la bonne taille de lot
@@ -299,6 +331,9 @@ Commandes et options
    * - ``-v``, ``--verbose``
      - ``check``, ``apply``
      - Afficher le détail des lignes testées pour tous les imports, et le journal des contrôles.
+   * - ``--no-color``
+     - ``check``, ``apply``
+     - Rapport sans couleur (aussi hors terminal, ou avec la variable d'environnement ``NO_COLOR``).
 
 .. _reprise-classement-entites:
 
