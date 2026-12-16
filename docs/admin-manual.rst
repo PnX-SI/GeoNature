@@ -1086,6 +1086,8 @@ Si vous souhaitez modifier de manière plus avancée la ligne de commande ``guni
   Note : le premier ``ExecStart`` permet de réinitialiser la commande de lancement de gunicorn.
 
 
+.. _sauvegarde-restauration:
+
 Sauvegarde et restauration
 --------------------------
 
@@ -2899,3 +2901,5 @@ Depuis la version 2.15, les commandes de TaxHub sont maintenant acessibles depui
 
 
 .. include:: admin/import-admin.rst
+
+.. include:: admin/import-recover-lost-rows-admin.rst
