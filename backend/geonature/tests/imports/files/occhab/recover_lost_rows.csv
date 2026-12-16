@@ -1,0 +1,6 @@
+Objectif du test;id_station_source;unique_id_sinp_station;unique_dataset_id;date_min;date_max;observers;WKT;id_nomenclature_geographic_object;unique_id_sinp_habitat;nom_cite;cd_hab
+Station A + habitat, importés par l’import d’origine;Station A;;@VALID_DATASET_UUID@;17/11/2023;17/11/2023;import user;@COORD_STATION@;St;;prairie;24
+Ligne perdue : station A répétée (déjà en base) + nouvel habitat;Station A;;@VALID_DATASET_UUID@;17/11/2023;17/11/2023;import user;@COORD_STATION@;St;;pelouse;24
+Ligne perdue : habitat seul dans la station A (déjà en base);Station A;;;;;;;;;prairie;24
+Ligne perdue : nouvelle station B + habitat;Station B;;@VALID_DATASET_UUID@;18/11/2023;18/11/2023;import user;@COORD_STATION@;St;;prairie;24
+Habitat seul : UUID d’une station existante et id source de la station A, l’UUID prime;Station A;@EXISTING_STATION_UUID@;;;;;;;;prairie;24
