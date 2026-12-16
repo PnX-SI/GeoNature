@@ -56,6 +56,9 @@ class ImportCodeError:
         A uuid value already exists in the destination table
     SKIP_EXISTING_UUID: str
         A uuid value already exists in the destination table and should be skipped
+    SKIP_EXISTING_ENTITY: str
+        An entity already exists in the destination table, inserted by the original import of a
+        data recovery and matched on its source identifier, and should be skipped
     MISSING_VALUE : str
         A required value is missing (see `mandatory` column in `gn_imports.bib_fields` table)
     MISSING_GEOM : str
@@ -161,6 +164,7 @@ class ImportCodeError:
     DUPLICATE_UUID = "DUPLICATE_UUID"
     EXISTING_UUID = "EXISTING_UUID"
     SKIP_EXISTING_UUID = "SKIP_EXISTING_UUID"
+    SKIP_EXISTING_ENTITY = "SKIP_EXISTING_ENTITY"
 
     # Missing value when required
     MISSING_VALUE = "MISSING_VALUE"
