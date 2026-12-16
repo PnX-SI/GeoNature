@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Any, Optional
+from typing import Any, Collection, Iterable, Optional
 
 from flask import current_app
 from geonature.core.imports.checks.errors import ImportCodeError
@@ -17,6 +17,7 @@ from geonature.core.imports.checks.sql.utils import (
     is_array_field,
     report_erroneous_rows,
 )
+from geonature.core.imports.checks.sql.parent import get_imports_with_existing_entities
 
 from apptax.taxonomie.models import Taxref, cor_nom_liste
 from pypn_habref_api.models import Habref
@@ -260,6 +261,73 @@ def check_duplicate_uuid(imprt: TImports, entity: Entity, uuid_field: BibFields)
     )
 
 
+def report_existing_entities(
+    imprt: TImports,
+    entity: Entity,
+    field: BibFields,
+    error_type: str,
+    from_source: bool = False,
+    match_fields: Iterable[BibFields] = (),
+    id_imports: Optional[Collection[int]] = None,
+) -> None:
+    """
+    Report the rows of an entity whose value of ``field`` already exists in the destination
+    table of the entity.
+
+    Only rows whose entity validity is True are reported. With a ``WARNING`` level error type
+    (e.g. ``SKIP_EXISTING_UUID``), their validity is set to None (the entity is not imported);
+    with an ``ERROR`` level one (e.g. ``EXISTING_UUID``), it is set to False.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import to check.
+    entity : Entity
+        The entity to check.
+    field : BibFields
+        The field identifying the entity (e.g. its UUID or its source identifier), compared
+        with the same column of the destination table.
+    error_type : str
+        The error type to report (see ``ImportCodeError``).
+    from_source : bool, optional
+        Compare the *source* column (raw file value, as text, lower-cased and trimmed) instead
+        of the destination column, by default False. It allows to run the check before the
+        dataframe checks, while the destination column is not filled yet.
+    match_fields : Iterable[BibFields], optional
+        Fields whose value must also be equal in the transient and destination tables (e.g.
+        the dataset), by default none.
+    id_imports : Collection[int], optional
+        Restrict the destination rows to those inserted by these imports (``id_import``), by
+        default all the rows.
+    """
+    transient_table = imprt.destination.get_transient_table()
+    dest_table = entity.get_destination_table()
+
+    if from_source:
+        # Source values are not cast yet: compare them as (normalized) text
+        condition = sa.func.lower(sa.func.btrim(transient_table.c[field.source_column])) == sa.cast(
+            dest_table.c[field.dest_field], sa.Text
+        )
+    else:
+        condition = transient_table.c[field.dest_column] == dest_table.c[field.dest_field]
+    conditions = [condition, transient_table.c[entity.validity_column].is_(True)]
+    conditions += [
+        transient_table.c[match_field.dest_column] == dest_table.c[match_field.dest_field]
+        for match_field in match_fields
+    ]
+    if id_imports is not None:
+        conditions.append(dest_table.c.id_import.in_(id_imports))
+
+    report_erroneous_rows(
+        imprt,
+        entity,
+        error_type=error_type,
+        error_column=field.name_field,
+        whereclause=sa.and_(*conditions),
+        level_validity_mapping={"ERROR": False, "WARNING": None},
+    )
+
+
 def check_existing_uuid(
     imprt: TImports,
     entity: Entity,
@@ -300,37 +368,57 @@ def check_existing_uuid(
     """
     if from_source and id_dataset_field is not None:
         raise ValueError("id_dataset_field is not supported with from_source")
-    transient_table = imprt.destination.get_transient_table()
-    dest_table = entity.get_destination_table()
-    error_type = "SKIP_EXISTING_UUID" if skip else "EXISTING_UUID"
-
-    if from_source:
-        # Source values are not cast yet: compare them as (normalized) text
-        uuid_condition = sa.func.lower(
-            sa.func.btrim(transient_table.c[uuid_field.source_column])
-        ) == sa.cast(dest_table.c[uuid_field.dest_field], sa.Text)
-    else:
-        uuid_condition = (
-            transient_table.c[uuid_field.dest_field] == dest_table.c[uuid_field.dest_field]
-        )
-    whereclause = sa.and_(
-        uuid_condition,
-        transient_table.c[entity.validity_column].is_(True),
-    )
-
-    if id_dataset_field:
-        whereclause = whereclause & (
-            transient_table.c[id_dataset_field.dest_field]
-            == dest_table.c[id_dataset_field.dest_field]
-        )
-
-    report_erroneous_rows(
+    report_existing_entities(
         imprt,
         entity,
-        error_type=error_type,
-        error_column=uuid_field.name_field,
-        whereclause=whereclause,
-        level_validity_mapping={"ERROR": False, "WARNING": None},
+        uuid_field,
+        error_type=(ImportCodeError.SKIP_EXISTING_UUID if skip else ImportCodeError.EXISTING_UUID),
+        from_source=from_source,
+        match_fields=[id_dataset_field] if id_dataset_field else [],
+    )
+
+
+def skip_existing_entities_from_source_id(imprt: TImports, entity: Entity) -> None:
+    """
+    Skip (do not import) the entities already inserted in the destination by the imports
+    declared with ``match_existing_entities_in_imports``, matched on their source identifier
+    (``ImportActions.get_source_identifier_field``, e.g. ``id_station_source``).
+
+    Rows of ``entity`` whose source identifier exists in the destination table among rows of
+    those imports get their validity set to None and a ``SKIP_EXISTING_ENTITY`` warning, as
+    ``check_existing_uuid(..., skip=True)`` does for UUIDs (with ``SKIP_EXISTING_UUID``).
+    Their children on the same line can then be attached to the existing entity by
+    ``set_id_parent_from_destination``.
+
+    Outside of ``match_existing_entities_in_imports``, or when the entity has no source
+    identifier, this function does nothing: source identifiers are not unique across imports.
+    Rows without a source identifier (field not mapped or empty) are never matched: each of
+    them was its own entity in the original import.
+
+    Parameters
+    ----------
+    imprt : TImports
+        The import to check.
+    entity : Entity
+        The entity to check.
+
+    Notes
+    -----
+    It must run on cast values (after dataframe checks) and, when UUIDs are generated from
+    the source identifier (``generate_missing_uuid_for_id_origin``), before this generation.
+    """
+    id_imports = get_imports_with_existing_entities()
+    if not id_imports:
+        return
+    source_id_field = imprt.destination.actions.get_source_identifier_field(entity)
+    if source_id_field is None:
+        return
+    report_existing_entities(
+        imprt,
+        entity,
+        source_id_field,
+        error_type=ImportCodeError.SKIP_EXISTING_ENTITY,
+        id_imports=id_imports,
     )
 
 

@@ -1,4 +1,8 @@
-from typing import List
+from contextlib import contextmanager
+from collections.abc import Generator
+from contextvars import ContextVar
+from typing import Iterable, List, Tuple
+
 from geonature.core.imports.checks.errors import ImportCodeError
 from geonature.core.imports.models import BibFields, Entity, TImports
 import sqlalchemy as sa
@@ -8,11 +12,65 @@ from geonature.utils.env import db
 from geonature.core.imports.checks.sql.utils import report_erroneous_rows
 
 __all__ = [
+    "match_existing_entities_in_imports",
+    "get_imports_with_existing_entities",
     "set_id_parent_from_destination",
     "set_parent_line_no",
     "check_no_parent_entity",
     "check_erroneous_parent_entities",
 ]
+
+# Imports whose entities, already inserted in the destination, may be matched on their source
+# identifier (see ``match_existing_entities_in_imports``). Empty outside of this context.
+_imports_with_existing_entities: ContextVar[Tuple[int, ...]] = ContextVar(
+    "imports_with_existing_entities", default=()
+)
+
+
+@contextmanager
+def match_existing_entities_in_imports(id_imports: Iterable[int]) -> Generator[None]:
+    """
+    Within this context, entities may also be matched in the destination on their source
+    identifier (``ImportActions.get_source_identifier_field``, e.g. ``id_station_source``),
+    among the rows inserted by ``id_imports`` only, as source identifiers are not unique
+    across imports.
+
+    Used to re-check rows of a finished import (e.g. rows lost by an old import, #4583): they
+    may repeat an entity inserted from another row, whose UUID was generated and is unknown.
+    See ``set_id_parent_from_destination`` and ``skip_existing_entities_from_source_id``.
+
+    Parameters
+    ----------
+    id_imports : Iterable[int]
+        Ids of the imports whose entities, already in the destination, may be matched.
+
+    Yields
+    ------
+    None
+
+    Examples
+    --------
+    >>> with match_existing_entities_in_imports([original_import.id_import]):
+    ...     tmp_import.destination.actions.check_transient_data(task, logger, tmp_import)
+    """
+    token = _imports_with_existing_entities.set(tuple(id_imports))
+    try:
+        yield
+    finally:
+        _imports_with_existing_entities.reset(token)
+
+
+def get_imports_with_existing_entities() -> Tuple[int, ...]:
+    """
+    Return the imports declared by ``match_existing_entities_in_imports``.
+
+    Returns
+    -------
+    Tuple[int, ...]
+        Ids of the imports whose entities may be matched on their source identifier in the
+        destination; empty outside of ``match_existing_entities_in_imports``.
+    """
+    return _imports_with_existing_entities.get()
 
 
 def set_id_parent_from_destination(
@@ -24,6 +82,15 @@ def set_id_parent_from_destination(
 ) -> None:
     """
     Complete the id_parent column in the transient table of an import when the parent already exists in the destination table.
+
+    Within ``match_existing_entities_in_imports``, the parents not found through ``fields`` are
+    also looked for through the source identifier of the parent entity
+    (``ImportActions.get_source_identifier_field``, e.g. ``id_station_source``), only among the
+    parents inserted by the imports declared there (source identifiers are not unique across
+    imports).
+    If several parents match (e.g. several declared imports inserted a parent with the same
+    source identifier), one of them is picked arbitrarily: declare a single import when
+    possible.
 
     Parameters
     ----------
@@ -37,23 +104,41 @@ def set_id_parent_from_destination(
         The field containing the id of the parent.
     fields : List[BibFields]
         The fields to use for matching the child with its parent in the destination table.
+        They must identify the parent globally (e.g. UUID).
     """
     transient_table = imprt.destination.get_transient_table()
     parent_destination = parent_entity.get_destination_table()
-    for field in fields:
-        if field is None:
-            continue
+
+    def set_id_parent(field: BibFields, *whereclause) -> None:
         db.session.execute(
             sa.update(transient_table)
             .where(
                 transient_table.c.id_import == imprt.id_import,
                 transient_table.c[entity.validity_column].isnot(None),
+                # We need to complete the id_parent only for child not on the same row than a
+                # parent
+                transient_table.c[parent_entity.validity_column].is_(None),
+                # finding parent row:
+                transient_table.c[field.dest_column] == parent_destination.c[field.dest_column],
+                *whereclause,
             )
-            # We need to complete the id_parent only for child not on the same row than a parent
-            .where(transient_table.c[parent_entity.validity_column].is_(None))
-            # finding parent row:
-            .where(transient_table.c[field.dest_column] == parent_destination.c[field.dest_column])
             .values({id_field.dest_column: parent_destination.c[id_field.dest_column]})
+        )
+
+    for field in fields:
+        if field is not None:
+            set_id_parent(field)
+
+    id_imports = get_imports_with_existing_entities()
+    if not id_imports:
+        return
+    source_field = imprt.destination.actions.get_source_identifier_field(parent_entity)
+    if source_field is not None:
+        set_id_parent(
+            source_field,
+            # parent not already found through a global identifier
+            transient_table.c[id_field.dest_column].is_(None),
+            parent_destination.c.id_import.in_(id_imports),
         )
 
 

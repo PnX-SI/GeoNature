@@ -1,4 +1,7 @@
+import copy
+import logging
 from datetime import datetime
+from unittest.mock import Mock
 from io import BytesIO
 from pathlib import Path
 from typing import Tuple
@@ -23,7 +26,12 @@ from geonature.core.gn_commons.models import TModules
 
 from pypnnomenclature.models import TNomenclatures, BibNomenclaturesTypes
 
-from geonature.core.imports.models import Destination, TImports, BibFields
+from geonature.core.imports.actions import ImportActions
+from geonature.core.imports.models import Destination, Entity, TImports
+from geonature.core.imports.utils import (
+    insert_import_data_in_transient_table,
+    read_import_file,
+)
 from geonature.tests.imports.utils import (
     INSERT_BATCH_SIZES,
     assert_import_errors,
@@ -786,3 +794,307 @@ class TestImportsOcchab:
     def test_import_upload_preset(self, field_mapped_import, preset_fieldmapping):
         for key, value in preset_fieldmapping["__preset__"].items():
             assert field_mapped_import.fieldmapping[key] == value
+
+
+# ######################################################################################
+# Recovery of the lost rows of a finished import (#4583)
+# ######################################################################################
+
+
+class TestMatchExistingEntitiesInImports:
+    def test_context_manager(self):
+        from geonature.core.imports.checks.sql.parent import (
+            get_imports_with_existing_entities,
+            match_existing_entities_in_imports,
+        )
+
+        assert get_imports_with_existing_entities() == ()
+        with match_existing_entities_in_imports([1, 2]):
+            assert get_imports_with_existing_entities() == (1, 2)
+            with match_existing_entities_in_imports(iter([3])):
+                assert get_imports_with_existing_entities() == (3,)
+            assert get_imports_with_existing_entities() == (1, 2)
+        assert get_imports_with_existing_entities() == ()
+        with pytest.raises(RuntimeError):
+            with match_existing_entities_in_imports([4]):
+                raise RuntimeError
+        assert get_imports_with_existing_entities() == ()
+
+
+def insert_lines_in_transient_table(imprt, line_numbers, source=None):
+    """
+    Load only the given lines of the source file of ``source`` (by default ``imprt``) in the
+    transient table of ``imprt``; return the number of data lines of the file.
+    """
+    chunks = list(read_import_file(source or imprt))
+    insert_import_data_in_transient_table(
+        imprt, chunks=[chunk[chunk.index.isin(line_numbers)] for chunk in chunks]
+    )
+    return sum(len(chunk) for chunk in chunks)
+
+
+# Columns of t_imports not copied by ``copy_import_settings``
+NOT_COPIED_IMPORT_COLUMNS = {
+    "id_import",
+    "id_destination",
+    "date_create_import",
+    "date_update_import",
+    "date_end_import",
+    "erroneous_rows",
+    "statistics",
+    "date_min_data",
+    "date_max_data",
+    "loaded",
+    "processed",
+    "source_file",
+    "task_id",
+}
+
+
+def copy_import_settings(original):
+    """
+    Create (add and flush) a new import with the destination, authors and every setting
+    (file settings, mappings, ``source_count``...) of the original one; it has no source file
+    and is neither loaded nor processed.
+    """
+    mapper = sa.inspect(TImports)
+    attributes = [
+        mapper.get_property_by_column(column).key
+        for column in TImports.__table__.columns
+        if column.key not in NOT_COPIED_IMPORT_COLUMNS
+    ]
+    # deep copies: the mappings are mutable (nested) dicts
+    settings = {attribute: copy.deepcopy(getattr(original, attribute)) for attribute in attributes}
+    imprt = TImports(
+        **settings,
+        destination=original.destination,
+        authors=list(original.authors),
+        statistics={},
+        loaded=False,
+        processed=False,
+    )
+    db.session.add(imprt)
+    db.session.flush()
+    return imprt
+
+
+@pytest.mark.usefixtures(
+    "client_class",
+    "celery_eager",
+    "import_destination",
+    "default_import_destination",
+    "module_code",
+    "fieldmapping_preset_name",
+    "testfiles_folder",
+    "contentmapping_preset_name",
+)
+@pytest.mark.parametrize("import_file_name", ["recover_lost_rows.csv"])
+class TestImportsOcchabRecoverLostRows:
+    """
+    An original import O only imported line 2 of ``recover_lost_rows.csv`` (station
+    "Station A", whose UUID is generated from its id_station_source): the following lines
+    were lost. A new import T loads some of these lines and is checked within
+    ``match_existing_entities_in_imports([O])``.
+    """
+
+    @pytest.fixture()
+    def loaded_import(self, field_mapped_import):
+        # Override: the original import only loads (thus imports) its first data line
+        with db.session.begin_nested():
+            field_mapped_import.source_count = insert_lines_in_transient_table(
+                field_mapped_import, [2]
+            )
+            field_mapped_import.loaded = True
+        return field_mapped_import
+
+    @pytest.fixture()
+    def original_station(self, imported_import):
+        assert current_app.config["IMPORT"]["DEFAULT_GENERATE_MISSING_UUID"]
+        assert_import_errors(imported_import, set())
+        station = (
+            db.session.scalars(
+                sa.select(Station).where(Station.id_import == imported_import.id_import)
+            )
+            .unique()
+            .one()
+        )
+        assert station.id_station_source == "Station A"
+        assert station.unique_id_sinp_station is not None  # generated
+        return station
+
+    @pytest.fixture()
+    def other_import_stations(self, import_destination, import_datasets, users, coord_station):
+        """Stations with the same source ids as the file, inserted by an unrelated import."""
+        with db.session.begin_nested():
+            other_import = TImports(destination=import_destination, authors=[users["user"]])
+            db.session.add(other_import)
+        with db.session.begin_nested():
+            stations = {
+                id_station_source: Station(
+                    id_dataset=import_datasets["user"].id_dataset,
+                    id_import=other_import.id_import,
+                    id_station_source=id_station_source,
+                    date_min=datetime.strptime("17/11/2023", "%d/%m/%Y"),
+                    geom_4326=from_shape(*coord_station),
+                )
+                for id_station_source in ("Station A", "Station B")
+            }
+            db.session.add_all(stations.values())
+        return stations
+
+    @pytest.fixture()
+    def recovery_import(self, imported_import, original_station):
+        """
+        Factory of a new import with the settings of the original one (with the same
+        ``source_count``), loading only the given lines of its file.
+        """
+
+        def create(line_numbers):
+            original = imported_import
+            with db.session.begin_nested():
+                imprt = copy_import_settings(original)
+            with db.session.begin_nested():
+                insert_lines_in_transient_table(imprt, line_numbers, source=original)
+                imprt.loaded = True
+            return imprt
+
+        return create
+
+    @staticmethod
+    def check(imprt, id_imports=None):
+        from geonature.core.imports.checks.sql.parent import match_existing_entities_in_imports
+
+        def run():
+            imprt.destination.actions.check_transient_data(
+                Mock(), logging.getLogger(__name__), imprt
+            )
+
+        if id_imports is None:
+            run()
+        else:
+            with match_existing_entities_in_imports(id_imports):
+                run()
+        db.session.refresh(imprt)
+
+    @staticmethod
+    def transient_rows(imprt):
+        transient_table = imprt.destination.get_transient_table()
+        return {
+            row.line_no: row
+            for row in db.session.execute(
+                sa.select(
+                    transient_table.c.line_no,
+                    transient_table.c.station_valid,
+                    transient_table.c.habitat_valid,
+                    transient_table.c.id_station,
+                    transient_table.c.station_line_no,
+                ).where(transient_table.c.id_import == imprt.id_import)
+            )
+        }
+
+    @staticmethod
+    def import_in_destination(imprt):
+        for _ in imprt.destination.actions.import_data_to_destination(imprt):
+            pass
+
+    def test_without_context(self, recovery_import, original_station):
+        """
+        Non-regression: outside of the context, source ids are never matched against the
+        destination: the station is imported again and its habitats attached to it.
+        """
+        from geonature.core.imports.checks.sql.extra import skip_existing_entities_from_source_id
+
+        imprt = recovery_import([3, 4])
+        self.check(imprt)
+        assert_import_errors(imprt, set())
+        rows = self.transient_rows(imprt)
+        assert rows[3].station_valid is True
+        assert rows[3].id_station is None
+        assert (rows[4].station_valid, rows[4].id_station, rows[4].station_line_no) == (
+            None,
+            None,
+            3,
+        )
+
+        # The skip helper is a no-op outside of the context
+        entity_station = db.session.scalars(
+            sa.select(Entity).filter_by(destination=imprt.destination, code="station")
+        ).one()
+        skip_existing_entities_from_source_id(imprt, entity_station)
+        db.session.refresh(imprt)
+        assert_import_errors(imprt, set())
+        assert self.transient_rows(imprt)[3].station_valid is True
+
+        self.import_in_destination(imprt)
+        assert (
+            db.session.scalar(
+                sa.select(sa.func.count()).where(Station.id_station_source == "Station A")
+            )
+            == 2
+        )
+
+    @pytest.mark.parametrize(
+        "with_other_import", [False, True], ids=["alone", "homonyms_in_other_import"]
+    )
+    def test_recover_lost_rows(
+        self, request, recovery_import, imported_import, original_station, with_other_import
+    ):
+        """
+        Within the context, the station already imported by the original import is skipped
+        and the habitats are attached to it, while a new station is still imported. Stations
+        with the same source ids inserted by another import are never matched.
+        """
+        other_stations = (
+            request.getfixturevalue("other_import_stations") if with_other_import else {}
+        )
+        imprt = recovery_import([3, 4, 5])
+        self.check(imprt, [imported_import.id_import])
+        assert_import_errors(
+            imprt,
+            {
+                (
+                    ImportCodeError.SKIP_EXISTING_ENTITY,
+                    "station",
+                    "id_station_source",
+                    frozenset({3}),
+                ),
+            },
+        )
+        rows = self.transient_rows(imprt)
+        assert rows[3].station_valid is None
+        assert rows[3].habitat_valid is True
+        assert rows[3].id_station == original_station.id_station
+        assert rows[4].habitat_valid is True
+        assert rows[4].id_station == original_station.id_station
+        assert rows[4].station_line_no is None
+        assert rows[5].station_valid is True
+        assert rows[5].habitat_valid is True
+        assert rows[5].id_station is None
+
+        self.import_in_destination(imprt)
+        new_stations = (
+            db.session.scalars(sa.select(Station).where(Station.id_import == imprt.id_import))
+            .unique()
+            .all()
+        )
+        assert [station.id_station_source for station in new_stations] == ["Station B"]
+        habitats = (
+            db.session.scalars(
+                sa.select(OccurenceHabitat).where(OccurenceHabitat.id_import == imprt.id_import)
+            )
+            .unique()
+            .all()
+        )
+        assert sorted(habitat.id_station for habitat in habitats) == sorted(
+            [original_station.id_station] * 2 + [new_stations[0].id_station]
+        )
+        for station in other_stations.values():
+            db.session.refresh(station)
+            assert station.habitats == []
+
+    def test_uuid_match_wins(self, recovery_import, imported_import, station):
+        """A habitat referencing a station by UUID is attached to it, whatever its source id."""
+        imprt = recovery_import([6])
+        self.check(imprt, [imported_import.id_import])
+        assert_import_errors(imprt, set())
+        assert self.transient_rows(imprt)[6].id_station == station.id_station

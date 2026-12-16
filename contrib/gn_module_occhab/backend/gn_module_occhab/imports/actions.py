@@ -13,6 +13,7 @@ from geonature.core.imports.checks.sql.extra import (
     generate_missing_uuid,
     generate_entity_id,
     set_parent_id_from_line_no,
+    skip_existing_entities_from_source_id,
 )
 from geonature.core.imports.checks.sql.utils import report_erroneous_rows, print_transient_table
 import sqlalchemy as sa
@@ -406,6 +407,10 @@ class OcchabImportActions(ImportActions):
                 selected_fields["unique_id_sinp_station"],
                 skip=True,  # TODO add config parameter
             )
+        # Only acts within match_existing_entities_in_imports: skip stations already inserted
+        # by the declared imports, identified by their id_station_source. Must run before
+        # generating UUIDs from id_station_source.
+        skip_existing_entities_from_source_id(imprt, entity_station)
 
         if current_app.config["IMPORT"]["DEFAULT_GENERATE_MISSING_UUID"]:
             # This generate UUID for all rows, not only for station!
