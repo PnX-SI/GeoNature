@@ -322,7 +322,6 @@ class TMarkingEvent(DB.Model):
     )
     id_module: Mapped[int] = mapped_column(
         ForeignKey("gn_commons.t_modules.id_module"),
-        primary_key=True,
         unique=True,
     )
     id_digitiser: Mapped[int] = mapped_column(
