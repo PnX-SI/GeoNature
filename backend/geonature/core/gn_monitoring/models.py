@@ -322,7 +322,6 @@ class TMarkingEvent(DB.Model):
     )
     id_module: Mapped[int] = mapped_column(
         ForeignKey("gn_commons.t_modules.id_module"),
-        primary_key=True,
         unique=True,
     )
     id_digitiser: Mapped[int] = mapped_column(
@@ -340,6 +339,7 @@ class TMarkingEvent(DB.Model):
     marking_code: Mapped[Optional[str]] = mapped_column(Unicode(255))
     marking_details: Mapped[Optional[str]] = mapped_column(Text)
     data: Mapped[Optional[Any]] = mapped_column(JSONB)
+    id_import: Mapped[Optional[int]]
 
     operator = DB.relationship(User, lazy="joined", foreign_keys=[id_operator])
 
@@ -398,6 +398,7 @@ class TIndividuals(DB.Model):
     id_digitiser: Mapped[int] = mapped_column(
         ForeignKey("utilisateurs.t_roles.id_role"),
     )
+    id_import: Mapped[Optional[int]]
 
     meta_create_date: Mapped[Optional[datetime]] = mapped_column(
         "meta_create_date", DateTime(timezone=False), server_default=FetchedValue()
