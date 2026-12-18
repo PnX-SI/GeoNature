@@ -13,7 +13,8 @@
 ## Liste de vérifications
 
 - [ ] J'ai suivi la [documentation de développement](https://docs.geonature.fr/development.html)
-- [ ] Une entrée a été ajoutée à `docs/CHANGELOG.md`
+- [ ] J'ai suivi le [guide de contribution](https://github.com/PnX-SI/GeoNature/blob/master/CONTRIBUTING.md)
+- [ ] Une entrée a été ajoutée au fichier `docs/CHANGELOG.md` dans la partie [Unreleased]
 - [ ] La documentation (`docs/`) a été mise à jour si nécessaire
 - [ ] J'ai ajouté des tests backend qui garantissent que mon développement est fonctionnel et sera maintenable dans le temps (pytest)
 - [ ] J'ai documenté/commenté les nouvelles fonctions, classes ou bloc de codes complexes
