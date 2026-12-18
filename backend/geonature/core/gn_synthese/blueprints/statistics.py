@@ -39,7 +39,9 @@ def get_taxa_count():
 
     return db.session.scalar(
         select(func.count(distinct(Synthese.cd_nom))).where(
-            Synthese.id_dataset == params["id_dataset"] if "id_dataset" in params else True
+            Synthese.id_dataset == params["id_dataset"]
+            if "id_dataset" in params
+            else True
         )
     )
 
@@ -142,33 +144,38 @@ def general_stats(permissions):
         - nb of distinct observer
         - nb of datasets
     """
-    nb_allowed_datasets = db.session.scalar(
+    datasets_query = (
         select(func.count("*"))
         .select_from(TDatasets)
         .where(TDatasets.filter_by_readable().whereclause)
     )
-    results = {"nb_allowed_datasets": nb_allowed_datasets}
-    distinct_species_request = (
-        select(distinct(Taxref.cd_ref))
-        .select_from(Synthese)
-        .join(Taxref, Synthese.cd_nom == Taxref.cd_nom)
+    nb_allowed_datasets = db.session.scalar(datasets_query)
+
+    accessible_synthese_query = select(
+        Synthese.id_synthese,
+        Synthese.observers,
+        Taxref.cd_ref,
+    ).select_from(Synthese)
+    accessible_synthese_query = accessible_synthese_query.outerjoin(
+        Taxref,
+        Taxref.cd_nom == Synthese.cd_nom,
     )
 
-    queries = {
-        "nb_obs": select(Synthese.id_synthese),
-        "nb_distinct_species": distinct_species_request,
-        "nb_distinct_observer": select(func.distinct(Synthese.observers)),
-    }
+    synthese_query = SyntheseQuery(Synthese, accessible_synthese_query, {})
+    synthese_query.filter_query_with_permissions(g.current_user, permissions)
+    accessible_synthese = synthese_query.build_query().cte("accessible_synthese")
 
-    for key, query in queries.items():
-        synthese_query = SyntheseQuery(Synthese, query, {})
-        synthese_query.filter_query_with_permissions(g.current_user, permissions)
-        synthese_query.build_query()
-        results[key] = db.session.scalar(select(func.count("*")).select_from(synthese_query.query))
+    stats_query = select(
+        func.count(distinct(accessible_synthese.c.id_synthese)).label("nb_data"),
+        func.count(distinct(accessible_synthese.c.cd_ref)).label("nb_species"),
+        func.count(distinct(accessible_synthese.c.observers)).label("nb_observers"),
+    )
+    stats = db.session.execute(stats_query).one()
+
     data = {
-        "nb_data": results["nb_obs"],
-        "nb_species": results["nb_distinct_species"],
-        "nb_observers": results["nb_distinct_observer"],
-        "nb_dataset": results["nb_allowed_datasets"],
+        "nb_data": stats.nb_data,
+        "nb_species": stats.nb_species,
+        "nb_observers": stats.nb_observers,
+        "nb_dataset": nb_allowed_datasets,
     }
     return data
