@@ -501,7 +501,7 @@ Ces profils sont stockés dans un schéma dédié ``gn_profiles``, et plus préc
 
 La fonction ``gn_profiles.refresh_profiles()`` permet de rafraichir ces vues matérialisées.
 
-Elle est lancée par défaut toutes les nuits à 3 heures du matin (fréquence modifiable avec le paramètre ``PROFILES_REFRESH_CRONTAB``).  
+Elle est lancée par défaut toutes les nuits à 3 heures du matin (fréquence modifiable avec le paramètre ``PROFILES_REFRESH_CRONTAB``) par une tache Celery.  
 Pour lancer manuellement cette fonction, ouvrez une console SQL et exécutez la requête ``SELECT gn_profiles.refresh_profiles();``.  
 Cette fonction est aussi diponible en tant que fonction GeoNature qu'il est préférable d'utiliser : ``geonature profiles update``
 
