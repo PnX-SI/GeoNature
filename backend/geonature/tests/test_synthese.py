@@ -24,7 +24,7 @@ from geonature.utils.config import config
 from geonature.core.gn_permissions.tools import get_permissions
 from geonature.core.gn_synthese.utils.blurring import split_blurring_precise_permissions
 from geonature.core.gn_synthese.schemas import SyntheseSchema
-from geonature.core.gn_synthese.utils.query_select_sqla import remove_accents
+from geonature.core.gn_synthese.utils.query_select_sqla import SyntheseQuery, remove_accents
 from geonature.core.sensitivity.models import cor_sensitivity_area_type
 from geonature.core.gn_meta.models import TDatasets
 from geonature.core.gn_synthese.models import Synthese, TSources, VSyntheseForWebApp
@@ -1173,6 +1173,53 @@ class TestSynthese:
         assert data["nb_dataset"] == 0
         assert data["nb_observers"] == 1
         assert data["nb_species"] == 1
+
+    def test_blurring_permission_allows_null_sensitivity_but_excludes_no_diffusion(
+        self, synthese_sensitive_data, users, add_synthese_read_permissions
+    ):
+        user = users["noright_user"]
+        observation = synthese_sensitive_data["obs_not_sensitive"]
+        no_diffusion_sensitivity = db.session.scalar(
+            select(func.ref_nomenclatures.get_id_nomenclature("SENSIBILITE", "4"))
+        )
+        permission = add_synthese_read_permissions(
+            user, scope_value=None, sensitivity_filter=True
+        )
+        synthese_query = SyntheseQuery(
+            Synthese,
+            select(Synthese.id_synthese).where(
+                Synthese.id_synthese == observation.id_synthese
+            ),
+            {},
+        )
+        permission_filter = synthese_query.build_permissions_filter(user, [permission])
+
+        db.session.execute(
+            sa.update(Synthese)
+            .where(Synthese.id_synthese == observation.id_synthese)
+            .values(id_nomenclature_sensitivity=None)
+        )
+        assert db.session.scalar(
+            select(Synthese.id_synthese).where(
+                Synthese.id_synthese == observation.id_synthese,
+                permission_filter,
+            )
+        ) == observation.id_synthese
+
+        db.session.execute(
+            sa.update(Synthese)
+            .where(Synthese.id_synthese == observation.id_synthese)
+            .values(id_nomenclature_sensitivity=no_diffusion_sensitivity)
+        )
+        assert (
+            db.session.scalar(
+                select(Synthese.id_synthese).where(
+                    Synthese.id_synthese == observation.id_synthese,
+                    permission_filter,
+                )
+            )
+            is None
+        )
 
     def test_taxon_stats(self, synthese_data, users):
         set_logged_user(self.client, users["stranger_user"])

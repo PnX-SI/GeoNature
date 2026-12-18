@@ -58,8 +58,9 @@ def build_sensitive_unsensitive_filters(blur_sensitive_observations: bool) -> Tu
     Tuple[sa.Column, sa.Column]
         A tuple containing two SQLAlchemy where clauses:
             - The first clause is for sensitive observations.
-            - The second clause is for non-sensitive observations.
 
+            - The second clause selects non-sensitive observations or observations without a
+              sensitivity value.
     """
     sensitivity_nomenclatures = sa.select(TNomenclatures.id_nomenclature).where(
         TNomenclatures.nomenclature_type.has(
@@ -80,7 +81,10 @@ def build_sensitive_unsensitive_filters(blur_sensitive_observations: bool) -> Tu
         Synthese.id_nomenclature_sensitivity.notin_(
             [non_sensitive_nomenc, *excluded_sensitivity]
         ),
-        Synthese.id_nomenclature_sensitivity == non_sensitive_nomenc,
+        sa.or_(
+            Synthese.id_nomenclature_sensitivity == non_sensitive_nomenc,
+            Synthese.id_nomenclature_sensitivity.is_(None),
+        ),
     )
 
 

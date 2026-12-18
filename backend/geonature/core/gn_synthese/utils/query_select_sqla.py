@@ -237,9 +237,14 @@ class SyntheseQuery:
                             TNomenclatures.cd_nomenclature == "4"
                         )
                     excluded_sensitivity = excluded_sensitivity.all()
+                sensitivity_column = self.model.id_nomenclature_sensitivity
                 perm_filters.append(
-                    self.model.id_nomenclature_sensitivity.notin_(
-                        (nomenclature.id_nomenclature for nomenclature in excluded_sensitivity)
+                    or_(
+                        sensitivity_column.is_(None),
+                        sensitivity_column.notin_(
+                            nomenclature.id_nomenclature
+                            for nomenclature in excluded_sensitivity
+                        ),
                     )
                 )
             if perm.scope_value:
