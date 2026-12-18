@@ -49,20 +49,18 @@ Documentation des routes
 
 Génération automatique actuellement hors-service :-(
 
-
 Pratiques et règles de developpement
 ------------------------------------
 
 Afin de partager des règles communes de développement et faciliter l'intégration de 
 nouveau code, veuillez lire les recommandations et bonnes pratiques recommandées pour contribuer
-au projet GeoNature.
+au projet GeoNature, ainsi que le guide de contribution (https://github.com/PnX-SI/GeoNature/blob/master/CONTRIBUTING.md).
 
 Git
 ***
 
 - Assurez-vous d’avoir récupéré les dépendances dans les sous-modules git : ``git submodule init && git submodule update``
 - Après un ``git pull``, il faut mettre à jour les sous-modules : ``git submodule update``
-
 - Ne jamais faire de commit dans la branche ``master`` mais dans la branche ``develop`` ou idéalement dans une branche dédiée à la fonctionnalité (feature branch)
 - Faire des pull requests vers la branche ``develop``
 - Faire des ``git pull`` avant chaque développement et avant chaque commit
@@ -70,7 +68,6 @@ Git
 - Les messages des commits sont en anglais (dans la mesure du possible)
 - Privilégier les rebases afin de conserver un historique linéaire
 - Privilégier l’amendement (``git commit --amend`` ou ``git commit --fixup``) des commits existants lorsque vous portez des corrections à votre PR, en particulier pour l’application du style.
-
 
 Backend
 *******
