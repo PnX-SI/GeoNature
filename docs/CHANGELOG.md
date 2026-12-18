@@ -1,5 +1,20 @@
 # CHANGELOG
 
+Toutes les modifications apportées à GeoNature sont documentées dans ce fichier.
+
+Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
+et ce projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
+
+## [Unreleased]
+
+### 🚀 Nouveautés
+
+### 🐛 Corrections
+
+### 💻 Développement
+
+### ⚠️ Notes de version
+
 ## 2.18.1 (unreleased)
 
 ### 🚀 Nouveautés
