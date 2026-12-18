@@ -27,6 +27,7 @@ from geonature.utils.env import DB
 from geonature.core.gn_synthese.models import (
     CorObserverSynthese,
     CorAreaSynthese,
+    CorAreaSyntheseBlurred,
     BibReportsTypes,
     TReport,
     TSources,
@@ -56,6 +57,13 @@ class JoinType(str, Enum):
     LEFT = "left"
 
 
+class AreaFilterMode(str, Enum):
+    """Selects cor_area_synthese or cor_area_synthese_blurred for geographic filters."""
+
+    PRECISE_GEOMETRY = "precise_geometry"
+    BLURRED_GEOMETRY = "blurred_geometry"
+
+
 class SyntheseQuery:
     """
     class for building synthese query and manage join
@@ -80,6 +88,8 @@ class SyntheseQuery:
         with_generic_table=False,
         query_joins=None,
         geom_column=None,
+        blurred_area_column=None,
+        area_filter_mode: AreaFilterMode = AreaFilterMode.PRECISE_GEOMETRY,
     ):
         self.query = query
 
@@ -89,6 +99,8 @@ class SyntheseQuery:
         self._already_joined_table = []
         self.query_joins = query_joins
         self.geom_column = geom_column if geom_column is not None else model.the_geom_4326
+        self.blurred_area_column = blurred_area_column
+        self.area_filter_mode = area_filter_mode
 
         if with_generic_table:
             model_temp = model.columns
@@ -209,26 +221,37 @@ class SyntheseQuery:
                     ),  # user is dataset (or parent af) actor
                 ]
                 perm_filters.append(or_(*scope_filters))
-            if perm.areas_filter:
-                self.add_join(
-                    CorAreaSynthese,
-                    CorAreaSynthese.id_synthese,
-                    self.model.id_synthese,
-                )
-                where_clause = CorAreaSynthese.id_area.in_([a.id_area for a in perm.areas_filter])
 
-                perm_filters.append(where_clause)
-            if perm.taxons_filter:
-                # Does obs taxon path is an descendant of any path of taxons_filter?
-                self.add_join(
-                    TaxrefTree, self.model.cd_nom, TaxrefTree.cd_nom, join_type=JoinType.INNER
+            if perm.areas_filter:
+                area_alias = aliased(CorAreaSynthese, name="cas")
+                perm_filters.append(
+                    select(1)
+                    .select_from(area_alias)
+                    .where(
+                        area_alias.id_synthese == self.model.id_synthese,
+                        area_alias.id_area.in_([a.id_area for a in perm.areas_filter]),
+                    )
+                    .correlate_except(area_alias)
+                    .exists()
                 )
-                where_clause = TaxrefTree.path.op("<@")(
-                    sa.select(sa.func.array_agg(TaxrefTree.path))
-                    .where(TaxrefTree.cd_nom.in_([t.cd_nom for t in perm.taxons_filter]))
+            if perm.taxons_filter:
+                taxon_alias = aliased(TaxrefTree, name="taxon")
+                root_alias = aliased(TaxrefTree, name="racine")
+                root_paths = (
+                    select(func.array_agg(root_alias.path))
+                    .where(root_alias.cd_nom.in_([t.cd_nom for t in perm.taxons_filter]))
                     .scalar_subquery()
                 )
-                perm_filters.append(where_clause)
+                perm_filters.append(
+                    select(1)
+                    .select_from(taxon_alias)
+                    .where(
+                        taxon_alias.cd_nom == self.model.cd_nom,
+                        taxon_alias.path.op("<@")(root_paths),
+                    )
+                    .correlate_except(taxon_alias)
+                    .exists()
+                )
             if perm_filters:
                 permissions_filters.append(and_(*perm_filters))
             else:
@@ -532,35 +555,7 @@ class SyntheseQuery:
 
         # generic filters
         for colname, value in self.filters.items():
-            if colname.startswith("area"):
-                if self.geom_column.class_ != self.model:
-                    l_areas_cte = (
-                        select(LAreas.geom, LAreas.geom_4326)
-                        .filter(LAreas.id_area.in_(value))
-                        .correlate(None)
-                        .cte("area_filter")
-                    )
-                    if self.srid != 4326:
-
-                        if self.srid != self.srid_l_areas:
-                            self.query = self.query.where(
-                                func.ST_Intersects(
-                                    self.geom_column,
-                                    func.ST_Transform(l_areas_cte.c.geom, self.srid),
-                                )
-                            )
-
-                        else:
-                            self.query = self.query.where(
-                                func.ST_Intersects(self.geom_column, l_areas_cte.c.geom)
-                            )
-
-                    else:
-                        self.query = self.query.where(
-                            func.ST_Intersects(self.geom_column, l_areas_cte.c.geom_4326)
-                        )
-
-            elif colname.startswith("id_"):
+            if colname.startswith("id_"):
                 col = getattr(self.model, colname)
                 if isinstance(value, list):
                     self.query = self.query.where(col.in_(value))
@@ -576,22 +571,34 @@ class SyntheseQuery:
                 else:
                     self.query = self.query.where(col.ilike("%{}%".format(value)))
 
-        if self.geom_column.class_ == self.model:
-            areas = []
-            for colname, value in self.filters.items():
-                if colname.startswith("area"):
-                    if isinstance(value, list):
-                        areas.extend(value)
-                    else:
-                        areas.append(value)
-
-            if len(areas) > 0:
-                self.query = self.query.where(
-                    sa.exists(CorAreaSynthese).where(
-                        CorAreaSynthese.id_synthese == self.model.id_synthese,
-                        CorAreaSynthese.id_area.in_(areas),
-                    ).correlate_except(CorAreaSynthese)
-                )
+        for colname, areas_ids in self.filters.items():
+            if colname.startswith("area"):
+                if self.area_filter_mode == AreaFilterMode.PRECISE_GEOMETRY:
+                    area_alias = aliased(CorAreaSynthese, name="cas")
+                    self.query = self.query.where(
+                        select(1)
+                        .select_from(area_alias)
+                        .where(
+                            area_alias.id_synthese == self.model.id_synthese,
+                            area_alias.id_area.in_(areas_ids),
+                        )
+                        .correlate_except(area_alias)
+                        .exists()
+                    )
+                elif self.area_filter_mode == AreaFilterMode.BLURRED_GEOMETRY:
+                    area_filter = sa.exists(CorAreaSyntheseBlurred).where(
+                        CorAreaSyntheseBlurred.id_synthese == self.model.id_synthese,
+                        CorAreaSyntheseBlurred.id_area_intersected.in_(areas_ids),
+                    )
+                    if self.blurred_area_column is not None:
+                        area_filter = area_filter.where(
+                            CorAreaSyntheseBlurred.id_area_blurred == self.blurred_area_column
+                        )
+                    self.query = self.query.where(
+                        area_filter.correlate_except(CorAreaSyntheseBlurred)
+                    )
+                else:
+                    raise ValueError(f"Unsupported area filter mode: {self.area_filter_mode}")
 
     def apply_all_filters(self, user, permissions):
         if type(permissions) == int:  # scope

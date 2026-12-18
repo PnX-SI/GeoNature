@@ -2,16 +2,19 @@ from functools import lru_cache
 from typing import Dict, List, Tuple
 
 from apptax.taxonomie.models import TaxrefTree
-from flask import g
+from flask import current_app, g
 import sqlalchemy as sa
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.expression import CTE, Select
 from pypnnomenclature.models import BibNomenclaturesTypes, TNomenclatures
 from ref_geo.models import BibAreasTypes, LAreas
 
-from geonature.core.gn_synthese.models import CorAreaSynthese, Synthese, VSyntheseForWebApp
-from geonature.core.sensitivity.models import cor_sensitivity_area_type
-from geonature.core.gn_synthese.utils.query_select_sqla import SyntheseQuery
+from geonature.core.gn_synthese.models import (
+    CorAreaSyntheseBlurred,
+    Synthese,
+    VSyntheseForWebApp,
+)
+from geonature.core.gn_synthese.utils.query_select_sqla import AreaFilterMode, SyntheseQuery
 from geonature.core.gn_permissions.models import Permission
 
 from geonature.utils.env import db
@@ -46,10 +49,9 @@ def split_blurring_precise_permissions(
     ]
 
 
-@lru_cache()  # to retrive non sensitive nomenclature only on first call
-def build_sensitive_unsensitive_filters() -> Tuple:
+@lru_cache()
+def build_sensitive_unsensitive_filters(blur_sensitive_observations: bool) -> Tuple:
     """
-    Return where clauses for sensitive and non-sensitive observations.
 
     Returns
     -------
@@ -59,15 +61,25 @@ def build_sensitive_unsensitive_filters() -> Tuple:
             - The second clause is for non-sensitive observations.
 
     """
-    non_sensitive_nomenc = db.session.scalar(
-        sa.select(TNomenclatures.id_nomenclature).where(
-            TNomenclatures.nomenclature_type.has(BibNomenclaturesTypes.mnemonique == "SENSIBILITE"),
-            TNomenclatures.cd_nomenclature == "0",
+    sensitivity_nomenclatures = sa.select(TNomenclatures.id_nomenclature).where(
+        TNomenclatures.nomenclature_type.has(
+            BibNomenclaturesTypes.mnemonique == "SENSIBILITE"
         )
     )
+    non_sensitive_nomenc = db.session.scalar(
+        sensitivity_nomenclatures.where(TNomenclatures.cd_nomenclature == "0")
+    )
+    excluded_sensitivity_query = sensitivity_nomenclatures.where(
+        TNomenclatures.cd_nomenclature == "4"
+        if blur_sensitive_observations
+        else TNomenclatures.cd_nomenclature > "0"
+    )
+    excluded_sensitivity = db.session.scalars(excluded_sensitivity_query).all()
 
     return (
-        Synthese.id_nomenclature_sensitivity != non_sensitive_nomenc,
+        Synthese.id_nomenclature_sensitivity.notin_(
+            [non_sensitive_nomenc, *excluded_sensitivity]
+        ),
         Synthese.id_nomenclature_sensitivity == non_sensitive_nomenc,
     )
 
@@ -119,10 +131,14 @@ def build_blurred_precise_geom_queries(
     if select_size_hierarchy:
         # 0 since no blurring geometry is associated here and a point have a 0 size
         columns.append(sa.literal(0).label("size_hierarchy"))
+
     precise_geom_query = SyntheseQuery(
         Synthese,
-        sa.select(*columns).where(sa.and_(*where_clauses)).order_by(Synthese.date_min.desc()),
+        sa.select(*columns)
+        .where(sa.and_(*where_clauses))
+        .order_by(Synthese.date_min.desc(), Synthese.id_synthese.desc()),
         filters=dict(filters),  # not to edit the actual filter object
+        area_filter_mode=AreaFilterMode.PRECISE_GEOMETRY,
     )
 
     # In both queries, we applied all filters so that we do not need to query the
@@ -132,11 +148,11 @@ def build_blurred_precise_geom_queries(
     precise_geom_query.build_query()
 
     # Query blurred geom, for use with sensitive observations
-    CorAreaSyntheseAlias = aliased(CorAreaSynthese)
+    CorAreaSyntheseBlurredAlias = aliased(CorAreaSyntheseBlurred)
     LAreasAlias = aliased(LAreas)
     BibAreasTypesAlias = aliased(BibAreasTypes)
 
-    geom = LAreasAlias.geom_4326.label("geom")
+    geom = sa.func.ST_Union(LAreasAlias.geom_4326).label("geom")
     # In SyntheseQuery below :
     # - query_joins parameter is needed to bypass
     #   "self.query_joins is not None" condition in the build_query() method below
@@ -150,32 +166,32 @@ def build_blurred_precise_geom_queries(
     ]
     # size hierarchy is the size of the joined blurring area
     if select_size_hierarchy:
-        columns.append(BibAreasTypesAlias.size_hierarchy.label("size_hierarchy"))
+        columns.append(sa.func.max(BibAreasTypesAlias.size_hierarchy).label("size_hierarchy"))
+
     blurred_geom_query = SyntheseQuery(
         Synthese,
         sa.select(*columns)
-        .where(
-            cor_sensitivity_area_type.c.id_nomenclature_sensitivity
-            == Synthese.id_nomenclature_sensitivity
-        )
         .where(sa.and_(*where_clauses))
-        .order_by(Synthese.date_min.desc()),
+        .group_by(Synthese.id_synthese, Synthese.date_min)
+        .order_by(Synthese.date_min.desc(), Synthese.id_synthese.desc()),
         filters=dict(filters),
         query_joins=sa.join(
             Synthese,
-            CorAreaSyntheseAlias,
-            CorAreaSyntheseAlias.id_synthese == Synthese.id_synthese,
+            CorAreaSyntheseBlurredAlias,
+            CorAreaSyntheseBlurredAlias.id_synthese == Synthese.id_synthese,
         ),
         geom_column=LAreasAlias.geom_4326,
+        blurred_area_column=CorAreaSyntheseBlurredAlias.id_area_blurred,
+        area_filter_mode=AreaFilterMode.BLURRED_GEOMETRY,
     )
     # Joins here are needed to retrieve the blurred geometry
-    blurred_geom_query.add_join(LAreasAlias, LAreasAlias.id_area, CorAreaSyntheseAlias.id_area)
-    blurred_geom_query.add_join(BibAreasTypesAlias, BibAreasTypesAlias.id_type, LAreasAlias.id_type)
     blurred_geom_query.add_join(
-        cor_sensitivity_area_type,
-        cor_sensitivity_area_type.c.id_area_type,
-        BibAreasTypesAlias.id_type,
+        LAreasAlias, LAreasAlias.id_area, CorAreaSyntheseBlurredAlias.id_area_blurred
     )
+    if select_size_hierarchy:
+        blurred_geom_query.add_join(
+            BibAreasTypesAlias, BibAreasTypesAlias.id_type, LAreasAlias.id_type
+        )
     # Same for the first query => apply filter to avoid querying the whole table
     blurred_geom_query.filter_taxonomy()
     blurred_geom_query.filter_other_filters(g.current_user)
@@ -194,7 +210,8 @@ def build_allowed_geom_cte(
     """
     Apply permissions filters and sensitivity filters to separate blurring and precise permissions.
 
-    This method ensures that sensitive and non-sensitive observations are correctly filtered based on the provided permissions.
+    This method ensures that sensitive and non-sensitive observations are correctly 
+    filtered based on the provided permissions.
 
     The goal is to separate the blurring and precise permissions.
     But in sensitive permissions there can be unsensitive observations so we need
@@ -227,7 +244,9 @@ def build_allowed_geom_cte(
 
     #
 
-    sensitive_obs_filter, unsensitive_obs_filter = build_sensitive_unsensitive_filters()
+    sensitive_obs_filter, unsensitive_obs_filter = build_sensitive_unsensitive_filters(
+        current_app.config["SYNTHESE"]["BLUR_SENSITIVE_OBSERVATIONS"]
+    )
 
     # Note: the used query is not important here, as it is only used to select the right Synthese model
     precise_perms_filter = precise_geom_query.build_permissions_filter(
@@ -240,19 +259,15 @@ def build_allowed_geom_cte(
         blurring_permissions,
     )
 
-    # Apply missing join for taxonomic/geo permission filters
-    precise_geom_query.build_permissions_filter(g.current_user, blurring_permissions)
     precise_geom_query.build_query()
     blurred_geom_query.build_query()
 
-    # Access precise geom for obs with precise perm and for unsensitive obs with blurring perm
+    # Non-sensitive observations can use their precise geometry; sensitive observations
+    # need a permission without a sensitivity filter.
     precise_geom_query = precise_geom_query.query.where(
         sa.or_(
-            precise_perms_filter,
-            sa.and_(
-                blurring_perms_filter,
-                unsensitive_obs_filter,
-            ),
+            unsensitive_obs_filter,
+            sa.and_(sensitive_obs_filter, precise_perms_filter),
         )
     ).limit(limit)
     # Access blurred geom for sensitive obs with blurring perms

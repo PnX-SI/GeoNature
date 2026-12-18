@@ -226,6 +226,29 @@ class CorAreaSynthese(DB.Model):
 
 
 @serializable
+class CorAreaSyntheseBlurred(DB.Model):
+    __tablename__ = "cor_area_synthese_blurred"
+    __table_args__ = {"schema": "gn_synthese", "extend_existing": True}
+    id_synthese = DB.Column(
+        DB.Integer,
+        ForeignKey(
+            "gn_synthese.synthese.id_synthese", onupdate="CASCADE", ondelete="CASCADE"
+        ),
+        primary_key=True,
+    )
+    id_area_blurred = DB.Column(
+        DB.Integer,
+        ForeignKey("ref_geo.l_areas.id_area", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    id_area_intersected = DB.Column(
+        DB.Integer,
+        ForeignKey("ref_geo.l_areas.id_area", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+
+@serializable
 @geoserializable(geoCol="the_geom_4326", idCol="id_synthese")
 @shapeserializable
 class Synthese(DB.Model):
