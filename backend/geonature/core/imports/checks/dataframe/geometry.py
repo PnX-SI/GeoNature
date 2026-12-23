@@ -34,6 +34,10 @@ def wkt_to_geometry(value):
         return None
 
 
+def has_z_or_m(geometry) -> bool:
+    return bool(geometry.has_z or geometry.has_m)
+
+
 def xy_to_geometry(x, y):
     try:
         return Point(float(x.replace(",", ".")), float(y.replace(",", ".")))
@@ -173,6 +177,18 @@ def check_geometry(
                     "column": "WKT",
                     "invalid_rows": invalid_wkt,
                 }
+            # WKT valides but with Z or M dimention
+            valid_wkt_mask = wkt_mask & geom.notnull()
+            if valid_wkt_mask.any():
+                zm_mask = pd.Series(False, index=df.index)
+                zm_mask.loc[valid_wkt_mask] = geom[valid_wkt_mask].apply(has_z_or_m)
+                if zm_mask.any():
+                    geom.loc[zm_mask] = None
+                    yield {
+                        "error_code": ImportCodeError.GEOMETRY_UNSUPPORTED_DIMENSION,
+                        "column": "WKT",
+                        "invalid_rows": df[zm_mask],
+                    }
 
     if latitude_col and latitude_col in df and longitude_col and longitude_col in df:
         xy_mask = df[latitude_col].notnull() & df[longitude_col].notnull()
