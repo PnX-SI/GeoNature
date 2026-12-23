@@ -9,6 +9,8 @@ et ce projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### 🚀 Nouveautés
 
+- [Occhab] Ajout des champs additionnels aux stations et aux habitats (#951). Ils se déclarent depuis le module Admin sur le module `OCCHAB` et les objets `OCCHAB_STATION` et `OCCHAB_HABITAT`, et peuvent être rattachés à un jeu de données.
+
 ### 🐛 Corrections
 
 ### 💻 Développement
