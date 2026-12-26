@@ -174,7 +174,7 @@ celery:
 	source $(VENV_PATH)/bin/activate && celery -A geonature.celery_app:app worker -c ${NB_CONCURRENT_WORKER_CELERY}
 
 celery_debug:
-	source $(VENV_PATH)/bin/activate && watchmedo auto-restart --directory=../ --pattern='*.py' --recursive -- celery -A geonature.celery_app:app worker --loglevel=INFO
+	source $(VENV_PATH)/bin/activate && watchmedo auto-restart --directory=../ --pattern='*.py;**/*.py' --recursive -- celery -A geonature.celery_app:app worker --loglevel=INFO
 
 db_status:
 	source $(VENV_PATH)/bin/activate && geonature db status
