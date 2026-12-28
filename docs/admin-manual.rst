@@ -1488,57 +1488,6 @@ Il est possible de choisir les éléments des référentiels géographiques pouv
             style = { color = 'SlateGray', fill = true, fillOpacity = '0.2', weight = 1 }
             params = {limit = 5000}
 
-Il est également possible d'organiser les couches sous forme d'arborescence dans le sélecteur de couches.
-Pour cela, utiliser le type ``"group"``, et y déclarer ses couches dans le paramètre ``children``
-(même format qu’à la racine). Il est possible d’imbriquer un groupe dans un groupe !
-
-Un groupe prend les paramètres suivants :
-
-* ``label`` : Le nom du groupe.
-* ``color`` : Une éventuelle couleur pour le groupe.
-* ``activate`` : Si vrai, alors les couches enfantes auront ``activate = true`` par défaut, sauf valeur contraire.
-* ``tree_params`` : Paramètres passés tels quels au contrôleur. Typiquement ``tree_params = { collapsed = true }``
-  pour que le groupe apparaisse fermé par défaut.
-  Voir le dépôt du `plugin <https://github.com/jjimenezshaw/Leaflet.Control.Layers.Tree>`_ pour les autres paramètres.
-
-Exemple :
-
-.. code:: toml
-
-        [[MAPCONFIG.REF_LAYERS]]
-            code = "limitesadministratives"
-            label = "Limites administratives (IGN)"
-            type = "wms"
-            url = "https://data.geopf.fr/wms-r"
-            activate = false
-            params = { service = "wms", version = "1.3.0", request = "GetMap",
-                        layers = "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST",
-                        styles = "normal", format = "image/png", crs = "CRS:84", dpiMode = 7 }
-
-        [[MAPCONFIG.REF_LAYERS]]
-            label = "ZNIEFF (IGN)"
-            type = "group"
-            color = "red"
-            tree_params = { collapsed = true }
-            [[MAPCONFIG.REF_LAYERS.children]]
-                code = "znieff1"
-                label = "ZNIEFF1"
-                type = "wms"
-                url = "https://data.geopf.fr/wms-v/ows"
-                activate = false
-                params = { service = "wms", version = "1.3.0", request = "GetMap",
-                            layers = "Patrinat_ZNIEFF1_France", format = "image/png",
-                            crs = "EPSG:4326", opacity = 0.2, transparent = true }
-            [[MAPCONFIG.REF_LAYERS.children]]
-                code = "znieff2"
-                label = "ZNIEFF2"
-                type = "wms"
-                url = "https://data.geopf.fr/wms-v/ows"
-                activate = false
-                params = { service = "wms", version = "1.3.0", request = "GetMap",
-                            layers = "Patrinat_ZNIEFF2_France", format = "image/png",
-                            crs = "EPSG:4326", opacity = 0.2, transparent = true }
-
 
 Données externes
 """"""""""""""""
@@ -2761,6 +2710,49 @@ Exemple de filtres par défaut :
 
 
 D'autres élements sont paramètrables dans le module Synthese. La liste complète est disponible dans le fichier ``config/default_config.toml.example`` rubrique ``SYNTHESE``.
+
+Définir des filtres déclenchant un pop-up de confirmation
+`````````````````````````````````````````````````````````
+
+Il s'agit du paramètre ``CONFIRM_SEARCH_FILTERS``.
+C'est un dictionnaire qui liste la valeur des champs et y associe des paramtres influencant le comportement du pop-up.
+`Par défaut, ce pop-up ne se déclenche pas.`
+
+Dans le cas où l'on veut demander confirmation pour un champ de nomenclature, il faut fournir l'id des nomenclature.
+
+Format :
+* ``field`` (``string``) (obligatoire) : nom du champ de filtre sur lequel appliquer la règle de confirmation
+* ``values`` (``array``) : tableau des valeurs pour lesquelles la règle de confirmation se déclenche
+  * si ``null`` ou vide déclenche la règle peu importe la valeur du filtre
+* ``message`` (``string``) : chemin dans le fichier de traduction du message à afficher dans la boite de dialogue quand la règle de confirmation se déclenche
+  * on peu écrire les messages dans les fichiers ``custom/traslations/*.json``
+* ``confirmOnAbsence`` (``boolean``) : booléen qui permet d'inverser la logique de la boite de dialogue. 
+  * si ``false`` ou ``null`` le message de confirmation s'affiche quand le filtre est renseigné ou possède une des valeurs renseignées 
+  * si ``true`` le message de confirmation s'affiche quand le filtre est vide ou que la valeur n'est pas dans le tableau de valeurs renseignées
+
+Tous les champs peuvent être filtrés sauf : 
+* ``cd_ref``
+* ``cd_ref_parent``
+* ``date_min``
+* ``date_max``
+* ``period_start``
+* ``period_end``
+
+Exemple de filtres :
+
+.. code::toml
+
+  [SYNTHESE]
+  ...
+
+  CONFIRM_SEARCH_FILTERS = [
+    {
+        field = "id_nomenclature_valid_status",
+        values = [458],
+        message = "Filters.ConfirmSearch.Messages.id_nomenclature_valid_status"
+    }
+  ]
+  
 
 Module VALIDATION
 -----------------
