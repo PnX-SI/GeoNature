@@ -212,8 +212,12 @@ export class MapComponent implements OnInit {
         'leaflet-control-layers-section-label',
         parentEl
       );
-      sectionLabel.innerText = this._translate.instant(translationKey);
       parentEl.insertBefore(sectionLabel, sectionEl);
+      // translate.instant() returns the raw key if translations aren't loaded yet
+      // (race condition on lazy-loaded modules); translate.get() waits for them instead.
+      this._translate.get(translationKey).subscribe((translatedText: string) => {
+        sectionLabel.innerText = translatedText;
+      });
     };
     insertLayersControlSectionLabel(
       '.leaflet-control-layers-base',
