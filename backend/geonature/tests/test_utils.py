@@ -11,7 +11,7 @@ from flask import g
 from geonature.core.gn_commons.models import TModules
 from geonature.core.gn_commons.schemas import ModuleSchema
 from geonature.utils.env import db
-from geonature.utils.config_schema import GnPySchemaConf
+from geonature.utils.config_schema import GnPySchemaConf, Synthese
 from geonature.utils.utilstoml import *
 from geonature.utils.errors import GeoNatureError, ConfigError
 from geonature.utils.module import (
@@ -183,6 +183,29 @@ class TestUtils:
 
     def test_alembic_branch_in_use(self):
         assert alembic_branch_in_use(branch_name="occhab", directory=None, x_arg=[])
+
+    @pytest.mark.parametrize("confirm_on_absence", [True, False])
+    def test_confirm_search_filters_config(self, tmp_path, confirm_on_absence):
+        config_file = tmp_path / "geonature_config.toml"
+        config_file.write_text(f"""
+            CONFIRM_SEARCH_FILTERS = [  
+                {{
+                    field = "date_min",
+                    values = ["24/12/2016"],
+                    confirmOnAbsence = {str(confirm_on_absence).lower()}
+                }}
+            ]
+            """)
+
+        config = Synthese().load(load_toml(config_file))
+
+        assert config["CONFIRM_SEARCH_FILTERS"] == [
+            {
+                "field": "date_min",
+                "values": ["24/12/2016"],
+                "confirmOnAbsence": confirm_on_absence,
+            }
+        ]
 
 
 pagination_schema = {
