@@ -74,6 +74,7 @@ class TDatasets(db.Model):
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),
         default=lambda: TNomenclatures.get_default_nomenclature("STATUT_SOURCE"),
     )
+    reference_source: Mapped[Optional[str]] = mapped_column(Unicode)
     id_nomenclature_resource_type: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("ref_nomenclatures.t_nomenclatures.id_nomenclature"),

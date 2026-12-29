@@ -321,6 +321,16 @@
             <div class="a">{{ dataset.keywords }}</div>
           </div>
 
+          <div *ngIf="dataset.nomenclature_source_status">
+            <div class="b">{{ 'MetaData.DatasetForm.SourceStatus' | translate }} :</div>
+            <div class="a">{{ dataset.nomenclature_source_status.label_default }}</div>
+          </div>
+
+          <div *ngIf="dataset.reference_source">
+            <div class="b">{{ 'MetaData.DatasetForm.ReferenceSource' | translate }} :</div>
+            <div class="a">{{ dataset.reference_source }}</div>
+          </div>
+
           <br />
 
           <!--Champs additionnels-->

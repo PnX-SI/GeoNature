@@ -72,6 +72,7 @@ export class DatasetFormService {
       id_nomenclature_collecting_method: [null, Validators.required],
       id_nomenclature_data_origin: [null, Validators.required],
       id_nomenclature_source_status: [null, Validators.required],
+      reference_source: null,
       id_nomenclature_resource_type: [null, Validators.required],
       validable: null,
       active: [null, Validators.required],
