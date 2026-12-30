@@ -10,6 +10,7 @@ import { TaxonAdvancedStoreService } from '@geonature_common/form/synthese-form/
 import { ConfigService } from '@geonature/services/config.service';
 import { DataFormService } from '@geonature_common/form/data-form.service';
 import { ModuleService } from '@geonature/services/module.service';
+import { CruvedStoreService } from '@geonature_common/service/cruved-store.service';
 
 @Component({
   selector: 'pnx-validation-taxon-advanced',
@@ -37,7 +38,8 @@ export class TaxonAdvancedModalComponent implements OnInit, AfterContentInit {
     public storeService: TaxonAdvancedStoreService,
     public config: ConfigService,
     public _ds: DataFormService,
-    public moduleService: ModuleService
+    public moduleService: ModuleService,
+    private _cruvedStore: CruvedStoreService
   ) {
     // Set config parameters
     this.URL_AUTOCOMPLETE = this._ds.getTaxhubAPI() + '/taxref/search/lb_nom';
@@ -65,6 +67,11 @@ export class TaxonAdvancedModalComponent implements OnInit, AfterContentInit {
     if (this.storeService.displayTaxonTree && this.storeService.taxonTreeState) {
       this.storeService.treeModel.setState(this.storeService.taxonTreeState);
     }
+  }
+
+  // Check if user has permission to read individuals in the synthese
+  get canReadIndividuals(): boolean {
+    return this._cruvedStore.cruved?.SYNTHESE?.module_objects?.INDIVIDUALS?.cruved?.R > 0;
   }
 
   mapFunc(item) {
