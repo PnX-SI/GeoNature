@@ -227,7 +227,10 @@
     </div>
   </div>
 
-  <div class="mb-3">
+  <div
+    class="mb-3"
+    *ngIf="canReadIndividuals"
+  >
     <h5>{{ 'Individual.Raw' | translate }}</h5>
     <pnx-individuals
       moduleCode="SYNTHESE"
