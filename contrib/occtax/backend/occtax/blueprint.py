@@ -357,11 +357,45 @@ def insertOrUpdateOneReleve():
     return releve.get_geofeature(depth=depth)
 
 
+def checkCountingsOwnership(occurrence_json, occurrence):
+    """Refuse les dénombrements existants qui n'appartiennent pas à l'occurrence."""
+    allowed = (
+        {counting.id_counting_occtax for counting in occurrence.cor_counting_occtax}
+        if occurrence.id_occurrence_occtax is not None
+        else set()
+    )
+    for counting in occurrence_json.get("cor_counting_occtax") or []:
+        id_counting = counting.get("id_counting_occtax")
+        if id_counting is None:
+            continue
+        if id_counting not in allowed:
+            raise BadRequest(f"Counting {id_counting} does not belong to this occurrence")
+
+
+def checkOccurrencesOwnership(releve_properties, releve):
+    """Refuse les occurrences existantes qui n'appartiennent pas au relevé."""
+    stored_occurrences = (
+        {occ.id_occurrence_occtax: occ for occ in releve.t_occurrences_occtax}
+        if releve.id_releve_occtax is not None
+        else {}
+    )
+    for occurrence_json in releve_properties.get("t_occurrences_occtax") or []:
+        id_occurrence = occurrence_json.get("id_occurrence_occtax")
+        if id_occurrence is None:
+            occurrence = TOccurrencesOccurrence()
+        else:
+            occurrence = stored_occurrences.get(id_occurrence)
+            if occurrence is None:
+                raise BadRequest(f"Occurrence {id_occurrence} does not belong to this releve")
+        checkCountingsOwnership(occurrence_json, occurrence)
+
+
 def releveHandler(request, *, releve, scope):
     releveSchema = ReleveSchema()
     # Modification de la requete geojson en releve
     json_req = request.get_json()
     json_req["properties"]["geom_4326"] = json_req["geometry"]
+    checkOccurrencesOwnership(json_req["properties"], releve)
     # chargement des données POST et merge avec relevé initial
     try:
         releve = releveSchema.load(json_req["properties"], instance=releve)
@@ -463,9 +497,11 @@ def occurrenceHandler(request, *, occurrence, scope):
         raise Forbidden()
     if not releve.dataset.acquisition_framework.opened:
         raise Conflict("Cannot create an occurence on a closed acquisition framework.")
+    data = request.get_json()
+    checkCountingsOwnership(data, occurrence)
     occurrenceSchema = OccurrenceSchema()
     try:
-        occurrence = occurrenceSchema.load(request.get_json(), instance=occurrence)
+        occurrence = occurrenceSchema.load(data, instance=occurrence)
     except ValidationError as error:
         log.exception(error.messages)
         raise BadRequest(error.messages)

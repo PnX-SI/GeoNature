@@ -9,7 +9,16 @@ import {
   AbstractControl,
 } from '@angular/forms';
 import { BehaviorSubject, Observable, of, forkJoin, combineLatest } from 'rxjs';
-import { map, filter, switchMap, tap, pairwise, retry, catchError } from 'rxjs/operators';
+import {
+  map,
+  filter,
+  switchMap,
+  tap,
+  pairwise,
+  retry,
+  catchError,
+  distinctUntilChanged,
+} from 'rxjs/operators';
 import * as cloneDeep from 'lodash/cloneDeep';
 import { CommonService } from '@geonature_common/service/common.service';
 import { OcctaxFormService } from '../occtax-form.service';
@@ -108,6 +117,7 @@ export class OcctaxFormOccurrenceService {
     const $_datasetSub = this.occtaxFormService.occtaxData.asObservable().pipe(
       map((data) => (((data || {}).releve || {}).properties || {}).id_dataset),
       filter((id_dataset) => id_dataset !== undefined && id_dataset !== null),
+      distinctUntilChanged(),
       switchMap((id_dataset): Observable<any[]> => {
         return this.occtaxFormService
           .getAdditionnalFields(['OCCTAX_OCCURRENCE'], id_dataset)
@@ -216,6 +226,9 @@ export class OcctaxFormOccurrenceService {
       .pipe(
         map((DATA) => {
           return {
+            cd_nom: null,
+            nom_cite: null,
+            meta_v_taxref: null,
             determiner:
               this.occtaxParamS.get('occurrence.determiner') ||
               this.occtaxFormService.currentUser.nom_complet,
@@ -301,6 +314,7 @@ export class OcctaxFormOccurrenceService {
         );
     } else {
       //create
+      formValue.cor_counting_occtax.forEach((counting) => (counting.id_counting_occtax = null));
       api = this.occtaxDataService.createOccurrence(id_releve, formValue).pipe(
         tap((occurrence) => {
           this.commonService.translateToaster('info', 'Occtax.Taxon.Messages.CreateDone');
