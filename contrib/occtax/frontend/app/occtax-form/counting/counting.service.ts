@@ -117,6 +117,7 @@ export class OcctaxFormCountingService {
       .pipe(
         map((DATA) => {
           return {
+            id_counting_occtax: null,
             count_min: this.occtaxParamS.get('counting.count_min') || 1,
             count_max: this.occtaxParamS.get('counting.count_max') || 1,
             id_nomenclature_life_stage:
